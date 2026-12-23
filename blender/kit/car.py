@@ -56,7 +56,12 @@ class Car:
         a = ax == 0; f = fn[:, 0] > 0
         g = a & f; uv[g, :, 0] = .5 * y[g]; uv[g, :, 1] = .25 * z[g]
         g = a & ~f; uv[g, :, 0] = 1 - .5 * y[g]; uv[g, :, 1] = .25 * z[g]
-        # plates and flat decals: planar 0..1 per part is handled in game by material name
+        uv = np.clip(uv, 0, 1)
+        uv[~np.isin(M, [MI["Paint"], MI["Paint2"], MI["Plate"]])] = 0
+        k = M == MI["Plate"]
+        if k.any():
+            q = P[k]; y0, y1, z0, z1 = q[..., 1].min(), q[..., 1].max(), q[..., 2].min(), q[..., 2].max()
+            uv[k, :, 0] = 1 - (q[..., 1] - y0) / (y1 - y0); uv[k, :, 1] = (q[..., 2] - z0) / (z1 - z0)
         return uv.reshape(-1, 2)
 
     def assembled(self):
@@ -185,3 +190,13 @@ def groove(o, w, axis, lo, hi, both_sides=True):
 def seam(path, w, axis, lo, hi, L, depth=.016):
     """Shallow panel seam following the surface of loft L."""
     return cut(prism(stroke(path, w), axis, lo, hi, "Gap"), L.solid(depth, "Gap"))
+
+
+def split_multi(body, regions, frm="Paint"):
+    """regions: [(prism, material)] applied in order; pieces stay manifold until the end."""
+    out = []
+    for r, to in regions:
+        r = r.mat("Cut"); b = inter(body, r); body = cut(body, r)
+        b = b.keep(b.M != MI["Cut"]); b.M[b.M == MI[frm]] = MI[to]; out.append(b)
+    out.append(body.keep(body.M != MI["Cut"]))
+    return out

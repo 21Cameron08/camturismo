@@ -116,9 +116,7 @@ def build(hero=True):
     c.add(text("HOLLOWAY", .062, .004, "Chrome").rot("z", -90).move(rx + .024, 0, .815))
     c.add(box(rx + .02, 0, .725, .012, .33, .115, "Plate"))
     # colours: twin bonnet stripe
-    a, b = split(body, prism(np.array([(.62, -.40), (3, -.40), (3, -.07), (.62, -.07)]), "z", .80, 1.5)); body = join(a, b); body = weld(body, 2e-6)
-    a, b = split(body, prism(np.array([(.62, .07), (3, .07), (3, .40), (.62, .40)]), "z", .80, 1.5))
-    c.add(a, b)
+    c.add(*split_multi(body, [(prism(np.array([(.62, q), (3, q), (3, q + .33), (.62, q + .33)]), "z", .80, 1.5), "Paint2") for q in (-.40, .07)]))
     # shaker scoop
     sc = [[(1.30 - .0, y, z) for y, z in rpoly([(-.17, .90), (-.155, 1.035, .03), (.155, 1.035, .03), (.17, .90)], 5)],
           [(1.05, y, z) for y, z in rpoly([(-.19, .90), (-.17, 1.045, .04), (.17, 1.045, .04), (.19, .90)], 5)],
