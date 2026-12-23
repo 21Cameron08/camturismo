@@ -61,9 +61,11 @@ class Part:
         self.M = np.full(len(self.T), MI[M]) if isinstance(M, str) else np.asarray(M, int)
         self.src = src
         self.ang = 0 if flat else ang
+        self.deco = False  # lettering: never shades its surroundings
 
     def copy(self):
-        return Part(self.V.copy(), self.T.copy(), self.M.copy(), self.src, ang=self.ang)
+        p = Part(self.V.copy(), self.T.copy(), self.M.copy(), self.src, ang=self.ang); p.deco = self.deco
+        return p
 
     def move(self, x=0, y=0, z=0):
         p = self.copy(); p.V = p.V + np.array([x, y, z]); p.src = None if (x or y or z) else p.src
@@ -426,7 +428,7 @@ def text(s, size=.1, depth=.002, mat="Chrome", font=None, bold=0.0, extr=True):
     ob = bpy.data.objects.new("t", cu); bpy.context.scene.collection.objects.link(ob)
     ev = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()); me = ev.to_mesh()
     V, T, M = from_mesh(me); ev.to_mesh_clear(); bpy.data.objects.remove(ob); bpy.data.curves.remove(cu)
-    p = Part(V, T, mat)
+    p = Part(V, T, mat); p.deco = True
     return p.rot("x", 90)
 
 

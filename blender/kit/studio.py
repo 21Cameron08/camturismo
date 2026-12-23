@@ -91,6 +91,7 @@ class AO:
     """Ray-cast ambient occlusion against the whole assembled car plus the ground."""
 
     def __init__(self, parts, rays=28, dist=1.1, ground=True):
+        parts = [p for p in parts if not p.deco]
         V = np.vstack([p.V for p in parts]); o = np.cumsum([0] + [len(p.V) for p in parts[:-1]])
         glass = [MI["Glass"], MI["Lens"], MI["RedLens"]]
         T = np.vstack([(p.T + k)[~np.isin(p.M, glass)] for p, k in zip(parts, o)])

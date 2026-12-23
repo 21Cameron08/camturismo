@@ -9,7 +9,7 @@ export class Driver {
   refresh() {
     const S = this.car.spec, T = this.car.track, m = this.car.mods
     const g = S.grip * m.grip * this.car.wet * (T.env === 'city' ? 1 : 1)
-    const accel = 6; this.v = T.profile(g * (.80 + .155 * this.skill), S.down, S.mass, Math.min(S.brake, g * 9.81) * (.58 + .22 * this.skill), accel, 110)
+    const accel = S.exit || 8; this.v = T.profile(g * (.80 + .155 * this.skill), S.down, S.mass, Math.min(S.brake, g * 9.81) * (.58 + .22 * this.skill), accel, 110)
   }
   step(dt, others = []) {
     const c = this.car, T = c.track, q = c.q, S = c.spec, v = Math.max(c.speed, 1), o = this.out; this.t += dt
@@ -35,7 +35,7 @@ export class Driver {
     const look = clamp(4.5 + v * .34 + S.wb, 7, 34), lim = q.w - S.width / 2 - .25
     const td = clamp(T.lineAt(q.s + look) + this.off + wob, -lim, lim), p = T.at(q.s + look, td, this.p)
     const dx = p.x - c.x, dz = p.z - c.z, sy = Math.sin(c.yaw), cy = Math.cos(c.yaw), lf = dx * sy + dz * cy, ll = dx * cy - dz * sy, L2 = lf * lf + ll * ll
-    const kap = 2 * ll / Math.max(L2, 4); let delta = Math.atan(S.wb * kap) + (kap * v - c.r) * .10 - c.beta * .35
+    const kap = 2 * ll / Math.max(L2, 4); let delta = Math.atan(S.wb * kap) + (kap * v - c.r) * .10
     const need = Math.atan(S.wb * S.grip * 9.81 * 1.12 / Math.max(v * v, 30)), dmax = Math.min(S.lock, need + S.peakF * .92)
     o.steer = clamp(-delta / dmax, -1, 1)
     // ---- speed
@@ -44,8 +44,9 @@ export class Driver {
     if (q.w - Math.abs(q.d) < .2) target *= .93
     const e = target - v; o.brake = e < -1.0 ? clamp(-e * .22, 0, 1) : 0
     o.throttle = e > -.3 ? clamp(.25 + e * .35, 0, 1) : 0
+    const run = Math.abs(q.d) - (q.w - S.width / 2 - .6); if (run > 0 && q.d * c.steer > 0 && !S.jet) o.throttle *= clamp(1 - run * .8, .2, 1)
     const slipR = Math.abs(c.slipR); if (slipR > .9) o.throttle *= clamp(1.75 - slipR * .8, .15, 1)
-    if (Math.abs(c.beta) > .35) { o.throttle *= .4; o.brake = 0 }
+    if (Math.abs(c.beta) > .35) { o.throttle *= .4; o.brake *= .3 }
     // ---- recover when wedged
     o.reverse = false
     if (this.rev > 0) { this.rev -= dt; o.reverse = true; o.throttle = .7; o.brake = 0; o.steer = -o.steer }

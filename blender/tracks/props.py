@@ -33,7 +33,7 @@ class Prop:
         return sum(len(g[2]) for g in self.g)
 
 
-def spruce(h, r, layers, spikes, seed, trunk=(.10, .065, .045)):
+def spruce(h, r, layers, spikes, seed, trunk=(.10, .065, .045), plain=False):
     q = np.random.default_rng(seed); p = Prop()
     a = np.linspace(0, 2 * np.pi, 6)[:-1]
     V = [(math.cos(t) * .16 * h / 15, math.sin(t) * .16 * h / 15, -.6) for t in a] + [(0, 0, h * .55)]
@@ -41,9 +41,9 @@ def spruce(h, r, layers, spikes, seed, trunk=(.10, .065, .045)):
     lean = q.uniform(-.02, .02, 2)
     for k in range(layers):
         f = k / (layers - 1 if layers > 1 else 1)
-        z0 = h * (.10 + .84 * f ** .92); R = r * (1 - f) ** .82 + .16; dz = h * (.17 - .07 * f)
+        z0 = h * (.10 + .84 * f ** .92); R = r * (1 - f) ** .82 + .16; dz = h * (.17 - .07 * f) * (1.9 if plain else 1)
         m = spikes; ph = q.uniform(0, 6.28); an = ph + np.arange(m * 2) * np.pi / m + q.normal(0, .05, m * 2)
-        rad = np.where(np.arange(m * 2) % 2 == 0, 1, .56) * R * q.uniform(.82, 1.12, m * 2)
+        rad = np.where(np.arange(m * 2) % 2 == 0, 1, .80 if plain else .56) * R * q.uniform(.82, 1.12, m * 2)
         droop = np.where(np.arange(m * 2) % 2 == 0, -.13, .10) * R * q.uniform(.6, 1.3, m * 2)
         top = np.array([[lean[0] * z0, lean[1] * z0, z0 + dz * 1.05]])
         out = np.c_[rad * np.cos(an) + lean[0] * z0, rad * np.sin(an) + lean[1] * z0, z0 + droop]
@@ -63,8 +63,8 @@ def leafy(h, r, seed, col=(.10, .16, .045), n=9, sub=1):
     for k in range(n):
         bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=1)
         V = np.array([v.co[:] for v in bm.verts]); T = np.array([[v.index for v in f.verts] for f in bm.faces]); bm.free()
-        s = r * q.uniform(.42, .66); V = V * (1 + q.uniform(-.22, .22, (len(V), 1))) * s * [1, 1, .8]
-        t = q.uniform(0, 6.28); d = r * q.uniform(.1, .62); c = np.array([d * math.cos(t), d * math.sin(t), h * q.uniform(.46, .92)])
+        s = r * q.uniform(.30, .50) * (1.35 if n < 6 else 1); V = V * (1 + q.uniform(-.30, .30, (len(V), 1))) * s * [1, 1, .85]
+        t = q.uniform(0, 6.28); f = (k + .5) / n; d = r * q.uniform(.15, .75) * math.sin(math.pi * (.12 + .80 * f)); c = np.array([d * math.cos(t), d * math.sin(t), h * (.30 + .64 * f)])
         sh = np.clip((V[:, 2] / s + 1) / 2, 0, 1)[:, None]
         p.raw("Foliage", V + c, T, np.array(col) * (.35 + .9 * sh) * q.uniform(.8, 1.2))
     return p
@@ -263,9 +263,9 @@ def pylon(h=62):
 def props():
     P = {}
     for i, (h, r) in enumerate(((17, 3.0), (13.5, 2.6), (21, 3.3))):
-        P[f"spruce{i}"] = spruce(h, r, 9, 7, 20 + i); P[f"spruce{i}_lo"] = spruce(h, r * 1.02, 4, 4, 40 + i)
-    P["birch0"] = leafy(9.5, 2.7, 3); P["birch0_lo"] = leafy(9.5, 2.9, 3, n=3, sub=0)
-    P["birch1"] = leafy(7.5, 2.4, 5, (.22, .15, .03)); P["birch1_lo"] = leafy(7.5, 2.6, 5, (.22, .15, .03), n=3, sub=0)
+        P[f"spruce{i}"] = spruce(h, r, 9, 7, 20 + i); P[f"spruce{i}_lo"] = spruce(h, r * .90, 5, 3, 40 + i, plain=True)
+    P["birch0"] = leafy(11.5, 2.5, 3, n=20); P["birch0_lo"] = leafy(11.5, 2.7, 3, n=7, sub=0)
+    P["birch1"] = leafy(9.5, 2.2, 5, (.24, .16, .03), n=17); P["birch1_lo"] = leafy(9.5, 2.4, 5, (.24, .16, .03), n=6, sub=0)
     P["bush"] = leafy(.9, 1.0, 9, (.055, .10, .03), n=4)
     P["rock0"] = rock(1); P["rock1"] = rock(4, (2.6, 1.9, 1.5)); P["rock2"] = rock(8, (.9, .8, .5))
     P["grandstand"] = grandstand(); P["pitbuilding"] = pitbuilding(); P["gantry"] = gantry(); P["gantry_city"] = gantry(24, 7.4, "city")

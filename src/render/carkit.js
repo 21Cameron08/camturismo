@@ -1,0 +1,113 @@
+// Turns an exported car into a handful of draw calls and dresses it in a look (paint, second colour, rims, livery).
+import * as THREE from 'three'
+import { glb, json, once } from '../core/assets.js'
+import { mat, G } from './mat.js'
+
+// Palette entry: colour (linear), roughness, metalness
+const P = (r, g, b, ro, me = 0) => [r, g, b, ro, me]
+const PAL = {
+  Trim: P(.018, .018, .02, .55), Gloss: P(.006, .006, .008, .06), Carbon: P(.02, .021, .024, .22, .2), Chrome: P(.80, .80, .82, .05, 1), Metal: P(.30, .31, .33, .34, 1),
+  Rubber: P(.012, .012, .013, .82), Rim: P(.60, .61, .63, .22, 1), Rim2: P(.05, .05, .055, .4, .8), Disc: P(.33, .32, .31, .28, 1), Caliper: P(.6, .04, .02, .22), Interior: P(.024, .023, .024, .78),
+  Seat: P(.10, .06, .035, .55), Gap: P(.002, .002, .002, .9), Liner: P(.008, .008, .008, .95), Accent: P(.8, .25, .02, .28), Wood: P(.16, .055, .02, .18), Cone: P(.62, .33, .11, .6), Cream: P(.90, .84, .70, .3),
+  White: P(.85, .85, .83, .25), Suit: P(.12, .13, .16, .8), Helmet: P(.85, .85, .83, .12), Curtain: P(.16, .02, .05, .85), Brass: P(.75, .50, .18, .18, 1), Mesh: P(.012, .012, .013, .5, .3), Skin: P(.5, .5, .5, .5), Cut: P(.5, .5, .5, .5),
+}
+const SOLID = Object.keys(PAL), LAMPS = ['Head', 'Tail', 'Amber', 'Drl', 'Reverse', 'Glow']
+const LAMP_COL = [[1, .93, .80], [1, .015, .008], [1, .30, .02], [.82, .92, 1], [.95, .95, .92], [.30, .50, 1]]
+const kindOf = n => n === 'Paint' ? 'paint' : n === 'Paint2' ? 'paint2' : n === 'Glass' ? 'glass' : n === 'Lens' ? 'lens' : n === 'RedLens' ? 'red' : n === 'Plate' ? 'plate' : LAMPS.includes(n) ? 'lamp' : 'solid'
+
+function pack(prims) { // merge primitives into one plain float geometry
+  let nv = 0, ni = 0; for (const { g } of prims) { nv += g.attributes.position.count; ni += g.index.count }
+  const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), info = new Float32Array(nv * 2), idx = new Uint32Array(ni); let v = 0, k = 0; const p = new THREE.Vector3(), n = new THREE.Vector3(), N = new THREE.Matrix3()
+  for (const { g, m, id } of prims) {
+    const A = g.attributes; N.getNormalMatrix(m)
+    for (let i = 0; i < A.position.count; i++) {
+      p.fromBufferAttribute(A.position, i).applyMatrix4(m).toArray(pos, (v + i) * 3); n.fromBufferAttribute(A.normal, i).applyMatrix3(N).normalize().toArray(nor, (v + i) * 3)
+      if (A.uv) { uv[(v + i) * 2] = A.uv.getX(i); uv[(v + i) * 2 + 1] = A.uv.getY(i) } info[(v + i) * 2] = id; info[(v + i) * 2 + 1] = A.color ? A.color.getX(i) : 1
+    }
+    for (let i = 0; i < g.index.count; i++) idx[k + i] = g.index.getX(i) + v
+    v += A.position.count; k += g.index.count
+  }
+  const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.BufferAttribute(pos, 3)); o.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); o.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); o.setAttribute('info', new THREE.BufferAttribute(info, 2)); o.setIndex(new THREE.BufferAttribute(idx, 1)); return o
+}
+export const loadKit = (id, low = false) => once(`kit:${id}:${low}`, async () => {
+  const [scene, meta] = await Promise.all([glb(id + (low ? '.low' : '') + '.glb'), json(id + '.json')]); const nodes = {}
+  scene.traverse(o => {
+    if (!o.isMesh) return; const name = /^(body|driver|wheel_|caliper_|popup_)/.test(o.name) ? o.name : o.parent.name, nk = name.replace(/_\d+$/, '')
+    const kind = kindOf(o.material.name), id2 = kind === 'lamp' ? LAMPS.indexOf(o.material.name) : Math.max(0, SOLID.indexOf(o.material.name));
+    ((nodes[nk] ||= {})[kind] ||= []).push({ g: o.geometry, m: o.matrixWorld, id: id2 })
+  })
+  const out = {}; for (const n in nodes) { out[n] = {}; for (const k in nodes[n]) out[n][k] = pack(nodes[n][k]) }
+  return { id, meta, nodes: out, low }
+})
+
+const AO_F = `float cAO = vInfo.y; reflectedLight.indirectDiffuse *= cAO; reflectedLight.indirectSpecular *= mix(cAO * cAO, 1., .15); reflectedLight.directDiffuse *= mix(cAO, 1., .55);
+#ifdef USE_CLEARCOAT
+clearcoatSpecularIndirect *= mix(cAO * cAO, 1., .12);
+#endif
+`
+const INFO_V = `attribute vec2 info; varying vec2 vInfo;`, INFO_F = `varying vec2 vInfo;`
+// light falling on a car from street lamps and signs, given per car
+const GLOW_F = `reflectedLight.directDiffuse += diffuseColor.rgb * uTop * max(0., (inverseTransformDirection(normal, viewMatrix)).y * .5 + .5) * .32;`
+const LAMPS_F = (coat) => `{ vec3 Rw = inverseTransformDirection(reflect(-geometryViewDir, normal), viewMatrix); vec3 sum = vec3(0.);
+  for (int i = 0; i < 6; i++) { vec3 lv = uLampP[i].xyz - vWP; float t = dot(lv, Rw); if (t > 0. && uLampP[i].w > 0.) { vec3 off = lv - Rw * t; off.xz *= .75; float r2 = dot(off, off); float rr = ${coat ? '.16' : '(.3 + roughnessFactor * 2.)'}; sum += uLampC[i] * exp(-r2 / rr) * uLampP[i].w; } }
+  ${coat ? 'clearcoatSpecularIndirect += sum * (.10 + .9 * pow(1. - saturate(dot(normal, geometryViewDir)), 4.));' : 'reflectedLight.indirectSpecular += sum * mix(.05, 1., metalnessFactor) * (1. - roughnessFactor);'} }`
+
+export const FINISH = { gloss: [.42, 0, 1, .03], metal: [.38, .62, 1, .03], pearl: [.34, .45, 1, .02], matte: [.62, .1, 0, .3], satin: [.4, .5, .35, .25], chrome: [.06, 1, 1, .02] }
+const lin = c => new THREE.Color(c)
+export class CarView {
+  constructor(kit, look = {}, opt = {}) {
+    this.kit = kit; this.meta = kit.meta; this.group = new THREE.Group(); this.body = new THREE.Group(); this.group.add(this.body); this.wheels = []; this.opt = opt
+    this.u = { uPal: { value: SOLID.map(n => new THREE.Vector4(...PAL[n].slice(0, 4))) }, uMet: { value: SOLID.map(n => PAL[n][4]) }, uLamp: { value: new Float32Array(6).fill(.08) }, uTop: { value: new THREE.Color(0, 0, 0) }, uLampP: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uLampC: { value: Array.from({ length: 6 }, () => new THREE.Color(0, 0, 0)) }, uHeat: { value: 0 } }
+    this.makeMaterials(); this.build(); this.setLook(look)
+  }
+  makeMaterials() {
+    const U = this.u, lamps = 'uniform vec4 uLampP[6]; uniform vec3 uLampC[6]; uniform vec3 uTop;'
+    const mk = () => { const u = { ...U, uLiv: { value: null }, uLivOn: { value: 0 }, uFlop: { value: new THREE.Color(0, 0, 0) }, uFlopA: { value: 0 } }; const m = mat(THREE.MeshPhysicalMaterial, { roughness: .4, metalness: 0, clearcoat: 1, clearcoatRoughness: .03 }, {
+      key: 'paint', noise: false, uniforms: u, vHead: INFO_V + 'varying vec2 vLuv;', vMain: 'vInfo = info; vLuv = uv;', fHead: INFO_F + lamps + 'varying vec2 vLuv; uniform sampler2D uLiv; uniform float uLivOn; uniform vec3 uFlop; uniform float uFlopA; float livA;',
+      fColor: `livA = 0.; if (uLivOn > .5) { vec4 lv = texture2D(uLiv, vLuv); livA = lv.a; } diffuseColor.rgb = mix(diffuseColor.rgb, uLivOn > .5 ? texture2D(uLiv, vLuv).rgb / max(livA, .001) : diffuseColor.rgb, livA);`,
+      fMetal: 'metalnessFactor *= 1. - livA;', fNormal: 'float flp = pow(1. - saturate(dot(normal, normalize(vViewPosition))), 1.6); diffuseColor.rgb = mix(diffuseColor.rgb, uFlop, flp * uFlopA * (1. - livA));', fAO: AO_F + GLOW_F + '\n#ifdef USE_CLEARCOAT\n' + LAMPS_F(true) + '\n#endif' }); m.userData.u = u; return m }
+    this.paint = mk(); this.paint2 = mk()
+    this.solid = mat(THREE.MeshStandardMaterial, {}, { key: 'solid', noise: false, uniforms: U, vHead: INFO_V + `uniform vec4 uPal[${SOLID.length}]; uniform float uMet[${SOLID.length}]; varying vec4 vPal; varying float vMet; varying float vDisc;`, vMain: `vInfo = info; int pi = int(info.x + .5); vPal = uPal[pi]; vMet = uMet[pi]; vDisc = abs(info.x - ${SOLID.indexOf('Disc')}.) < .5 ? 1. : 0.;`,
+      fHead: INFO_F + lamps + 'varying vec4 vPal; varying float vMet; varying float vDisc; uniform float uHeat;', fColor: 'diffuseColor.rgb = vPal.rgb;', fRough: 'roughnessFactor = vPal.a;', fMetal: 'metalnessFactor = vMet;', fEmis: 'totalEmissiveRadiance += vDisc * vec3(1.6, .22, .03) * uHeat;', fAO: AO_F + GLOW_F + LAMPS_F(false) })
+    this.lamp = mat(THREE.MeshStandardMaterial, { roughness: .18 }, { key: 'lamp', noise: false, uniforms: U, vHead: INFO_V + 'uniform float uLamp[6]; varying float vLm; varying vec3 vLc;', vMain: `vInfo = info; int li = int(info.x + .5); vLm = uLamp[li]; vLc = li == 0 ? vec3(${LAMP_COL[0]}) : li == 1 ? vec3(${LAMP_COL[1]}) : li == 2 ? vec3(${LAMP_COL[2]}) : li == 3 ? vec3(${LAMP_COL[3]}) : li == 4 ? vec3(${LAMP_COL[4]}) : vec3(${LAMP_COL[5]});`,
+      fHead: INFO_F + 'varying float vLm; varying vec3 vLc;', fColor: 'diffuseColor.rgb = mix(vLc, vec3(.8), .12) * .55;', fEmis: 'totalEmissiveRadiance += vLc * vLm;' })
+    this.glass = mat(THREE.MeshPhysicalMaterial, { color: 0x0c1213, roughness: .03, metalness: 0, transparent: true, opacity: .42, side: THREE.DoubleSide, depthWrite: false, specularIntensity: 1, ior: 1.6 }, { key: 'glass', noise: false, uniforms: U, vHead: INFO_V, vMain: 'vInfo = info;', fHead: INFO_F + lamps, fAO: LAMPS_F(false),
+      fOut: 'float gs = max(max(outgoingLight.r, outgoingLight.g), outgoingLight.b); diffuseColor.a = clamp(diffuseColor.a + gs * .55 + .35 * pow(1. - abs(dot(normal, normalize(vViewPosition))), 4.), 0., .97);' })
+    this.lens = mat(THREE.MeshPhysicalMaterial, { color: 0xffffff, roughness: .02, transparent: true, opacity: .10, depthWrite: false, ior: 1.5 }, { key: 'lens', noise: false, uniforms: U, fOut: 'float gs = max(max(outgoingLight.r, outgoingLight.g), outgoingLight.b); diffuseColor.a = clamp(diffuseColor.a + gs * .5, 0., .9);' })
+    this.red = mat(THREE.MeshPhysicalMaterial, { color: 0x7a0000, roughness: .06, transparent: true, opacity: .72, depthWrite: false }, { key: 'red', noise: false, uniforms: U })
+    this.plateM = mat(THREE.MeshStandardMaterial, { roughness: .35 }, { key: 'plate', noise: false, uniforms: U })
+    this.mats = { paint: this.paint, paint2: this.paint2, solid: this.solid, lamp: this.lamp, glass: this.glass, lens: this.lens, red: this.red, plate: this.plateM }
+  }
+  mesh(geos, parent) {
+    for (const k in geos) { const m = new THREE.Mesh(geos[k], this.mats[k]); m.castShadow = !['glass', 'lens', 'red', 'lamp', 'plate'].includes(k); m.receiveShadow = k !== 'glass' && k !== 'lens'; if (k === 'glass') m.renderOrder = 3; if (k === 'lens' || k === 'red') m.renderOrder = 4; parent.add(m) }
+    return parent
+  }
+  build() {
+    const { nodes, meta } = this.kit; this.mesh(nodes.body, this.body)
+    if (nodes.driver) { this.driver = this.mesh(nodes.driver, new THREE.Group()); this.body.add(this.driver); this.driver.visible = !!this.opt.driver }
+    for (const s of ['L', 'R']) if (nodes['popup_' + s]) { // lamps hinge at their rear edge
+      const h = new THREE.Group(), g = this.mesh(nodes['popup_' + s], new THREE.Group()), pv = [s === 'L' ? .525 : -.525, .66, 1.66]; h.position.set(...pv); g.position.set(-pv[0], -pv[1], -pv[2]); h.add(g); this.body.add(h); (this.pop ||= []).push(h)
+    }
+    for (const a of meta.axles) for (const s of [1, -1]) {
+      const hub = new THREE.Group(), spin = this.mesh(nodes['wheel_' + a.kit], new THREE.Group()), cal = nodes['caliper_' + a.kit] && this.mesh(nodes['caliper_' + a.kit], new THREE.Group())
+      hub.position.set(a.y * s, a.r, a.x); const turn = new THREE.Group(); turn.rotation.y = s > 0 ? 0 : Math.PI; hub.add(turn); turn.add(spin); if (cal) turn.add(cal)
+      this.group.add(hub); this.wheels.push({ hub, spin, s, a })
+    }
+    this.popT = 0
+  }
+  setLook(L) {
+    this.look = L; const set = (m, c, fin, pearl) => { const f = FINISH[fin || 'gloss'], u = m.userData.u; m.color.copy(lin(c)); m.roughness = f[0]; m.metalness = f[1]; m.clearcoat = f[2]; m.clearcoatRoughness = f[3]; u.uFlop.value.copy(lin(pearl || c)); u.uFlopA.value = pearl ? .85 : 0; m.needsUpdate = true }
+    set(this.paint, L.paint || '#cc1111', L.finish, L.pearl); set(this.paint2, L.paint2 || '#111114', L.finish2 || 'gloss', L.pearl2)
+    for (const n of SOLID) { const p = [...PAL[n]], c = L.pal?.[n]; if (c) { const q = Array.isArray(c) ? c : [c]; const k = lin(q[0]); p[0] = k.r; p[1] = k.g; p[2] = k.b; if (q[1] != null) p[3] = q[1]; if (q[2] != null) p[4] = q[2] } const i = SOLID.indexOf(n); this.u.uPal.value[i].set(p[0], p[1], p[2], p[3]); this.u.uMet.value[i] = p[4] }
+    for (const m of [this.paint, this.paint2]) { m.userData.u.uLiv.value = L.livery || null; m.userData.u.uLivOn.value = L.livery ? 1 : 0 }
+    this.plateM.map = L.plate || null; this.plateM.needsUpdate = true
+  }
+  lights({ head = 0, tail = 0, brake = 0, rev = 0, amber = 0, drl = 0, glow = 0, heat = 0 }) { const l = this.u.uLamp.value; l[0] = .06 + head; l[1] = .05 + tail + brake; l[2] = .04 + amber; l[3] = .08 + drl; l[4] = .05 + rev; l[5] = .05 + glow; this.u.uHeat.value = heat }
+  popups(t) { if (this.pop) for (const h of this.pop) h.rotation.x = (1 - t) * .82 }
+  // pose from the simulation: v has x,y,z,yaw,pitch,roll,heave,delta,wheelRot
+  pose(v, slope = 0, bank = 0) {
+    this.group.position.set(v.x, v.y, v.z); this.group.rotation.set(-slope, v.yaw, bank, 'YXZ'); this.body.position.y = v.heave; this.body.rotation.set(v.pitch, 0, v.roll)
+    for (const w of this.wheels) { w.hub.rotation.y = w.a.steer ? v.delta : 0; w.spin.rotation.x = (w.a.kit === 'F' ? v.wheelRot[0] : v.wheelRot[1]) * w.s }
+  }
+  dispose() { for (const k in this.mats) this.mats[k].dispose() }
+}

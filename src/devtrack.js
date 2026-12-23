@@ -1,0 +1,10 @@
+import * as THREE from 'three'
+import { World } from './render/world.js'; import { CarView, loadKit } from './render/carkit.js'; import { Vehicle } from './sim/vehicle.js'; import { SPECS } from './data/specs.js'; import { lookFor } from './data/cars.js'
+const worlds = {}
+export async function shot(stage, cam, o) {
+  const key = o.track + (o.weather || ''); const t0 = performance.now(); const w = worlds[key] ||= await World.make(stage, o.track, o.weather); const T = w.track, t1 = performance.now(); if (o.weather) w.setWeather(o.weather)
+  if (w.cars) w.cars.forEach(c => w.scene.remove(c.group)); w.cars = []
+  let k = 0; for (const id of o.cars || ['hachi']) { const v = new CarView(await loadKit(id, !!o.low), lookFor(id), { driver: true }), c = new Vehicle(SPECS[id], T); c.place(o.s + (k ? 6 + k * 9 : 0), (o.d || 0) + (k % 2 ? 2.4 : k ? -2 : 0), 0); const q = c.q; v.pose(c, Math.atan(q.dy), Math.atan(q.bank)); v.lights({ head: w.city ? 3 : 0, tail: w.city ? 1 : 0, drl: 2 }); v.popups(w.city ? 1 : 0); w.lightCar(v, c.x, c.y + 1, c.z); w.scene.add(v.group); w.cars.push(v); if (!k) w.me = c; k++ }
+  const c = w.me, s = Math.sin(c.yaw), cz = Math.cos(c.yaw), y0 = c.y; if (o.cam === 'air') { cam.fov = 45; cam.position.set(o.at[0], o.at[1], o.at[2]); cam.lookAt(o.to[0], o.to[1], o.to[2]) } else if (o.cam === 'side') { cam.fov = 40; cam.position.set(c.x + cz * 6 + s * 3, y0 + 1.1, c.z - s * 6 + cz * 3); cam.lookAt(c.x, y0 + .7, c.z) } else if (o.cam === 'front') { cam.fov = 35; cam.position.set(c.x + s * 8 + cz * 2.4, y0 + 1.0, c.z + cz * 8 - s * 2.4); cam.lookAt(c.x, y0 + .8, c.z) } else { cam.fov = 58; cam.position.set(c.x - s * 6.2, y0 + 2.0, c.z - cz * 6.2); cam.lookAt(c.x + s * 6, y0 + .9, c.z + cz * 6) }
+  cam.far = 3000; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); w.update(.016, cam, { x: c.x, y: c.y, z: c.z }); stage.grade({ uTone: 1, uExp: w.W.exp, uVig: .3, bloom: w.city ? { strength: .30, radius: .65, threshold: 1 } : { strength: .10, radius: .6, threshold: 1.2 } }); stage.render(w.scene, cam); return { ...stage.renderer.info.render, load: Math.round(t1 - t0) }
+}

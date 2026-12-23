@@ -65,7 +65,14 @@ export class Track {
       const k = Math.abs(this.rk[i]) + 1e-5, g = 9.81 * (1 + Math.max(-.5, Math.min(.6, this.ky[i] * 90)) * .25)
       const den = k - grip * down / mass; v[i] = Math.min(vmax, den > 1e-5 ? Math.sqrt(grip * g / den) : vmax)
     }
-    for (let p = 0; p < 2; p++) for (let i = n - 1; i >= 0; i--) { const j = (i + 1) % n; v[i] = Math.min(v[i], Math.sqrt(v[j] * v[j] + 2 * brake * this.ds)) }
+    for (let p = 0; p < 2; p++) for (let i = n - 1; i >= 0; i--) { // braking shares the tyre with cornering
+      const j = (i + 1) % n, v2 = v[j] * v[j], lat = Math.min(1, v2 * Math.abs(this.rk[j]) / (grip * (9.81 + down * v2 / mass)))
+      v[i] = Math.min(v[i], Math.sqrt(v2 + 2 * brake * Math.sqrt(Math.max(.04, 1 - lat * lat)) * this.ds))
+    }
+    for (let p = 0; p < 2; p++) for (let i = 0; i < n; i++) { // and so does power on the way out
+      const j = (i + 1) % n, v2 = v[i] * v[i], lat = Math.min(1, v2 * Math.abs(this.rk[i]) / (grip * (9.81 + down * v2 / mass)))
+      v[j] = Math.min(v[j], Math.sqrt(v2 + 2 * accel * Math.sqrt(Math.max(.02, 1 - lat * lat)) * this.ds))
+    }
     return v
   }
 }

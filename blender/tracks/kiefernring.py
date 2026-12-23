@@ -41,7 +41,7 @@ def build():
     beam = [(.0, .28), (-.07, .33), (-.02, .40), (-.07, .47), (.0, .52), (.0, .60), (-.07, .65), (-.02, .72), (-.07, .79), (.0, .84)]
     for side, sg in ((0, 1), (1, -1)):
         off = sg * tr.b[:, side]
-        C.strip(tr, me, "Rail", beam, side=sg, offset=off, colour=(.62, .64, .65))
+        C.strip(tr, me, "Rail", beam, side=sg, offset=off, colour=(.36, .37, .38))
         for a in range(0, n, 2):
             q = tr.at(a, np.array([off[a] + sg * .10]))[0]; z = tr.height(a, np.array([off[a]]))[0]
             put("post", q[0], q[1], z - .1, math.atan2(tr.t[a][1], tr.t[a][0]))
@@ -123,7 +123,9 @@ def build():
                     if (u - x) ** 2 + (v - y) ** 2 < max(r, q) ** 2:
                         return False
         return True
-    cand = rng.uniform((-760, -470), (800, 660), (52000, 2)); dc, ic, lc = tr.nearest(cand)
+    cand = rng.uniform((-760, -470), (800, 660), (110000, 2)); dc, ic, lc = tr.nearest(cand)
+    first = np.argsort(np.where(dc - tr.b[ic].max(1) < 62, 0, 1), kind="stable")  # a dense wall of trees along the road, thinning behind it
+    cand, dc, ic, lc = cand[first], dc[first], ic[first], lc[first]
     limc = np.where(lc > 0, tr.b[ic, 0], tr.b[ic, 1]); dens = C.noise2(cand[:, 0], cand[:, 1], 31, 3, 90)
     cnt = 0
     for (x, y), dd, lm, de in zip(cand, dc, limc, dens):
@@ -132,7 +134,7 @@ def build():
             continue
         if any((x - b[0][0]) ** 2 + (y - b[0][1]) ** 2 < b[1] ** 2 for b in blocks):
             continue
-        r = 3.3 + max(0, clear - 40) * .030 + max(0, -de) * 5
+        r = 3.1 + max(0, clear - 34) * .036 + max(0, -de - .12) * 7
         if clear < 9 and rng.random() < .35:
             continue
         if not ok(x, y, r):
@@ -146,7 +148,7 @@ def build():
             put(["birch0", "birch1"][int(rng.random() < .35)], x, y, z - .1, rng.uniform(0, 6.28), rng.uniform(.75, 1.25), rng.uniform(.8, 1.2))
         else:
             put(f"spruce{rng.integers(3)}", x, y, z - .2, rng.uniform(0, 6.28), rng.uniform(.62, 1.15) * (.8 if edge else 1), rng.uniform(.75, 1.25))
-        if cnt > 5200:
+        if cnt > 8600:
             break
     # understory
     cand = rng.uniform((-640, -330), (660, 520), (30000, 2)); dc, ic, lc = tr.nearest(cand); limc = np.where(lc > 0, tr.b[ic, 0], tr.b[ic, 1]); m = 0

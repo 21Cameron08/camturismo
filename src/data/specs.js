@@ -14,12 +14,12 @@ export const SPECS = {
     gears: [2.66, 1.85, 1.34, 1.0], final: 3.35, grip: .99, drag: .62, brake: 9.6, cgh: .58, peakF: .16, peakR: .175, fall: .09, rearGrip: .98, stab: 1.6, powerOver: 1.0, selfSteer: .95, under: .0009, lock: .66, rollG: .0098, pitchG: .0088, susK: 55, susC: 7.2, shift: .34, hp: 425 }),
   // Nothing, nothing, everything. Turbo lag then four clawing wheels.
   keiler: mk({ mass: 1130, wb: 2.22, front: .57, width: 1.86, len: 4.2, r: .318, torque: 520, redline: 8200, idle: 1100, launch: 5200, curve: [.30, .42, .58, .78, .95, 1, .99, .95, .88, .76],
-    gears: [3.3, 2.25, 1.68, 1.32, 1.08, .92], final: 4.35, grip: 1.14, drag: .74, brake: 12, cgh: .5, turbo: .62, turboUp: 1.9, awd: .46, down: .9, aeroF: .4, peakF: .14, peakR: .16, fall: .08, stab: 2.0, powerOver: .7, offroad: .82, offDrag: .05, rollG: .0066, pitchG: .0072, susK: 75, susC: 10, shift: .20, hp: 476 }),
+    gears: [3.3, 2.25, 1.68, 1.32, 1.08, .92], final: 4.35, grip: 1.14, drag: .74, brake: 12, cgh: .5, turbo: .62, turboUp: 1.9, awd: .38, vector: .9, down: .9, aeroF: .4, peakF: .14, peakR: .16, fall: .08, stab: 2.0, powerOver: .7, offroad: .82, offDrag: .05, rollG: .0066, pitchG: .0072, susK: 75, susC: 10, shift: .20, hp: 476 }),
   // Goes where you look, brakes like a wall, screams.
   tempesta: mk({ mass: 1270, wb: 2.70, front: .43, width: 2.02, len: 4.7, r: .358, torque: 760, redline: 9300, idle: 1100, launch: 5200, curve: [.45, .60, .73, .83, .91, .97, 1, .99, .95, .86],
     gears: [2.90, 2.10, 1.62, 1.29, 1.06, .89, .76], final: 3.9, grip: 1.34, drag: .80, brake: 15.5, cgh: .38, hybrid: 190, down: 3.2, aeroF: .44, peakF: .115, peakR: .125, fall: .2, rearGrip: 1.07, stab: 3.2, powerOver: .82, selfSteer: .7, lock: .55, rollG: .0024, pitchG: .0028, susK: 170, susC: 17, shift: .08, offroad: .48, hp: 1012 }),
   // Two and a half tonnes of dignity. The thrust arrives late, does not care about gears, and does not leave.
-  approach: mk({ mass: 2480, wb: 3.90, front: .49, width: 1.98, len: 6.3, r: .365, jet: true, thrust: 16500, spoolUp: .62, spoolDown: 1.15, crawl: 6200, crawlV: 26, redline: 14800, idle: 5200, curve: [1, 1], gears: [1], final: 1, torque: 0,
+  approach: mk({ mass: 2480, wb: 3.90, front: .49, width: 1.98, len: 6.3, r: .365, jet: true, exit: 5, thrust: 16500, spoolUp: .62, spoolDown: 1.15, crawl: 6200, crawlV: 26, redline: 14800, idle: 5200, curve: [1, 1], gears: [1], final: 1, torque: 0,
     grip: 1.02, drag: 2.05, brake: 10.6, cgh: .62, peakF: .15, peakR: .17, fall: .10, stab: 2.3, under: .0002, powerOver: .7, selfSteer: .9, lock: .74, iz: .20, rollG: .0088, pitchG: .0068, susK: 42, susC: 6.4, hp: 0 }),
   // Tall, eager, six driven wheels and the turning circle of a shopping trolley.
   seigusti: mk({ mass: 1690, wb: 2.51, front: .42, width: 1.88, len: 4.55, r: .315, torque: 405, redline: 7300, idle: 850, launch: 3800, curve: [.55, .72, .85, .94, 1, 1, .98, .93, .85, .72],

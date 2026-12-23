@@ -14,7 +14,7 @@ export class Vehicle {
     this.pitch = 0; this.roll = 0; this.pitchV = 0; this.rollV = 0; this.heave = 0; this.heaveV = 0
     this.speed = 0; this.vf = 0; this.vl = 0; this.slipF = 0; this.slipR = 0; this.spin = 0; this.lockF = 0; this.ax = 0; this.ay = 0
     this.surface = 0; this.wheelRot = [0, 0]; this.air = false; this.hit = 0; this.hitSide = 0; this.offroad = false; this.beta = 0; this.wet = opt.wet || 1
-    this.mods = { power: 1, grip: 1 }; this.dist = 0; this.scrape = 0
+    this.mods = { power: 1, grip: 1 }; this.dist = 0; this.scrape = 0; this.delta = 0
   }
   place(s, d, v = 0) {
     const p = this.track.at(s, d); this.x = p.x; this.z = p.z; this.yaw = Math.atan2(p.tx, p.tz); this.vx = p.tx * v; this.vz = p.tz * v
@@ -53,10 +53,13 @@ export class Vehicle {
     // ---- steering: limited to what the front tyres can use at this speed, eased by countersteer assist
     const beta = sp > 4 ? Math.atan2(vl, Math.abs(vf)) : 0; this.beta = beta
     const need = Math.atan(L * mu * G * 1.12 / Math.max(v2, 30)), dmax = Math.min(S.lock, need + S.peakF * .92)
-    const drift = clamp((Math.abs(beta) - .07) / .22, 0, 1), assist = this.opt.ai ? .4 : S.selfSteer
+    const drift = clamp((Math.abs(beta) - .07) / .22, 0, 1), assist = this.opt.ai ? 1 : S.selfSteer
     let delta = -this.steer * dmax + 0
     // positive delta = steer left (yaw +). front wheels trail toward the direction of travel in a slide
     delta = delta + beta * drift * assist
+    // the front tyres are never asked for much more than their peak: full lock stays useful instead of scrubbing
+    const vA = Math.atan2(vl + L * (1 - S.front) * this.r, Math.max(Math.abs(vf), 3)), win = S.peakF * (this.opt.ai ? 1.02 : 1.16) + clamp(1 - sp / 9, 0, 1) * .5
+    if (vf > 0) delta = clamp(delta, vA - win, vA + win)
     delta = clamp(delta, -S.lock, S.lock); this.delta = delta
     // ---- drivetrain
     let Fx = 0, FxF = 0, FxR = 0; const wheelV = Math.max(Math.abs(vf), .5)
@@ -86,7 +89,8 @@ export class Vehicle {
     const bF = S.brake * m * this.brake; const sgn = Math.abs(vf) < .3 ? 0 : Math.sign(vf)
     let BF = bF * S.bias, BR = bF * (1 - S.bias)
     const maxF = mu * Nf, maxR = mu * Nr
-    this.lockF = clamp(BF / maxF - 1, 0, 1); BF = Math.min(BF, maxF * .97); BR = Math.min(BR, maxR * .93)
+    this.lockF = clamp(BF / maxF - 1, 0, 1); const capR = maxR * .7; if (BR > capR) { BF += BR - capR; BR = capR } // brake distribution keeps the tail behind you
+    BF = Math.min(BF, maxF * .95)
     if (this.hand) { BR = maxR * .62; FxR *= .2 }
     // ---- traction limit with a soft shoulder: extra throttle becomes wheelspin, not acceleration
     const tc = this.opt.tc ?? .55
@@ -98,7 +102,7 @@ export class Vehicle {
     const a = L * (1 - S.front), b = L * S.front, vfs = Math.max(Math.abs(vf), 3.0)
     const alF = Math.atan2(vl + a * this.r, vfs) - delta * (vf < 0 ? -1 : 1), alR = Math.atan2(vl - b * this.r, vfs)
     this.slipF = alF / S.peakF; this.slipR = alR / S.peakR
-    const useF = Math.sqrt(Math.max(1 - (longF / maxF) ** 2, .12)), useR = Math.sqrt(Math.max(1 - (longR / maxR) ** 2 * S.powerOver, .16)) * (this.hand ? .42 : 1)
+    const useF = Math.sqrt(Math.max(1 - (longF / maxF) ** 2, .2)), useR = Math.sqrt(Math.max(1 - (longR / maxR) ** 2 * S.powerOver, .16)) * (this.hand ? .42 : 1)
     let FyF = -Math.sign(alF) * maxF * slipCurve(this.slipF, S.fall) * useF
     let FyR = -Math.sign(alR) * maxR * slipCurve(this.slipR, S.fall * .8) * useR * S.rearGrip
     if (this.air) { FyF = FyR = 0; FxF = FxR = 0; BF = BR = 0 }

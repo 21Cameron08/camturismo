@@ -72,7 +72,7 @@ class Car:
                 ax = [a for a in self.meta["axles"] if a["kit"] == name[-1]]
                 for a in ax:
                     for p in n["parts"]:
-                        q = p.move(a["x"], a["y"], a["r"]); q.ang = p.ang; out.append((name, q))
+                        q = p.move(a["x"], a["y"], a["r"]); q.ang = p.ang; q.deco = p.deco; out.append((name, q))
                         q = p.scale(1, -1, 1).move(a["x"], -a["y"], a["r"]); q.ang = p.ang; out.append((name, q))
             else:
                 out += [(name, p) for p in n["parts"]]
@@ -147,13 +147,52 @@ def side(o, lo=.5, hi=1.6, m="Cut"):
 
 
 def arch_outline(x, z, r, hero=True, a0=-.35, flat=1.0):
-    return rpoly([(x + r * np.cos(a), z + r * np.sin(a) * flat) for a in np.linspace(a0, np.pi - a0, 36 if hero else 13)], 1)
+    arc = [(x + r * np.cos(a), z + r * np.sin(a) * flat) for a in np.linspace(a0, np.pi - a0, 36 if hero else 13)]
+    return rpoly([(arc[0][0], -.2), *arc, (arc[-1][0], -.2)], 1)
 
 
 def arches(body, hero, spec, inner=.42):
     for x, z, r in spec:
         a = prism(arch_outline(x, z, r, hero), "y", inner, 1.6, "Liner"); body = cut(body, a, a.flipy())
     return body
+
+
+def flare(L, x, z, r, a, w, zb, hero=True, box=.55, lip=.016, mat="Paint", low="", zlow=0, xlim=(-9, 9), depth=.13):
+    """Blistered arch as its own panel on a polar grid, so the edge runs true round the wheel. Left side only."""
+    na, nd, ns = (52, 7, 13) if hero else (15, 2, 4)
+    rows = [(math.cos(t), math.sin(t), 0) for t in np.linspace(0, math.pi, na)]
+    drop = z - zb
+    rows = [(1, 0, drop * k / nd) for k in range(nd, 0, -1)] + rows + [(-1, 0, drop * k / nd) for k in range(1, nd + 1)]
+    t = np.linspace(0, 1, ns); t = .5 * t + .5 * t * t * (3 - 2 * t)
+    prof = [(0, -depth), (0, -depth * .45), (0, a - lip), (lip * .3, a - lip * .3), (lip, a)]
+    for u in t:
+        if u * w > lip * 1.6:
+            q = np.clip((u - (1 - box)) / box, 0, 1); q = q * q * (3 - 2 * q); prof.append((u * w, a * (1 - q) - .003 * q))
+    zmin = L.V[:, 2].min() + .075; P = []
+    for cx, sz, dz in rows:
+        row = []
+        for s, g in prof:
+            px, pz = x + (r + s) * cx, z + (r + s) * sz - dz
+            if px < xlim[0] or px > xlim[1]:
+                e = xlim[0] if px < xlim[0] else xlim[1]; s2 = max((e - x) / cx - r, 0) if abs(cx) > 1e-6 else s
+                px, pz = x + (r + s2) * cx, z + (r + s2) * sz - dz
+            row.append((px, L.y_at(px, max(pz, zmin)) + g, pz))
+        P.append(row)
+    P = np.array(P); n, m = P.shape[:2]
+    cap = lambda k: np.c_[P[k, :, 0], P[k, :, 1] - np.linspace(depth * .4, depth, m), P[k, :, 2]]
+    P = np.concatenate([cap(0)[None], P, cap(-1)[None]]); n += 2
+    I = np.arange(n * m).reshape(n, m); q = np.stack([I[:-1, :-1], I[1:, :-1], I[1:, 1:], I[:-1, 1:]], -1).reshape(-1, 4)
+    T = np.vstack([q[:, [0, 1, 2]], q[:, [0, 2, 3]]]); V = P.reshape(-1, 3)
+    p = Part(V, T, mat, ang=42); p.deco = True; f = p.fnormals(); c0 = p.V[p.T].mean(1); big = c0[:, 0] * 0 + 1
+    out = c0 - np.array([x, 0, z]); out[:, 1] = 0
+    side_ = np.abs(f[:, 1]) > .5
+    if (f[side_, 1] * big[side_]).sum() < 0:
+        p.T = p.T[:, ::-1]
+    d = p.V[p.T]; ok = np.linalg.norm(np.cross(d[:, 1] - d[:, 0], d[:, 2] - d[:, 0]), axis=1) > 1e-9
+    p.T, p.M = p.T[ok], p.M[ok]
+    if low:
+        p.M[p.V[p.T].mean(1)[:, 2] < zlow] = MI[low]
+    return p
 
 
 def split(body, region, frm="Paint", to="Paint2"):

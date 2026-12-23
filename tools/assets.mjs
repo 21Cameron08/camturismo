@@ -16,7 +16,7 @@ await Promise.all(fs.readdirSync(src).filter(f => !only.length || only.some(o =>
   if (f.includes('.track.') ) { // kilometre-wide meshes keep float positions so the road stays exact
     await doc.transform(weld(), prune({ keepAttributes: true }), reorder({ encoder: MeshoptEncoder }), quantize({ pattern: /^(NORMAL|COLOR)/, quantizeNormal: 10, quantizeColor: 8 }))
     doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE })
-  } else await doc.transform(dedup(), weld(), prune({ keepAttributes: true }), reorder({ encoder: MeshoptEncoder }), meshopt({ encoder: MeshoptEncoder, level: 'medium', quantizePosition: 14, quantizeNormal: 10, quantizeTexcoord: 12, quantizeColor: 8 }))
+  } else await doc.transform(dedup({ keepUniqueNames: true }), weld(), prune({ keepAttributes: true }), reorder({ encoder: MeshoptEncoder }), meshopt({ encoder: MeshoptEncoder, level: 'medium', quantizePosition: 14, quantizeNormal: 10, quantizeTexcoord: 12, quantizeColor: 8 }))
   await io.write(q, doc)
   console.log(f.padEnd(24), (fs.statSync(p).size / 1024 | 0) + ' KB ->', (fs.statSync(q).size / 1024 | 0) + ' KB')
 }))
