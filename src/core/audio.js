@@ -13,10 +13,10 @@ export const ctx = () => C
 
 // ---- engines. fire: crank degrees of each firing in 720; bank: which pipe; amp: per-cylinder strength
 const ENG = {
-  hachi: { fire: [0, 180, 360, 540], bank: [0, 0, 0, 0], amp: [1, .9, 1.02, .94], res: [[210, .9], [520, .8], [1250, .55], [2700, .32]], dec: 34, rough: .22, drive: 2.2, a: [1300, 3000, 5200, 7600], gain: .85 },
-  hellbender: { fire: [0, 90, 180, 270, 360, 450, 540, 630], bank: [0, 1, 1, 0, 1, 0, 0, 1], amp: [1, .82, 1.1, .78, .95, 1.12, .8, 1], res: [[78, 1.3], [165, 1], [390, .55], [980, .24]], dec: 20, rough: .30, drive: 2.9, a: [750, 1800, 3300, 5500], gain: 1.1 },
+  hachi: { fire: [0, 180, 360, 540], bank: [0, 0, 0, 0], amp: [1, .9, 1.02, .94], res: [[210, .9], [520, .8], [1250, .55], [2700, .32]], dec: 34, rough: .22, drive: 2.2, a: [1300, 3000, 5200, 7600], gain: 1.0 },
+  hellbender: { fire: [0, 90, 180, 270, 360, 450, 540, 630], bank: [0, 1, 1, 0, 1, 0, 0, 1], amp: [1, .82, 1.1, .78, .95, 1.12, .8, 1], res: [[78, 1.3], [165, 1], [390, .55], [980, .24]], dec: 20, rough: .30, drive: 2.9, a: [750, 1800, 3300, 5500], gain: .85 },
   keiler: { fire: [0, 144, 288, 432, 576], bank: [0, 0, 0, 0, 0], amp: [1, .72, 1.14, .84, 1.05], res: [[150, 1], [410, 1], [880, .7], [1900, .4]], dec: 30, rough: .28, drive: 3.0, a: [1300, 3000, 5200, 7900], gain: .95 },
-  tempesta: { fire: Array.from({ length: 12 }, (_, i) => i * 60), bank: Array.from({ length: 12 }, (_, i) => i % 2), amp: Array.from({ length: 12 }, (_, i) => 1 + .10 * Math.sin(i * 2.4)), res: [[310, .9], [760, 1], [1650, .85], [3400, .5]], dec: 52, rough: .15, drive: 2.0, a: [1500, 3600, 6200, 9000], gain: .8 },
+  tempesta: { fire: Array.from({ length: 12 }, (_, i) => i * 60), bank: Array.from({ length: 12 }, (_, i) => i % 2), amp: Array.from({ length: 12 }, (_, i) => 1 + .10 * Math.sin(i * 2.4)), res: [[310, .9], [760, 1], [1650, .85], [3400, .5]], dec: 52, rough: .15, drive: 2.0, a: [1500, 3600, 6200, 9000], gain: 1.5 },
   seigusti: { fire: [0, 110, 240, 350, 480, 590], bank: [0, 1, 0, 1, 0, 1], amp: [1, .85, 1.05, .8, 1, .9], res: [[170, 1], [440, .85], [1080, .55], [2300, .3]], dec: 32, rough: .22, drive: 2.3, a: [1200, 2800, 4800, 7100], gain: .9 },
 }
 const loops = new Map()

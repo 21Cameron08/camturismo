@@ -33,3 +33,8 @@ test('every event can be entered by some car in the catalogue and tiers can be r
 test('saves survive a round trip and damaged ones are refused', () => {
   const S = St.fresh(6), m = mem(); St.buyNew(S, 'seigusti', 2); assert.ok(St.save(S, m)); const L = St.load(m); assert.deepEqual(L.owned, S.owned); assert.equal(L.credits, S.credits); m.setItem(St.KEY, '{broken'); assert.equal(St.load(m), null); m.setItem(St.KEY, '{"v":1,"owned":[{"id":"nonsense","uid":4}]}'); assert.equal(St.load(m).owned.length, 0); assert.equal(St.load(mem()), null)
 })
+
+test('a save survives being carried as text, and nonsense is refused', () => {
+  const S = St.fresh(5); St.buyNew(S, 'hachi', 2); const back = St.parse(JSON.stringify(S))
+  assert.deepEqual(back.owned, S.owned); assert.equal(back.credits, S.credits); for (const bad of ['', 'hello', '{}', '[]', 'null', '{"v":1}']) assert.equal(St.parse(bad), null)
+})

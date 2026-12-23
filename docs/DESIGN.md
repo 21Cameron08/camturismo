@@ -17,3 +17,15 @@
 | tempesta | Valtorre (Italy) | Tempesta Undici '21 | mid-engine hypercar | MR |
 | approach | Mortimer & Daughters (England) | Final Approach '74 | jet-powered hearse | jet |
 | seigusti | Dolcevia (Italy) | Sei Gusti '78 | six-wheeled ice cream van | 6WD |
+
+## How it fits together
+- **Three editions of every model:** one sold new, one works edition for loyal customers (Keeper tier), one legend that belonged to Cam and only appears at auction. Eighteen exhibits.
+- **CP rating** decides which races admit a car. It is fitted to simulated lap times, so tuning moves the number and the stopwatch together.
+- **Money loop:** prizes, museum admissions (more and rarer cars draw more visitors), used-lot bargains. Used cars cannot be flipped at a profit.
+- **Two circuits so far:** Kiefernring (forest, 4.05 km: late sun, morning mist, clear noon) and Yorugawa Loop (city at night: dry or rain).
+- **Picture:** Automatic starts High and steps down if frames stay slow.
+
+## Next, in rough order
+1. More cars, one new marque at a time. Cam's last note says a seventh car is still out there.
+2. More circuits: coast road, alpine pass, desert oval, something indoors.
+3. More halls and race displays: `THEMES` in `src/render/museum.js` and the `data-hall` rules in `src/ui/style.css`.

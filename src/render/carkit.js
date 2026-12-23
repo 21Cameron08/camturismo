@@ -54,6 +54,11 @@ const LAMPS_F = (coat) => `{ vec3 Rw = inverseTransformDirection(reflect(-geomet
 
 export const FINISH = { gloss: [.42, 0, 1, .03], metal: [.38, .62, 1, .03], pearl: [.34, .45, 1, .02], matte: [.62, .1, 0, .3], satin: [.4, .5, .35, .25], chrome: [.06, 1, 1, .02] }
 const lin = c => new THREE.Color(c)
+// Soft dark patch under a car: a blurred rounded box, computed so every browser draws the same one
+let shadeT; export function shadeTexture() {
+  if (shadeT) return shadeT; const W = 64, H = 128, d = new Uint8Array(W * H * 4); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const px = Math.abs(x + .5 - W / 2) - 7, py = Math.abs(y + .5 - H / 2) - 39, q = Math.hypot(Math.max(px, 0), Math.max(py, 0)) + Math.min(Math.max(px, py), 0), t = Math.min(1, Math.max(0, 1 - q / 23)); d[(y * W + x) * 4 + 3] = 255 * t * t * (3 - 2 * t) }
+  shadeT = new THREE.DataTexture(d, W, H, THREE.RGBAFormat); shadeT.magFilter = shadeT.minFilter = THREE.LinearFilter; shadeT.needsUpdate = true; return shadeT
+}
 export class CarView {
   constructor(kit, look = {}, opt = {}) {
     this.kit = kit; this.meta = kit.meta; this.group = new THREE.Group(); this.body = new THREE.Group(); this.group.add(this.body); this.wheels = []; this.opt = opt
@@ -65,15 +70,15 @@ export class CarView {
     const mk = () => { const u = { ...U, uLiv: { value: null }, uLivOn: { value: 0 }, uFlop: { value: new THREE.Color(0, 0, 0) }, uFlopA: { value: 0 } }; const m = mat(THREE.MeshPhysicalMaterial, { roughness: .4, metalness: 0, clearcoat: 1, clearcoatRoughness: .03 }, {
       key: 'paint', noise: false, uniforms: u, vHead: INFO_V + 'varying vec2 vLuv;', vMain: 'vInfo = info; vLuv = uv;', fHead: INFO_F + lamps + 'varying vec2 vLuv; uniform sampler2D uLiv; uniform float uLivOn; uniform vec3 uFlop; uniform float uFlopA; float livA;',
       fColor: `livA = 0.; if (uLivOn > .5) { vec4 lv = texture2D(uLiv, vLuv); livA = lv.a; } diffuseColor.rgb = mix(diffuseColor.rgb, uLivOn > .5 ? texture2D(uLiv, vLuv).rgb / max(livA, .001) : diffuseColor.rgb, livA);`,
-      fMetal: 'metalnessFactor *= 1. - livA;', fNormal: 'float flp = pow(1. - saturate(dot(normal, normalize(vViewPosition))), 1.6); diffuseColor.rgb = mix(diffuseColor.rgb, uFlop, flp * uFlopA * (1. - livA));', fAO: AO_F + GLOW_F + '\n#ifdef USE_CLEARCOAT\n' + LAMPS_F(true) + '\n#endif' }); m.userData.u = u; return m }
+      fMetal: 'metalnessFactor *= 1. - livA;', fNormal: 'float flp = pow(1. - saturate(dot(normal, normalize(vViewPosition))), 1.6); diffuseColor.rgb = mix(diffuseColor.rgb, uFlop, flp * uFlopA * (1. - livA));', fAO: AO_F + GLOW_F + '\n#ifdef USE_CLEARCOAT\n' + LAMPS_F(true) + '\n#endif', fOut: 'outgoingLight = min(outgoingLight, vec3(2.6));' }); m.userData.u = u; return m }
     this.paint = mk(); this.paint2 = mk()
     this.solid = mat(THREE.MeshStandardMaterial, {}, { key: 'solid', noise: false, uniforms: U, vHead: INFO_V + `uniform vec4 uPal[${SOLID.length}]; uniform float uMet[${SOLID.length}]; varying vec4 vPal; varying float vMet; varying float vDisc;`, vMain: `vInfo = info; int pi = int(info.x + .5); vPal = uPal[pi]; vMet = uMet[pi]; vDisc = abs(info.x - ${SOLID.indexOf('Disc')}.) < .5 ? 1. : 0.;`,
-      fHead: INFO_F + lamps + 'varying vec4 vPal; varying float vMet; varying float vDisc; uniform float uHeat;', fColor: 'diffuseColor.rgb = vPal.rgb;', fRough: 'roughnessFactor = vPal.a;', fMetal: 'metalnessFactor = vMet;', fEmis: 'totalEmissiveRadiance += vDisc * vec3(1.6, .22, .03) * uHeat;', fAO: AO_F + GLOW_F + LAMPS_F(false) })
+      fHead: INFO_F + lamps + 'varying vec4 vPal; varying float vMet; varying float vDisc; uniform float uHeat;', fColor: 'diffuseColor.rgb = vPal.rgb;', fRough: 'roughnessFactor = vPal.a;', fMetal: 'metalnessFactor = vMet;', fEmis: 'totalEmissiveRadiance += vDisc * vec3(1.6, .22, .03) * uHeat;', fAO: AO_F + GLOW_F + LAMPS_F(false), fOut: 'outgoingLight = min(outgoingLight, vec3(3.));' })
     this.lamp = mat(THREE.MeshStandardMaterial, { roughness: .18 }, { key: 'lamp', noise: false, uniforms: U, vHead: INFO_V + 'uniform float uLamp[6]; varying float vLm; varying vec3 vLc;', vMain: `vInfo = info; int li = int(info.x + .5); vLm = uLamp[li]; vLc = li == 0 ? vec3(${LAMP_COL[0]}) : li == 1 ? vec3(${LAMP_COL[1]}) : li == 2 ? vec3(${LAMP_COL[2]}) : li == 3 ? vec3(${LAMP_COL[3]}) : li == 4 ? vec3(${LAMP_COL[4]}) : vec3(${LAMP_COL[5]});`,
       fHead: INFO_F + 'varying float vLm; varying vec3 vLc;', fColor: 'diffuseColor.rgb = mix(vLc, vec3(.8), .12) * .55;', fEmis: 'totalEmissiveRadiance += vLc * vLm;' })
     this.glass = mat(THREE.MeshPhysicalMaterial, { color: 0x0c1213, roughness: .03, metalness: 0, transparent: true, opacity: .42, side: THREE.DoubleSide, depthWrite: false, specularIntensity: 1, ior: 1.6 }, { key: 'glass', noise: false, uniforms: U, vHead: INFO_V, vMain: 'vInfo = info;', fHead: INFO_F + lamps, fAO: LAMPS_F(false),
-      fOut: 'float gs = max(max(outgoingLight.r, outgoingLight.g), outgoingLight.b); diffuseColor.a = clamp(diffuseColor.a + gs * .55 + .35 * pow(1. - abs(dot(normal, normalize(vViewPosition))), 4.), 0., .97);' })
-    this.lens = mat(THREE.MeshPhysicalMaterial, { color: 0xffffff, roughness: .02, transparent: true, opacity: .10, depthWrite: false, ior: 1.5 }, { key: 'lens', noise: false, uniforms: U, fOut: 'float gs = max(max(outgoingLight.r, outgoingLight.g), outgoingLight.b); diffuseColor.a = clamp(diffuseColor.a + gs * .5, 0., .9);' })
+      fOut: 'outgoingLight = min(outgoingLight, vec3(3.)); float gs = max(max(outgoingLight.r, outgoingLight.g), outgoingLight.b); diffuseColor.a = clamp(diffuseColor.a + gs * .55 + .35 * pow(1. - abs(dot(normal, normalize(vViewPosition))), 4.), 0., .97);' })
+    this.lens = mat(THREE.MeshPhysicalMaterial, { color: 0xffffff, roughness: .02, transparent: true, opacity: .10, depthWrite: false, ior: 1.5 }, { key: 'lens', noise: false, uniforms: U, fOut: 'outgoingLight = min(outgoingLight, vec3(3.)); float gs = max(max(outgoingLight.r, outgoingLight.g), outgoingLight.b); diffuseColor.a = clamp(diffuseColor.a + gs * .5, 0., .9);' })
     this.red = mat(THREE.MeshPhysicalMaterial, { color: 0x7a0000, roughness: .06, transparent: true, opacity: .72, depthWrite: false }, { key: 'red', noise: false, uniforms: U })
     this.plateM = mat(THREE.MeshStandardMaterial, { roughness: .35 }, { key: 'plate', noise: false, uniforms: U })
     this.mats = { paint: this.paint, paint2: this.paint2, solid: this.solid, lamp: this.lamp, glass: this.glass, lens: this.lens, red: this.red, plate: this.plateM }
@@ -103,6 +108,7 @@ export class CarView {
     this.plateM.map = L.plate || null; this.plateM.needsUpdate = true
   }
   lights({ head = 0, tail = 0, brake = 0, rev = 0, amber = 0, drl = 0, glow = 0, heat = 0 }) { const l = this.u.uLamp.value; l[0] = .06 + head; l[1] = .05 + tail + brake; l[2] = .04 + amber; l[3] = .08 + drl; l[4] = .05 + rev; l[5] = .05 + glow; this.u.uHeat.value = heat }
+  shade(k) { const m = this.meta; const o = this.sh ||= new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: shadeTexture(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); o.material.opacity = k; o.scale.set(m.w * 1.62, 1, m.len * 1.2); o.position.set(0, .012, m.mid || 0); o.renderOrder = 1; this.group.add(o) }
   popups(t) { if (this.pop) for (const h of this.pop) h.rotation.x = (1 - t) * .82 }
   // pose from the simulation: v has x,y,z,yaw,pitch,roll,heave,delta,wheelRot
   pose(v, slope = 0, bank = 0) {

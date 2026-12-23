@@ -1,4 +1,5 @@
 // The gallery: showroom themes share one interface so new halls can be added to THEMES.
+import { shadeTexture } from './carkit.js'
 import * as THREE from 'three'
 import { mat, G } from './mat.js'
 
@@ -40,8 +41,7 @@ export class Museum {
     const pm = M(T.dark ? '#34363b' : '#cfcdc7', .5); this.table = new THREE.Group(); const disc = new THREE.Mesh(new THREE.CylinderGeometry(3.9, 3.9, .14, 128), pm); disc.position.y = .07; disc.receiveShadow = true; const lip = new THREE.Mesh(new THREE.TorusGeometry(3.9, .012, 8, 160).rotateX(Math.PI / 2), M('#8b8980', .4)); lip.position.y = .14
     this.disc = disc; this.table.add(disc, lip); s.add(this.table); this.spin = new THREE.Group(); this.spin.position.y = .14; this.table.add(this.spin)
     // contact shade under the exhibit
-    const cv = document.createElement('canvas'); cv.width = 128; cv.height = 256; const g = cv.getContext('2d'); g.filter = 'blur(13px)'; g.fillStyle = '#000'; g.beginPath(); g.roundRect(28, 28, 72, 200, 22); g.fill()
-    this.blobT = new THREE.CanvasTexture(cv); this.blob = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: this.blobT, transparent: true, depthWrite: false, opacity: 1, polygonOffset: true, polygonOffsetFactor: -2 })); this.blob.position.y = .004; this.spin.add(this.blob)
+    this.blob = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: shadeTexture(), transparent: true, depthWrite: false, opacity: 1, polygonOffset: true, polygonOffsetFactor: -2 })); this.blob.position.y = .004; this.spin.add(this.blob)
     // lettering on the wall
     this.wordC = document.createElement('canvas'); this.wordC.width = 2048; this.wordC.height = 776; this.wordT = new THREE.CanvasTexture(this.wordC); this.wordT.colorSpace = THREE.SRGBColorSpace; this.wordT.anisotropy = 8
     this.word = new THREE.Mesh(new THREE.PlaneGeometry(19, 7.2), mat(THREE.MeshStandardMaterial, { map: this.wordT, transparent: true, roughness: .7, depthWrite: false }, { key: 'word', noise: false }, false)); this.word.position.set(0, H / 2, zb + .012); s.add(this.word)
@@ -60,8 +60,8 @@ export class Museum {
   // brand: colour + lettering for the wall behind the car
   dress({ colour, title = '', sub = '', ink = '#ffffff', year = '' }) {
     this.feature.material.color.set(colour); const c = this.wordC, g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'alphabetic'
-    let fs = 330; g.font = `500 ${fs}px "Bodoni Moda Variable", "Bodoni 72", Didot, serif`; const w = g.measureText(title).width; if (w > 1500) { fs *= 1500 / w; g.font = `500 ${fs}px "Bodoni Moda Variable", "Bodoni 72", Didot, serif` }
-    g.globalAlpha = .94; g.fillText(title, 1024, 375 + fs * .12); g.globalAlpha = .8; g.font = '500 30px "Archivo Variable", Helvetica, sans-serif'; g.letterSpacing = '9px'; g.fillText(sub.toUpperCase(), 1024, 375 + fs * .12 + 78); g.letterSpacing = '0px'; g.globalAlpha = 1; this.wordT.needsUpdate = true
+    let fs = 330; g.font = `500 ${fs}px "Bodoni Moda Variable", "Bodoni 72", Didot, serif`; const w = g.measureText(title).width; if (w > 1080) { fs *= 1080 / w; g.font = `500 ${fs}px "Bodoni Moda Variable", "Bodoni 72", Didot, serif` }
+    g.globalAlpha = .94; g.fillText(title, 1024, 330 + fs * .12); g.globalAlpha = .8; g.font = '500 27px "Archivo Variable", Helvetica, sans-serif'; g.letterSpacing = '6px'; g.fillText(sub.toUpperCase(), 1024, 330 + fs * (/[gjpqyJQ]/.test(title) ? .42 : .22) + 58); g.letterSpacing = '0px'; g.globalAlpha = 1; this.wordT.needsUpdate = true
   }
   show(view) { if (this.view) this.spin.remove(this.view.group); this.view = view; if (view) { this.spin.add(view.group); view.group.position.set(0, 0, 0); const m = view.meta; this.blob.scale.set(m.w * 1.75, 1, m.len * 1.27); this.blob.position.z = m.mid; const k = Math.max(1, (m.len / 2 + .45) / 3.9); this.disc.scale.set(k, 1, k); this.table.children[1].scale.set(k, 1, k) } }
   update(dt, cam) { this.stage.mirror(this.scene, cam, 0, undefined, [this.floor, this.blob]) }

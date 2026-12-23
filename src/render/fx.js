@@ -25,7 +25,7 @@ export class Fx {
   constructor(world, cars, wet) {
     this.w = world; this.cars = cars; this.wet = wet; const s = world.scene; this.group = new THREE.Group(); s.add(this.group); this.smoke = new Smoke(world.stage.q.bloom ? 300 : 140); this.glow = new Glows(cars.length * 5); this.group.add(this.smoke.mesh, this.glow.mesh); if (wet) { this.rain = new Rain(world.stage.q.bloom ? 1700 : 700); this.group.add(this.rain.mesh) }
     if (world.noMirror) world.noMirror.push(this.group); else world.noMirror = [this.group]
-    for (const c of cars) if (c.v.spec.jet) { c.flame = new Flame(); const e = c.view.meta.exhaust?.[0] || [-3.2, 0, .8]; c.flame.mesh.position.set(e[1], e[2], e[0]); c.view.body.add(c.flame.mesh) }
+    for (const c of cars) if (c.v.spec.jet) { c.flame = new Flame(); const e = c.view.meta.exhaust?.[0] || [-3.2, 0, .8]; c.flame.mesh.position.set(e[1], e[2], e[0]); c.flame.mesh.scale.z = .1; c.view.body.add(c.flame.mesh) }
     if (world.city) { const l = this.spot = new THREE.SpotLight('#ffeccd', 260, 70, .52, .7, 1.7); l.castShadow = false; this.group.add(l, l.target) }
     const n = world.W.night; this.col = n ? [.16, .15, .20] : [.62, .60, .57]
   }
@@ -47,7 +47,7 @@ export class Fx {
       const m = c.view.meta, tl = m.tail?.[0] || [-2, .6, .7], hl = m.head?.[0] || [2, .6, .7], br = v.brake > .05 && !c.locked ? 1 : 0, at = (x, y, h) => [v.x + s * x + k * y, v.y + h, v.z + k * x - s * y]
       const own = c === me && this.inside, cm = this.w.stageCam, dx = cm.position.x - v.x, dz = cm.position.z - v.z, dl = Math.hypot(dx, dz) || 1, face = (dx * s + dz * k) / dl; for (const [i, sd] of [[0, 1], [1, -1]]) { const p = at(tl[0], tl[1] * sd, tl[2]), h = at(hl[0], hl[1] * sd, hl[2]), rk = Math.max(0, -face), fk = Math.max(0, face); this.glow.set(ci * 5 + i, ...p, [1, .05, .03], .62 + br * .30, rk * (night ? .22 + br * .42 : br * .16)); this.glow.set(ci * 5 + 2 + i, ...h, [1, .93, .8], night ? 1.7 : .8, own ? 0 : Math.pow(fk, 3) * (night ? 1.2 : .12)) }
       c.fire = Math.max(0, (c.fire || 0) - dt * 9); const ex = m.exhaust?.[0]; if (ex && !S.jet) { const p = at(ex[0] - .1, ex[1], ex[2]); this.glow.set(ci * 5 + 4, ...p, [1, .5, .14], .22 + c.fire * .28, own ? 0 : c.fire * 1.5) } else this.glow.set(ci * 5 + 4, 0, -99, 0, [0, 0, 0], .01, 0)
-      if (c.flame) c.flame.u.uK.value = Math.max(0, (v.spool - .2) / .8)
+      if (c.flame) { const k = Math.max(0, (v.spool - .2) / .8); c.flame.u.uK.value = k * (c === me ? .7 : 1); c.flame.mesh.scale.z = c === me ? .5 : .85 }
     })
     this.smoke.update(dt); this.glow.done(); skid.flush()
     if (this.spot) { const v = me.v, s = Math.sin(v.yaw), k = Math.cos(v.yaw), h = me.view.meta.head?.[0] || [2, .6, .7]; this.spot.position.set(v.x + s * h[0], v.y + h[2] + .25, v.z + k * h[0]); this.spot.target.position.set(v.x + s * 22, v.y + v.q.dy * 22 - .1, v.z + k * 22) }

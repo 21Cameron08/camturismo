@@ -1,6 +1,6 @@
 {
   "name": "cam-turismo",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,7 +8,8 @@
     "build": "vite build && node tools/single.mjs",
     "preview": "vite preview",
     "assets": "node tools/assets.mjs",
-    "test": "node --test test/"
+    "pictures": "node tools/pictures.mjs thumbs && node tools/pictures.mjs posters",
+    "test": "node --test test/*.test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^5.3.1",

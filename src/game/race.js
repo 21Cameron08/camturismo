@@ -27,7 +27,7 @@ export class Race {
     const cars = field.map(f => mk(kits[f.model], f.id, f.paint, f.model, tuned(f.model, { mass: 1 }), f.mods, { f, name: f.driver, note: f.note }, true)); const me = this.me = mk(kit, my.id, my.paint, E.model, tuned(E.model, t), { power: t.power, grip: t.grip }, { me: true, name: 'You', f: { skill: .9, seed: 3 } }, false); me.v.manual = S.manual && !me.v.spec.jet
     cars.splice(Math.min(cars.length, Math.round(cars.length * .82)), 0, me); this.cars = cars; this.myGrid = cars.indexOf(me) + 1
     cars.forEach((c, k) => { const p = this.call ? { s: T.L - 150, d: 0 } : slot(T, k, c.v.spec.len); c.v.place(p.s, p.d); c.d = new Driver(c.v, c.f.skill, c.f.seed); c.d.go = true; const n = this.world.city || this.world.weather === 'mist'; c.view.popups(n ? 1 : 0); this.lamps(c) })
-    this.rules = new Rules(T, cars, this.o.free ? 99 : isCall(ev) ? 3 : ev.laps, this.call); this.vs = cars.map(c => c.v); this.fx = new Fx(this.world, cars, this.wet); onStep(.95, 'Drivers to their cars'); cars.forEach(c => this.pose(c, true)); this.camera(.016, true); this.draw(.016)
+    this.rules = new Rules(T, cars, this.o.free ? 99 : isCall(ev) ? 3 : ev.laps, this.call); this.vs = cars.map(c => c.v); this.fx = new Fx(this.world, cars, this.wet); for (const c of cars) c.view.shade(this.world.W.night ? .82 : .6); onStep(.95, 'Drivers to their cars'); cars.forEach(c => this.pose(c, true)); this.camera(.016, true); this.draw(.016)
   }
   sound() { // call after the audio context is allowed
     if (!A.start()) return; this.ears = [{ c: this.me, e: new A.EngineVoice(this.me.model, true) }]; this.road = new A.RoadVoice(); this.near = []
@@ -72,7 +72,7 @@ export class Race {
     if (me.done && this.state !== 'finish') this.finish(); if (this.state === 'finish') { this.ft += dt; if (this.ft > 5 && !this.sent) { this.sent = true; this.o.onEnd?.(this.result()) } } if (this.state === 'finish') this.finishCam(dt); else this.camera(dt, false, I.look)
   }
   finish() { if (this.state === 'finish') return; this.state = 'finish'; this.ft = 0; this.rules.order(); const me = this.me; me.v.opt.ai = true; me.d.refresh(); me.d.pace = .72; me.v.manual = false; this.o.hud?.finish(me, this); const pos = me.pos; if (pos <= 3 || this.call) A.ui.cash() }
-  result() { const R = this.rules, me = this.me; R.order(); return { pos: me.pos, field: this.cars.length, best: me.best, time: me.done, times: me.times, km: me.v.dist / 1000, uid: this.o.car.uid ?? null, table: R.rank.map(c => ({ name: c.name, me: !!c.me, id: c.id, model: c.model, time: c.done || null, best: c.best, laps: c.lap })) } }
+  result() { const R = this.rules, me = this.me; R.order(); const total = this.ev.laps * this.T.L; let prev = 0; const est = c => { const t = c.done || Math.max(prev + .2, R.t + Math.max(5, total - c.prog) / Math.max(15, Math.max(200, c.prog) / Math.max(1, R.t))); prev = Math.max(prev, t); return t }; return { pos: me.pos, field: this.cars.length, best: me.best, time: me.done, times: me.times, km: me.v.dist / 1000, uid: this.o.car.uid ?? null, table: R.rank.map(c => ({ name: c.name, me: !!c.me, id: c.id, model: c.model, time: this.o.free || this.call ? c.done || null : est(c), best: c.best, laps: c.lap })) } }
   // ---- cameras
   introCam() {
     const { me, cars, T, cam } = this, t = this.t, v = me.v, front = cars[0].v; cam.fov = 34; const P = (s, d, h) => { const p = T.at(s, d); return new THREE.Vector3(p.x, p.y + h, p.z) }
