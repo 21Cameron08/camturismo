@@ -1,0 +1,16 @@
+// Whole races without graphics: nobody gets lost, nobody explodes, and a clumsy keyboard player has a race on their hands.
+import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'
+import { Track } from '../src/sim/track.js'; import { Vehicle, collide } from '../src/sim/vehicle.js'; import { Driver } from '../src/sim/ai.js'; import { makeField, slot, Rules, draft, band, tuned } from '../src/game/field.js'; import { EV } from '../src/data/events.js'; import { MODELS, EDITIONS, edition } from '../src/data/cars.js'; import { DIFF, cpOf } from '../src/game/state.js'
+const load = n => new Track(JSON.parse(fs.readFileSync(new URL(`../public/assets/${n}.track.json`, import.meta.url))))
+export function race(evId, myId, up = {}, { skill = .84, diff = 1, seed = 5, grid = 9, max = 700 } = {}) {
+  const ev = EV[evId], T = load(ev.track), car = { id: myId, up, cond: 1 }, e = edition(myId), wet = ev.weather === 'neon' ? .92 : 1, field = makeField(ev, 11, seed, cpOf(car)), cars = field.map(f => ({ v: Object.assign(new Vehicle(tuned(f.model, { mass: 1 }), T, { ai: true, wet }), { mods: { ...f.mods } }), f }))
+  const mt = { power: e.tune.power * (1 + .08 * (up.power || 0)), grip: e.tune.grip * (1 + .035 * (up.tyres || 0)), mass: e.tune.mass * (1 - .04 * (up.weight || 0)) }, me = { me: true, f: { skill }, v: Object.assign(new Vehicle(tuned(e.model, mt), T, { wet, ai: true }), { mods: { power: mt.power, grip: mt.grip } }) }; cars.splice(grid, 0, me)
+  cars.forEach((c, k) => { const p = slot(T, k, c.v.spec.len); c.v.place(p.s, p.d); c.d = new Driver(c.v, c.f.skill, c.f.seed || 1); c.d.go = true }); const R = new Rules(T, cars, ev.laps), vs = cars.map(c => c.v), dt = 1 / 100; let n = 0, hits = 0, off = 0, lead = null, rows = []
+  while (R.t < max && !(me.done && cars.filter(c => c.done).length >= 9)) {
+    if (n++ % 6 === 0) { draft(cars, T); R.order(); for (const c of cars) c.d.pace = c.me ? 1 : DIFF[diff].pace * band(c, me, T) }
+    for (const c of cars) c.v.step(dt, c.d.step(dt, vs)); for (let i = 0; i < vs.length; i++) for (let j = i + 1; j < vs.length; j++) if (collide(vs[i], vs[j]) > 4) hits++; for (const c of cars) { if (c.v.offroad) off += dt; if (!isFinite(c.v.x + c.v.speed)) throw new Error('NaN') } R.step(dt)
+  }
+  const rk = R.order(); return { pos: me.pos, me: me.done, best: me.best, first: rk[0].done, last: rk.at(-1).prog / T.L, fin: cars.filter(c => c.done).length, hits, off: off / 12, cp: cpOf(car), order: rk.map(c => (c.me ? '*' : '') + (c.f.model || e.model) + ' ' + (c.best || 0).toFixed(1) + (c.d.fails ? '!' + c.d.fails : '')) }
+}
+if (process.argv[2] === 'run') { const r = race(process.argv[3], process.argv[4], JSON.parse(process.argv[5] || '{}'), JSON.parse(process.argv[6] || '{}')); console.log(process.argv.slice(3).join(' '), 'pos', r.pos, 'time', r.me && r.me.toFixed(1), 'win', r.first.toFixed(1), 'best', r.best?.toFixed(1), 'fin', r.fin, 'hits', r.hits, 'off', r.off.toFixed(1), 'cp', r.cp, '\n   ', r.order.join(' | ')) }
+else for (const [e, c, up] of [['sunday', 'hachi', {}], ['umbrella', 'seigusti', { power: 1 }], ['working', 'approach', {}], ['storm', 'tempesta', {}]]) test(`${e} in the ${c}`, () => { const r = race(e, c, up); assert.ok(r.me, 'finishes'); assert.ok(r.fin >= 9, 'field finishes ' + r.fin); assert.ok(r.off < 14, 'mostly on the road ' + r.off) })

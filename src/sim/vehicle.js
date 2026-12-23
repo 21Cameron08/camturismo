@@ -14,7 +14,7 @@ export class Vehicle {
     this.pitch = 0; this.roll = 0; this.pitchV = 0; this.rollV = 0; this.heave = 0; this.heaveV = 0
     this.speed = 0; this.vf = 0; this.vl = 0; this.slipF = 0; this.slipR = 0; this.spin = 0; this.lockF = 0; this.ax = 0; this.ay = 0
     this.surface = 0; this.wheelRot = [0, 0]; this.air = false; this.hit = 0; this.hitSide = 0; this.offroad = false; this.beta = 0; this.wet = opt.wet || 1
-    this.mods = { power: 1, grip: 1 }; this.dist = 0; this.scrape = 0; this.delta = 0
+    this.mods = { power: 1, grip: 1 }; this.dist = 0; this.scrape = 0; this.delta = 0; this.draft = 0
   }
   place(s, d, v = 0) {
     const p = this.track.at(s, d); this.x = p.x; this.z = p.z; this.yaw = Math.atan2(p.tx, p.tz); this.vx = p.tx * v; this.vz = p.tz * v
@@ -71,6 +71,7 @@ export class Vehicle {
       this.rpm = lerp(S.idle, S.redline, this.spool); this.jetF = Fx
       const crawl = thr > .02 && !rev ? S.crawl * thr * clamp(1 - sp / S.crawlV, 0, 1) : 0; FxR = crawl // wheel motors get it off the line
       if (rev) { FxR = -m * 3 * thr * clamp(1 - Math.abs(vf) / 7, 0, 1); Fx = 0 }
+      this.autoShift(dt, 0, inp)
     } else {
       const ratio = (rev ? -S.gears[0] * 1.05 : S.gears[this.gear - 1]) * S.final, wR = S.r
       let rpmW = Math.abs(vf) / wR * Math.abs(ratio) * 9.549 * (1 + this.spin * .55)
@@ -107,7 +108,7 @@ export class Vehicle {
     let FyR = -Math.sign(alR) * maxR * slipCurve(this.slipR, S.fall * .8) * useR * S.rearGrip
     if (this.air) { FyF = FyR = 0; FxF = FxR = 0; BF = BR = 0 }
     // ---- resistances
-    const dragC = S.drag, roll = m * G * (.012 + (surf === 2 ? (T.env === 'city' ? .02 : S.offDrag) : 0))
+    const dragC = S.drag * (1 - this.draft), roll = m * G * (.012 + (surf === 2 ? (T.env === 'city' ? .02 : S.offDrag) : 0))
     const cosD = Math.cos(delta), sinD = Math.sin(delta), lF = this.air ? 0 : longF, lR = this.air ? 0 : longR
     let Ff = Fx + lF * cosD - FyF * sinD + lR - dragC * vf * Math.abs(vf) - (Math.abs(vf) > .2 ? Math.sign(vf) * roll : vf * roll)
     let Fl = FyF * cosD + lF * sinD + FyR
@@ -138,6 +139,7 @@ export class Vehicle {
     const S = this.spec
     if (inp.reverse) { if (this.gear > 0 && this.speed < 2.5) { this.gear = -1; this.shiftT = .1 } return }
     if (this.gear < 0) { if (!inp.reverse) { this.gear = 1 } return }
+    if (S.jet) return
     if (this.manual) {
       if (inp.up && this.gear < S.gears.length) { this.gear++; this.shiftT = S.shift; this.shifted = 1 }
       if (inp.down && this.gear > 1 && rpmW * S.gears[this.gear - 2] / S.gears[this.gear - 1] < S.redline * 1.05) { this.gear--; this.shiftT = S.shift * .7; this.shifted = -1 }

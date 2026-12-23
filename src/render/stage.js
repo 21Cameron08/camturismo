@@ -27,6 +27,8 @@ export class Stage {
     this.quad = new FullScreenQuad(this.final); this.mirrorCam = new THREE.PerspectiveCamera(); this.setQuality(quality)
   }
   setQuality(q) { this.quality = q; this.q = QUALITY[q] || QUALITY.high; this.resize(true) }
+  // mid-race step down: fewer pixels and samples, without rebuilding the world
+  soft(q) { this.quality = q; this.q = { ...QUALITY[q], mirror: this.q.mirror ? Math.max(.25, QUALITY[q].mirror) : 0, bloom: this.q.bloom && q !== 'low' }; this.resize(true) }
   resize(force) {
     const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2) * (this.q.px >= 1.5 ? 1 : this.q.px), k = Math.min(dpr, this.q.px, Math.sqrt(3.7e6 / (w * h)))
     if (!force && this.w === w && this.h === h) return; this.w = w; this.h = h

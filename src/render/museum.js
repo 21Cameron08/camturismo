@@ -60,8 +60,8 @@ export class Museum {
   // brand: colour + lettering for the wall behind the car
   dress({ colour, title = '', sub = '', ink = '#ffffff', year = '' }) {
     this.feature.material.color.set(colour); const c = this.wordC, g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'alphabetic'
-    let fs = 330; g.font = `500 ${fs}px "Bodoni Moda Variable", "Bodoni 72", Didot, serif`; const w = g.measureText(title).width; if (w > 1820) { fs *= 1820 / w; g.font = `500 ${fs}px "Bodoni Moda Variable", "Bodoni 72", Didot, serif` }
-    g.globalAlpha = .94; g.fillText(title, 1024, 330 + fs * .12); g.globalAlpha = .8; g.font = '500 30px "Archivo Variable", Helvetica, sans-serif'; g.letterSpacing = '9px'; g.fillText(sub.toUpperCase(), 1024, 62); g.letterSpacing = '0px'; g.globalAlpha = 1; this.wordT.needsUpdate = true
+    let fs = 330; g.font = `500 ${fs}px "Bodoni Moda Variable", "Bodoni 72", Didot, serif`; const w = g.measureText(title).width; if (w > 1500) { fs *= 1500 / w; g.font = `500 ${fs}px "Bodoni Moda Variable", "Bodoni 72", Didot, serif` }
+    g.globalAlpha = .94; g.fillText(title, 1024, 375 + fs * .12); g.globalAlpha = .8; g.font = '500 30px "Archivo Variable", Helvetica, sans-serif'; g.letterSpacing = '9px'; g.fillText(sub.toUpperCase(), 1024, 375 + fs * .12 + 78); g.letterSpacing = '0px'; g.globalAlpha = 1; this.wordT.needsUpdate = true
   }
   show(view) { if (this.view) this.spin.remove(this.view.group); this.view = view; if (view) { this.spin.add(view.group); view.group.position.set(0, 0, 0); const m = view.meta; this.blob.scale.set(m.w * 1.75, 1, m.len * 1.27); this.blob.position.z = m.mid; const k = Math.max(1, (m.len / 2 + .45) / 3.9); this.disc.scale.set(k, 1, k); this.table.children[1].scale.set(k, 1, k) } }
   update(dt, cam) { this.stage.mirror(this.scene, cam, 0, undefined, [this.floor, this.blob]) }
