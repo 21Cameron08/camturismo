@@ -1,0 +1,188 @@
+"""Blender-side assembly: parts -> objects with exact normals, materials, studio renders, glTF export."""
+import math
+import os
+import bpy
+import numpy as np
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+from .core import MATS, MI, corner_normals, materials
+
+# name: (rgb, metallic, roughness, coat, extra)
+LOOK = {
+    "Paint": ((.6, .02, .02), .0, .35, 1, {}), "Paint2": ((.02, .02, .025), 0, .35, 1, {}),
+    "Trim": ((.018, .018, .02), 0, .55, 0, {}), "Gloss": ((.008, .008, .01), 0, .12, 1, {}),
+    "Carbon": ((.025, .026, .03), .2, .3, 1, {}), "Chrome": ((.85, .85, .87), 1, .06, 0, {}),
+    "Metal": ((.32, .33, .35), 1, .35, 0, {}), "Glass": ((.05, .07, .07), 0, .02, 0, {"alpha": .38}),
+    "Lens": ((.9, .95, 1), 0, .02, 0, {"alpha": .14}), "RedLens": ((.45, .0, .0), 0, .08, 1, {"alpha": .8}),
+    "Rubber": ((.012, .012, .013), 0, .8, 0, {}), "Rim": ((.62, .63, .65), 1, .25, 0, {}),
+    "Rim2": ((.05, .05, .055), .8, .4, 0, {}), "Disc": ((.35, .34, .33), 1, .3, 0, {}),
+    "Caliper": ((.7, .05, .02), 0, .3, 1, {}), "Head": ((1, .97, .9), 0, .2, 0, {"emit": 3}),
+    "Tail": ((1, .02, .01), 0, .2, 0, {"emit": 2.2}), "Amber": ((1, .33, .02), 0, .25, 0, {"emit": .5}),
+    "Drl": ((.85, .93, 1), 0, .2, 0, {"emit": 4}), "Interior": ((.022, .021, .022), 0, .75, 0, {}),
+    "Seat": ((.10, .06, .035), 0, .6, 0, {}), "Gap": ((.002, .002, .002), 0, .9, 0, {}),
+    "Liner": ((.008, .008, .008), 0, .95, 0, {}), "Plate": ((.9, .9, .88), 0, .4, 0, {}),
+    "Accent": ((.8, .25, .02), 0, .35, 1, {}), "Wood": ((.16, .055, .02), 0, .3, 1, {}),
+    "Cone": ((.62, .33, .11), 0, .6, 0, {}), "Cream": ((.93, .87, .74), 0, .35, .5, {}),
+    "White": ((.88, .88, .86), 0, .3, 1, {}), "Glow": ((.35, .55, 1), 0, .3, 0, {"emit": 3}),
+    "Skin": ((1, 0, 1), 0, .5, 0, {}), "Cut": ((0, 1, 1), 0, .5, 0, {}),
+    "Suit": ((.12, .13, .16), 0, .8, 0, {}), "Helmet": ((.85, .85, .83), 0, .15, 1, {}),
+    "Curtain": ((.16, .02, .05), 0, .85, 0, {}), "Brass": ((.75, .52, .2), 1, .2, 0, {}),
+    "Reverse": ((.8, .8, .8), 0, .2, 0, {}), "Mesh": ((.012, .012, .013), .3, .5, 0, {}),
+}
+
+
+def setup_materials(over=None):
+    look = dict(LOOK)
+    for k, v in (over or {}).items():
+        base = look[k]
+        look[k] = (v, *base[1:]) if len(v) == 3 and np.isscalar(v[0]) else v
+    for m, name in zip(materials(), MATS):
+        rgb, met, rough, coat, ex = look[name]
+        m.use_nodes = True
+        b = m.node_tree.nodes["Principled BSDF"]
+        b.inputs["Base Color"].default_value = (*rgb, 1)
+        b.inputs["Metallic"].default_value = met
+        b.inputs["Roughness"].default_value = rough
+        b.inputs["Coat Weight"].default_value = coat
+        b.inputs["Coat Roughness"].default_value = .03
+        b.inputs["Alpha"].default_value = ex.get("alpha", 1)
+        if ex.get("emit"):
+            b.inputs["Emission Color"].default_value = (*rgb, 1)
+            b.inputs["Emission Strength"].default_value = ex["emit"]
+
+
+def build_object(name, parts, uvfn=None, ao=None):
+    """parts -> one Blender object. ao: array per corner or None."""
+    parts = [p for p in parts if len(p.T)]
+    V = np.vstack([p.V for p in parts]); o = np.cumsum([0] + [len(p.V) for p in parts[:-1]])
+    T = np.vstack([p.T + k for p, k in zip(parts, o)]); M = np.concatenate([p.M for p in parts])
+    N = np.vstack([corner_normals(p) for p in parts])
+    a = np.linalg.norm(np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]), axis=1)
+    ok = a > 1e-10
+    T, M, N = T[ok], M[ok], N[ok]
+    # split verts by (position, normal, material) so export is compact and normals are exact
+    n = len(T)
+    me = bpy.data.meshes.new(name)
+    me.vertices.add(len(V)); me.vertices.foreach_set("co", V.astype(np.float32).ravel())
+    me.loops.add(n * 3); me.loops.foreach_set("vertex_index", T.astype(np.int32).ravel())
+    me.polygons.add(n); me.polygons.foreach_set("loop_start", np.arange(0, n * 3, 3, dtype=np.int32))
+    used = np.unique(M)
+    mats = materials(); remap = np.zeros(len(MATS), int)
+    for k, u in enumerate(used):
+        me.materials.append(mats[u]); remap[u] = k
+    me.polygons.foreach_set("material_index", remap[M].astype(np.int32))
+    me.polygons.foreach_set("use_smooth", np.ones(n, bool))
+    if uvfn:
+        uv = me.uv_layers.new(name="UVMap")
+        uv.data.foreach_set("uv", uvfn(V, T, M, N).astype(np.float32).ravel())
+    if ao is not None:
+        at = me.color_attributes.new("AO", "BYTE_COLOR", "CORNER")
+        v = ao(V, T, N)
+        c = np.ones((n * 3, 4), np.float32); c[:, :3] = v.reshape(-1, 1)
+        at.data.foreach_set("color", c.ravel())
+    me.update(calc_edges=True)
+    me.normals_split_custom_set(N.reshape(-1, 3).astype(np.float32))
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    return ob
+
+
+class AO:
+    """Ray-cast ambient occlusion against the whole assembled car plus the ground."""
+
+    def __init__(self, parts, rays=28, dist=1.1, ground=True):
+        V = np.vstack([p.V for p in parts]); o = np.cumsum([0] + [len(p.V) for p in parts[:-1]])
+        glass = [MI["Glass"], MI["Lens"], MI["RedLens"]]
+        T = np.vstack([(p.T + k)[~np.isin(p.M, glass)] for p, k in zip(parts, o)])
+        self.b = BVHTree.FromPolygons([tuple(v) for v in V.tolist()], [tuple(t) for t in T.tolist()])
+        i = np.arange(rays) + .5
+        ph = np.arccos(np.sqrt(1 - i / rays)); th = np.pi * (1 + 5 ** .5) * i
+        self.d = np.c_[np.cos(th) * np.sin(ph), np.sin(th) * np.sin(ph), np.cos(ph)]
+        self.dist, self.ground = dist, ground
+
+    def __call__(self, V, T, N):
+        P = V[T].reshape(-1, 3); n = N.reshape(-1, 3)
+        key = np.c_[np.round(P * 500), np.round(n * 6)].astype(np.int64)
+        _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True)
+        out = np.ones(len(first)); rc = self.b.ray_cast
+        for k, i in enumerate(first):
+            nn = n[i]; up = np.array([1., 0, 0]) if abs(nn[0]) < .8 else np.array([0, 1., 0])
+            t = np.cross(nn, up); t /= np.linalg.norm(t); b = np.cross(nn, t)
+            D = self.d[:, :1] * t + self.d[:, 1:2] * b + self.d[:, 2:] * nn
+            o = P[i] + nn * .004; occ = 0.
+            for d in D:
+                h = rc(o, d, self.dist)
+                if h[0] is not None:
+                    occ += 1 - (h[3] / self.dist) ** 2 * .7
+                elif self.ground and d[2] < -.05:
+                    g = -o[2] / d[2]
+                    if g < self.dist * 1.5:
+                        occ += .75 * (1 - g / (self.dist * 1.5))
+            out[k] = 1 - occ / len(D)
+        return out[inv.reshape(-1)] ** 1.1
+
+
+# ---------------------------------------------------------------- studio
+def clear():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+
+
+def studio(wall=(.55, .57, .6), strength=.62, floor=(.22, .22, .225)):
+    sc = bpy.context.scene
+    w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True
+    w.node_tree.nodes["Background"].inputs[0].default_value = (*wall, 1)
+    w.node_tree.nodes["Background"].inputs[1].default_value = .35 * strength
+
+    def area(loc, size, e, target=(0, 0, .5)):
+        l = bpy.data.lights.new("a", "AREA"); l.energy = e * strength; l.shape = "RECTANGLE"
+        l.size, l.size_y = size
+        o = bpy.data.objects.new("a", l); o.location = loc
+        o.rotation_euler = (Vector(target) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
+        sc.collection.objects.link(o)
+    area((0, 0, 4.2), (5.5, 1.6), 420)
+    area((1.5, 5, 2.6), (6, 1.2), 220)
+    area((4, -5, 2.2), (5, 1.0), 260)
+    area((-6, 0, 2.5), (3, 1.5), 160)
+    me = bpy.data.meshes.new("floor"); me.from_pydata([(-40, -40, 0), (40, -40, 0), (40, 40, 0), (-40, 40, 0)], [], [(0, 1, 2, 3)])
+    m = bpy.data.materials.new("floor"); m.use_nodes = True
+    b = m.node_tree.nodes["Principled BSDF"]; b.inputs["Base Color"].default_value = (*floor, 1); b.inputs["Roughness"].default_value = .28
+    me.materials.append(m); o = bpy.data.objects.new("floor", me); sc.collection.objects.link(o)
+
+
+VIEWS = {
+    "f34": ((5.6, 4.3, 1.55), (0.1, 0, .48), 42), "r34": ((-5.6, 4.3, 1.9), (-.1, 0, .5), 42),
+    "side": ((0, 11, .75), (0, 0, .62), 62), "front": ((9, 0, 1.0), (0, 0, .6), 70),
+    "rear": ((-9, 0, 1.1), (0, 0, .6), 70), "top": ((-.01, 0, 11), (0, 0, 0), 60),
+    "low": ((4.2, 2.3, .5), (.6, 0, .5), 35), "hi": ((4.4, 3.6, 3.4), (0, 0, .4), 40),
+    "wheel": ((2.4, 2.6, .55), (1.2, .7, .4), 50), "nose": ((4.2, 1.2, .9), (1.7, 0, .55), 45),
+    "tail": ((-4.4, 1.6, 1.1), (-1.8, 0, .6), 45), "cabin": ((1.9, 2.4, 1.75), (0, 0, .85), 40),
+}
+
+
+def render(path, view, res=(960, 540), samples=40, scale=1.0, dz=0.0):
+    sc = bpy.context.scene
+    loc, tgt, lens = VIEWS[view] if isinstance(view, str) else view
+    tgt = Vector(tgt) + Vector((0, 0, dz)); loc = tgt + (Vector(loc) + Vector((0, 0, dz)) - tgt) * scale
+    c = bpy.data.cameras.new("c"); c.lens = lens; o = bpy.data.objects.new("c", c)
+    o.location = loc; o.rotation_euler = (tgt - loc).to_track_quat("-Z", "Y").to_euler()
+    sc.collection.objects.link(o); sc.camera = o
+    sc.render.engine = "CYCLES"; sc.cycles.samples = samples; sc.cycles.use_denoising = True
+    sc.cycles.max_bounces = 6; sc.cycles.transparent_max_bounces = 12
+    sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"
+    sc.render.resolution_x, sc.render.resolution_y = res; sc.render.filepath = path
+    sc.render.image_settings.file_format = "PNG"
+    bpy.ops.render.render(write_still=True)
+    bpy.data.objects.remove(o)
+
+
+def sheet(outdir, name, views, cols=2, **kw):
+    from PIL import Image
+    ims = []
+    for v in views:
+        p = os.path.join(outdir, f"_{name}_{v}.png"); render(p, v, **kw); ims.append(Image.open(p).convert("RGB"))
+    w, h = ims[0].size; rows = math.ceil(len(ims) / cols)
+    s = Image.new("RGB", (w * cols, h * rows))
+    for i, im in enumerate(ims):
+        s.paste(im, ((i % cols) * w, (i // cols) * h))
+    out = os.path.join(outdir, f"{name}.jpg"); s.save(out, quality=90)
+    return out
