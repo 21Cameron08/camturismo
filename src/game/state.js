@@ -19,7 +19,7 @@ export const fresh = (seed = (Math.random() * 1e9) | 0) => {
 const shelf = () => { try { return globalThis.localStorage } catch { return null } }
 export const parse = text => { try { return repair(JSON.parse(text)) } catch { return null } }
 export function load(store = shelf()) { try { const t = store?.getItem(KEY); if (t) return repair(JSON.parse(t)) } catch { /* unreadable save: start again */ } return null }
-export function repair(S) { if (!S || S.v !== 1 || !Array.isArray(S.owned)) return null; const F = fresh(S.seed || 1); for (const k in F) if (S[k] === undefined) S[k] = F[k]; S.settings = { ...SETTINGS, ...S.settings }; S.loyalty = { ...F.loyalty, ...S.loyalty }; S.owned = S.owned.filter(c => EDITIONS[c.id]); if (S.epilogue && !LEGENDS.every(id => S.owned.some(c => c.id === id))) S.epilogue = false; if (S.owned.length && !S.owned.some(c => c.uid === S.active)) S.active = S.owned[0].uid; return S }
+export function repair(S) { if (!S || S.v !== 1 || !Array.isArray(S.owned)) return null; const F = fresh(S.seed || 1); for (const k in F) if (S[k] === undefined) S[k] = F[k]; S.settings = { ...SETTINGS, ...S.settings }; S.loyalty = { ...F.loyalty, ...S.loyalty }; const melt = S.events['call.dolcevia']; if (melt?.time < 110) delete melt.time; /* set on the old circuit; the medal stays */ S.owned = S.owned.filter(c => EDITIONS[c.id]); if (S.epilogue && !LEGENDS.every(id => S.owned.some(c => c.id === id))) S.epilogue = false; if (S.owned.length && !S.owned.some(c => c.uid === S.active)) S.active = S.owned[0].uid; return S }
 export function save(S, store = shelf()) { try { store?.setItem(KEY, JSON.stringify(S)); return true } catch { return false } }
 
 // ---- cars

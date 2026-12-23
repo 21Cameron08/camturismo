@@ -26,7 +26,7 @@ async function startRace(o, back) {
 }
 function leave() { hud?.dispose(); hud = null; race?.dispose(); race = null; app.hidden = false; app.racePause = false; app.modal = null; flush(); A.music('museum'); app.hall.grade(); app.save() }
 function endRace(o, back, res) { leave(); back(o.free ? null : res) }
-function pause(on) { if (!race) return; race.paused = on; app.hidden = !on; app.pause(on, race); A.musicDuck(on ? .35 : 1); if (A.ctx()) race.ears?.concat(race.near || []).forEach(e => e.e.g.gain.setTargetAtTime(0, A.ctx().currentTime, .05)); if (!on) flush() }
+function pause(on) { if (!race) return; race.paused = on; app.hidden = !on; app.pause(on, race); A.musicDuck(on ? .35 : 1); if (A.ctx()) race.ears?.concat(race.near || []).forEach(e => e.e.g.gain.setTargetAtTime(0, A.ctx().currentTime, .05)); if (on) race.shore?.mute(true); else flush() }
 const hooks = {
   spec, quality, race: startRace, resume: () => pause(false), live: s => { race.me.v.opt.tc = s.tc; race.me.v.manual = s.manual && !race.me.v.spec.jet },
   restart: () => { const c = race.cur; pause(false); leave(); startRace(c.o, c.back) }, quit: () => { const c = race.cur; pause(false); leave(); c.back(null) },

@@ -17,7 +17,7 @@ export function keys(T, spec, { react = .13, brakeAt = .9, tc = .55 } = {}) {
   }
   return { lap: out.at(-1), off, hits, spins }
 }
-if (process.argv[1].endsWith('keys.mjs')) for (const n of ['kiefernring', 'yorugawa']) {
+if (process.argv[1].endsWith('keys.mjs')) for (const n of process.argv[2] ? [process.argv[2]] : ['kiefernring', 'yorugawa', 'sannita']) {
   const T = new Track(JSON.parse(fs.readFileSync(new URL(`../public/assets/${n}.track.json`, import.meta.url))))
-  for (const c in SPECS) { const r = keys(T, SPECS[c]); console.log(n.padEnd(12), c.padEnd(11), 'lap', r.lap?.toFixed(1), 'off', r.off?.toFixed(1), 'hits', r.hits, 'spins', r.spins, r.nan ? 'NaN' : '') }
+  for (const c of process.argv.length > 3 ? process.argv.slice(3) : Object.keys(SPECS)) { const r = keys(T, SPECS[c]); console.log(n.padEnd(12), c.padEnd(11), 'lap', r.lap?.toFixed(1), 'off', r.off?.toFixed(1), 'hits', r.hits, 'spins', r.spins, r.nan ? 'NaN' : '') }
 }

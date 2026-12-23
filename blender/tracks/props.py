@@ -280,9 +280,9 @@ def props():
     return P
 
 
-def export(path):
+def export(path, P=None):
     import bpy
-    P = props(); bpy.ops.wm.read_factory_settings(use_empty=True)
+    P = P or props(); bpy.ops.wm.read_factory_settings(use_empty=True)
     tot = 0
     for name, p in P.items():
         mats = sorted({g[0] for g in p.g}); V, T, C, U, M, o = [], [], [], [], [], 0
@@ -307,3 +307,5 @@ if __name__ == "__main__":
     ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
     os.makedirs(os.path.join(ROOT, "blender", "_export"), exist_ok=True)
     export(os.path.join(ROOT, "blender", "_export", "props.glb"))
+    from tracks import coast_props
+    export(os.path.join(ROOT, "blender", "_export", "props_coast.glb"), coast_props.props())

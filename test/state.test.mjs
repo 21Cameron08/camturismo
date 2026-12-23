@@ -38,6 +38,7 @@ test('a museum from before the new marques opens with every door', () => {
   const S = St.fresh(8); St.buyNew(S, 'hachi'); S.epilogue = true; for (const b of ['cocotte', 'kometa', 'kiuas']) delete S.loyalty[b]; S.loyalty.kazehaya = 300
   const L = St.parse(JSON.stringify(S)); assert.deepEqual(Object.keys(L.loyalty).sort(), Object.keys(BRANDS).sort()); assert.equal(L.loyalty.kazehaya, 300); assert.equal(L.loyalty.kiuas, 0); assert.equal(L.epilogue, false, 'three legends are out again')
 })
+test('the ice cream run moved to the coast: the medal stays, the old stopwatch time goes', () => { const S = St.fresh(3); S.events['call.dolcevia'] = { best: 99, wins: 0, runs: 2, medal: 1, time: 95.2 }; const T = St.parse(JSON.stringify(S)); assert.equal(T.events['call.dolcevia'].medal, 1); assert.equal(T.events['call.dolcevia'].time, undefined); S.events['call.dolcevia'].time = 126.4; assert.equal(St.parse(JSON.stringify(S)).events['call.dolcevia'].time, 126.4) })
 test('steam: a long straight empties the boiler and a lift fills it', () => {
   const T = new Track(JSON.parse(fs.readFileSync(new URL('../public/assets/yorugawa.track.json', import.meta.url)))), v = new Vehicle(SPECS.loyly, T); v.place(100, 0); assert.equal(v.boost, 1); const I = { throttle: 1, brake: 0, steer: 0, hand: 0 }
   for (let i = 0; i < 120 * 6; i++) v.step(1 / 120, I); const low = v.boost; assert.ok(low < .75 && v.speed > 25, `${low} ${v.speed}`); for (let i = 0; i < 120 * 2; i++) v.step(1 / 120, { ...I, throttle: 0 }); assert.ok(v.boost > low + .2 && v.gear === 1)

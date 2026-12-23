@@ -43,6 +43,14 @@ export function adAtlas() { // 8 boards stacked, 5:1 each
   K.forEach((k, i) => { const y = (7 - i) * 256; const L = k.split(' '); if (MARKS[L[0]]) L.forEach((b, j) => mark(g, b, j * 640, y, 1280 / L.length, 256)); else { g.fillStyle = i === 1 ? '#f3f1ea' : '#16171a'; g.fillRect(0, y, 1280, 256); g.fillStyle = i === 1 ? '#16171a' : '#f3f1ea'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `500 150px ${DISP}`; g.fillText('Cam Turismo', 640, y + 136) } })
   return texture(c, { gltf: true })
 }
+// Porto Sannita: twelve shops, and the town's own name boards (the second one is crossed out, because you are leaving)
+export function shopAtlas() {
+  const L = [['GELATERIA DOLCEVIA', '#8fd3b6', '#8a123c', 1], ['BAR SANNITA', '#f3ead6', '#1d4a36', 1], ['PANIFICIO OTTAVIO', '#7a2a12', '#f6e2b4', 1], ['FARMACIA', '#f4f5f0', '#0d8a4a'], ['PESCHERIA DEL MOLO', '#0f3d63', '#ffffff'], ['ALBERGO BELVEDERE', '#5a1420', '#f0d8a0', 1], ['SALI E TABACCHI', '#101a3a', '#ffffff'], ['BARBIERE DA ENZO', '#f1ede2', '#a01c1c', 1], ['TRATTORIA LA FRANA', '#1d4a36', '#f3ead6', 1], ['FERRAMENTA', '#e0a11b', '#1a1712'], ['OMBRELLONI, TERZA FILA', '#f4efe2', '#0f4f8a'], ['OROLOGERIA SEI E DIECI', '#17171a', '#e2c88a', 1]]
+  const H = 146, [c, g] = canvas(1024, H * 13); g.textAlign = 'center'; g.textBaseline = 'middle'
+  L.forEach(([t, bg, fg, serif], i) => { const y = (12 - i) * H; g.fillStyle = bg; g.fillRect(0, y, 1024, H); g.strokeStyle = fg; g.lineWidth = 4; g.strokeRect(13, y + 13, 998, H - 26); g.fillStyle = fg; fit(g, t, s => serif ? `600 ${s}px ${DISP}` : `700 ${s}px ${DATA}`, 84, 900); g.fillText(t, 512, y + H / 2 + 5) })
+  for (const k of [0, 1]) { g.fillStyle = '#f6f6f2'; g.fillRect(k * 512, 0, 512, H); g.strokeStyle = '#101010'; g.lineWidth = 6; g.strokeRect(k * 512 + 9, 9, 494, H - 18); g.fillStyle = '#101010'; g.font = `600 58px ${DATA}`; g.fillText('PORTO SANNITA', k * 512 + 256, H / 2 + 4); if (k) { g.strokeStyle = '#c4161c'; g.lineWidth = 16; g.beginPath(); g.moveTo(528, H - 14); g.lineTo(1008, 14); g.stroke() } }
+  return texture(c, { gltf: true })
+}
 export function banner(text) { const [c, g] = canvas(1536, 96); g.fillStyle = '#111214'; g.fillRect(0, 0, 1536, 96); g.fillStyle = '#f3f1ea'; g.textAlign = 'center'; g.textBaseline = 'middle'; fit(g, text, s => `500 ${s}px ${DISP}`, 74, 1400); g.fillText(text, 768, 52); return texture(c, { gltf: true }) }
 export function plate(text, style = 'eu') {
   const [c, g] = canvas(512, 128), S = { jp: ['#f4f4ef', '#13583a'], eu: ['#f1f1ec', '#101010'], uk: ['#f3c419', '#101010'], ukf: ['#f1f1ec', '#101010'], us: ['#12305c', '#f5d264'], it: ['#101010', '#f1f1ec'], fr: ['#15161a', '#dcdcd6'], cz: ['#f4f4ef', '#101010'], fi: ['#f4f4ef', '#14181f'] }[style] || ['#f1f1ec', '#101010']

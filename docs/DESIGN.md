@@ -24,13 +24,21 @@
 Two of them bend the rules of the simulation. `approach` has a turbine that spools (`jet`). `loyly` has one gear and a boiler: `steam` is how much pull it loses when empty, `use` how fast full throttle drains it, `fill` how fast a lift refills it. The dial shows bar instead of a gear.
 
 ## How it fits together
-- **Three editions of every model:** one sold new, one works edition for loyal customers (Keeper tier), one legend that belonged to Cam and only appears at auction. Eighteen exhibits.
+- **Three editions of every model:** one sold new, one works edition for loyal customers (Keeper tier), one legend that belonged to Cam and only appears at auction. Twenty-seven exhibits.
 - **CP rating** decides which races admit a car. It is fitted to simulated lap times, so tuning moves the number and the stopwatch together.
 - **Money loop:** prizes, museum admissions (more and rarer cars draw more visitors), used-lot bargains. Used cars cannot be flipped at a profit.
-- **Two circuits so far:** Kiefernring (forest, 4.05 km: late sun, morning mist, clear noon) and Yorugawa Loop (city at night: dry or rain).
+- **Three circuits so far:** Kiefernring (forest, 4.05 km: late sun, morning mist, clear noon), Yorugawa Loop (city at night, 3.99 km: dry or rain) and Porto Sannita (Ligurian coast, 4.11 km: noon, sunset, first light).
 - **Picture:** Automatic starts High and steps down if frames stay slow.
+
+## Porto Sannita
+Dolcevia's home town, and the road its founding story is about. One lap, in order: promenade and start line, Porta Marina (town gate), San Gelasio (church square), Limonaia, Curva della Nonna and Terzo Tornante (three hairpins through lemon terraces), Viadotto (nine arches), Belvedere, La Galleria (cliff gallery with open arches), Il Faro (lighthouse), Spiaggia (the beach with no shop; there is now a cart). It climbs from 3 m to 86 m.
+
+- Hills are a smooth surface through anchor heights (`LAND`); the coast is a polyline with a cliff steepness per point (`COAST`). Move a point and the sea, cliffs, quay and beach follow.
+- The verge is wider at the bends where a simulated clumsy keyboard driver ran out of road.
+- `props_coast.glb` is only loaded here. Houses take their colour per building, and every plant and house has a plain far version.
+- Sound follows the road: waves from the side the sea is on, gulls near it, cicadas in the hills, bells near the church, an echo in the gallery.
 
 ## Next, in rough order
 1. More cars, one new marque at a time. Cam's last note says a tenth car is still out there.
-2. More circuits: coast road, alpine pass, desert oval, something indoors.
+2. More circuits: alpine pass, desert oval, something indoors.
 3. More halls and race displays: `THEMES` in `src/render/museum.js` and the `data-hall` rules in `src/ui/style.css`.

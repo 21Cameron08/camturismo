@@ -281,8 +281,10 @@ def noise2(x, y, seed=0, octaves=4, scale=200.):
     return out / tot
 
 
-def terrain(tr, hills, extent, far_step=26, seed=1):
+def terrain(tr, hills, extent, far_step=26, seed=1, extra=None, natural=None, cap=None, drop=None, up=None, blend=30):
     """Constrained triangulation stitched to the road edges. hills(x, y, dist) adds height away from the road.
+    extra: more vertices (never thinned). natural(x, y): landscape height that replaces the average of nearby road.
+    cap(x, y): highest the land may be (sea cliffs). drop[i]: ground falls away under the road (viaducts). up[i, side]: bank height behind the barrier.
     Returns V, T, dist, lateral info."""
     from mathutils.geometry import delaunay_2d_cdt
     from mathutils import Vector
@@ -324,21 +326,32 @@ def terrain(tr, hills, extent, far_step=26, seed=1):
                 if j > i:
                     keep[j] = False
     Q = Q[keep]
+    if extra is not None:
+        de, ie, le = tr.nearest(extra); extra = extra[de > tr.w[ie] + .8]
+        dq, _ = cKDTree(extra).query(Q); Q = np.vstack([Q[dq > 3.2], extra])
     A = np.vstack([P[:nedge], Q])
     v, e, f, ov, oe, of = delaunay_2d_cdt([Vector(p) for p in A], edges, [], 0, 1e-4)
     V2 = np.array([(a.x, a.y) for a in v]); F = np.array(f)
     c = V2[F].mean(1); dc, ic, lc = tr.nearest(c)
     # drop triangles on the road
     inside = np.abs(lc) < tr.w[ic] - .02
-    F = F[~(inside & (dc < tr.w[ic] + .01))]
+    F = F[~(inside & (dc < tr.w[ic] + .01) & (True if drop is None else drop[ic] < .6))]
     # heights
     d, i, l = tr.nearest(V2)
     z = np.zeros(len(V2))
     T3 = cKDTree(tr.p[::3]); dk, ik = T3.query(V2, 40); wz = 1 / (dk ** 4 + 1); far = (tr.z[::3][ik] * wz).sum(1) / wz.sum(1)
     own = np.array([tr.height(a, np.array([b]))[0] for a, b in zip(i, l)])
     lim = np.where(l > 0, tr.b[i, 0], tr.b[i, 1])
-    t = np.clip((d - lim) / 30, 0, 1); t = t * t * (3 - 2 * t)
+    if natural is not None:
+        far = natural(V2[:, 0], V2[:, 1]) + .6
+    if drop is not None:
+        own = own - drop[i]; Z = Z.copy(); Z[:nedge] -= np.concatenate([drop, drop])
+    if up is not None:
+        own = own + np.where(d > lim + .45, np.where(l > 0, up[i, 0], up[i, 1]), 0)
+    t = np.clip((d - lim) / blend, 0, 1); t = t * t * (3 - 2 * t)
     z = own * (1 - t) + (far - .6) * t + hills(V2[:, 0], V2[:, 1], np.maximum(d - lim, 0))
+    if cap is not None:
+        z = np.where(d > lim + .4, np.minimum(z, cap(V2[:, 0], V2[:, 1])), z)
     # exact edges
     src = [o[0] if o else -1 for o in ov]
     for a, s in enumerate(src):
