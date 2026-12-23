@@ -2,7 +2,7 @@
 const base = {
   idle: 900, launch: 3600, shift: .22, shiftAt: .965, cgh: .5, peakF: .135, peakR: .145, fall: .16, rearGrip: 1.05, down: .2, aeroF: .42,
   lock: .62, brake: 11.5, bias: .62, awd: 0, engBrake: 1.1, selfSteer: .8, iz: .25, stab: 2.6, under: .0004, powerOver: .8, offroad: .58, offDrag: .11,
-  susK: 90, susC: 11, pitchG: .0055, rollG: .0062, turbo: 0, hybrid: 0, vector: 0,
+  susK: 90, susC: 11, pitchG: .0055, rollG: .0062, turbo: 0, hybrid: 0, vector: 0, steam: 0,
 }
 const mk = o => ({ ...base, ...o })
 export const SPECS = {
@@ -24,4 +24,13 @@ export const SPECS = {
   // Tall, eager, six driven wheels and the turning circle of a shopping trolley.
   seigusti: mk({ mass: 1690, wb: 2.51, front: .42, width: 1.88, len: 4.55, r: .315, torque: 405, redline: 7300, idle: 850, launch: 3800, curve: [.55, .72, .85, .94, 1, 1, .98, .93, .85, .72],
     gears: [3.6, 2.3, 1.62, 1.22, .96], final: 4.1, grip: 1.09, drag: .92, brake: 11.4, cgh: .86, awd: .34, down: .5, peakF: .14, peakR: .16, fall: .07, stab: 2.2, powerOver: .7, vector: 1.3, selfSteer: .8, lock: .70, rollG: .0155, pitchG: .0105, susK: 48, susC: 5.6, offroad: .74, offDrag: .06, hp: 310 }),
+  // Pulled along by its nose and leaning like a yacht. Throttle drags it into corners, a lift tucks it in.
+  poules: mk({ mass: 610, wb: 2.38, front: .59, width: 1.54, len: 3.65, r: .300, torque: 96, redline: 7200, idle: 850, launch: 4200, curve: [.52, .70, .84, .93, .98, 1, .98, .94, .87, .76],
+    gears: [3.55, 2.10, 1.42, 1.04], final: 4.55, grip: 1.03, drag: .37, brake: 10.2, cgh: .52, awd: 1, peakF: .155, peakR: .165, fall: .06, rearGrip: 1.0, stab: 1.5, under: .0002, powerOver: .8, selfSteer: .85, lock: .76, iz: .22, rollG: .0185, pitchG: .0125, susK: 36, susC: 4.2, shift: .26, offroad: .72, offDrag: .06, hp: 84 }),
+  // The engine is out behind the axle. Planted while the throttle is open, restless the moment it closes, and it needs speed to press itself down.
+  perihel: mk({ mass: 1080, wb: 2.74, front: .385, width: 1.98, len: 4.9, r: .345, torque: 640, redline: 8600, idle: 1050, launch: 4800, curve: [.48, .62, .75, .86, .94, .99, 1, .98, .93, .84],
+    gears: [2.85, 2.02, 1.55, 1.25, 1.04, .88], final: 3.45, grip: 1.12, drag: .56, brake: 13.6, cgh: .44, down: 3.7, aeroF: .39, peakF: .125, peakR: .115, fall: .22, rearGrip: 1.03, stab: 1.9, under: .0002, powerOver: .74, selfSteer: .86, lock: .60, iz: .30, engBrake: 1.9, rollG: .0030, pitchG: .0040, susK: 140, susC: 14, shift: .11, offroad: .50, hp: 620 }),
+  // One gear, no clutch, all the pull it will ever have from the first turn of the wheels. Long straights empty the boiler.
+  loyly: mk({ mass: 1590, wb: 2.66, front: .47, width: 1.94, len: 4.5, r: .355, torque: 6300, redline: 1780, idle: 70, launch: 70, curve: [1, 1, .97, .88, .77, .67, .58, .51, .45, .40, .35], gears: [1], final: 1,
+    steam: .46, use: .24, fill: .32, grip: 1.09, drag: .90, brake: 11.8, cgh: .66, awd: .48, down: .5, peakF: .15, peakR: .165, fall: .07, stab: 2.4, powerOver: .8, vector: .7, selfSteer: .88, lock: .70, engBrake: .9, rollG: .0118, pitchG: .0105, susK: 50, susC: 5.8, offroad: .92, offDrag: .03, hp: 340 }),
 }

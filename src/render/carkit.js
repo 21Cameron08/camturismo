@@ -62,7 +62,7 @@ let shadeT; export function shadeTexture() {
 export class CarView {
   constructor(kit, look = {}, opt = {}) {
     this.kit = kit; this.meta = kit.meta; this.group = new THREE.Group(); this.body = new THREE.Group(); this.group.add(this.body); this.wheels = []; this.opt = opt
-    this.u = { uPal: { value: SOLID.map(n => new THREE.Vector4(...PAL[n].slice(0, 4))) }, uMet: { value: SOLID.map(n => PAL[n][4]) }, uLamp: { value: new Float32Array(6).fill(.08) }, uTop: { value: new THREE.Color(0, 0, 0) }, uLampP: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uLampC: { value: Array.from({ length: 6 }, () => new THREE.Color(0, 0, 0)) }, uHeat: { value: 0 } }
+    this.u = { uPal: { value: SOLID.map(n => new THREE.Vector4(...PAL[n].slice(0, 4))) }, uMet: { value: SOLID.map(n => PAL[n][4]) }, uLamp: { value: new Float32Array(6).fill(.08) }, uGlowC: { value: new THREE.Vector3(...(kit.meta.glow || LAMP_COL[5])) }, uTop: { value: new THREE.Color(0, 0, 0) }, uLampP: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uLampC: { value: Array.from({ length: 6 }, () => new THREE.Color(0, 0, 0)) }, uHeat: { value: 0 } }
     this.makeMaterials(); this.build(); this.setLook(look)
   }
   makeMaterials() {
@@ -74,7 +74,7 @@ export class CarView {
     this.paint = mk(); this.paint2 = mk()
     this.solid = mat(THREE.MeshStandardMaterial, {}, { key: 'solid', noise: false, uniforms: U, vHead: INFO_V + `uniform vec4 uPal[${SOLID.length}]; uniform float uMet[${SOLID.length}]; varying vec4 vPal; varying float vMet; varying float vDisc;`, vMain: `vInfo = info; int pi = int(info.x + .5); vPal = uPal[pi]; vMet = uMet[pi]; vDisc = abs(info.x - ${SOLID.indexOf('Disc')}.) < .5 ? 1. : 0.;`,
       fHead: INFO_F + lamps + 'varying vec4 vPal; varying float vMet; varying float vDisc; uniform float uHeat;', fColor: 'diffuseColor.rgb = vPal.rgb;', fRough: 'roughnessFactor = vPal.a;', fMetal: 'metalnessFactor = vMet;', fEmis: 'totalEmissiveRadiance += vDisc * vec3(1.6, .22, .03) * uHeat;', fAO: AO_F + GLOW_F + LAMPS_F(false), fOut: 'outgoingLight = min(outgoingLight, vec3(3.));' })
-    this.lamp = mat(THREE.MeshStandardMaterial, { roughness: .18 }, { key: 'lamp', noise: false, uniforms: U, vHead: INFO_V + 'uniform float uLamp[6]; varying float vLm; varying vec3 vLc;', vMain: `vInfo = info; int li = int(info.x + .5); vLm = uLamp[li]; vLc = li == 0 ? vec3(${LAMP_COL[0]}) : li == 1 ? vec3(${LAMP_COL[1]}) : li == 2 ? vec3(${LAMP_COL[2]}) : li == 3 ? vec3(${LAMP_COL[3]}) : li == 4 ? vec3(${LAMP_COL[4]}) : vec3(${LAMP_COL[5]});`,
+    this.lamp = mat(THREE.MeshStandardMaterial, { roughness: .18 }, { key: 'lamp', noise: false, uniforms: U, vHead: INFO_V + 'uniform float uLamp[6]; uniform vec3 uGlowC; varying float vLm; varying vec3 vLc;', vMain: `vInfo = info; int li = int(info.x + .5); vLm = uLamp[li]; vLc = li == 0 ? vec3(${LAMP_COL[0]}) : li == 1 ? vec3(${LAMP_COL[1]}) : li == 2 ? vec3(${LAMP_COL[2]}) : li == 3 ? vec3(${LAMP_COL[3]}) : li == 4 ? vec3(${LAMP_COL[4]}) : uGlowC;`,
       fHead: INFO_F + 'varying float vLm; varying vec3 vLc;', fColor: 'diffuseColor.rgb = mix(vLc, vec3(.8), .12) * .55;', fEmis: 'totalEmissiveRadiance += vLc * vLm;' })
     this.glass = mat(THREE.MeshPhysicalMaterial, { color: 0x0c1213, roughness: .03, metalness: 0, transparent: true, opacity: .42, side: THREE.DoubleSide, depthWrite: false, specularIntensity: 1, ior: 1.6 }, { key: 'glass', noise: false, uniforms: U, vHead: INFO_V, vMain: 'vInfo = info;', fHead: INFO_F + lamps, fAO: LAMPS_F(false),
       fOut: 'outgoingLight = min(outgoingLight, vec3(3.)); float gs = max(max(outgoingLight.r, outgoingLight.g), outgoingLight.b); diffuseColor.a = clamp(diffuseColor.a + gs * .55 + .35 * pow(1. - abs(dot(normal, normalize(vViewPosition))), 4.), 0., .97);' })
@@ -107,7 +107,7 @@ export class CarView {
     for (const m of [this.paint, this.paint2]) { m.userData.u.uLiv.value = L.livery || null; m.userData.u.uLivOn.value = L.livery ? 1 : 0 }
     this.plateM.map = L.plate || null; this.plateM.needsUpdate = true
   }
-  lights({ head = 0, tail = 0, brake = 0, rev = 0, amber = 0, drl = 0, glow = 0, heat = 0 }) { const l = this.u.uLamp.value; l[0] = .06 + head; l[1] = .05 + tail + brake; l[2] = .04 + amber; l[3] = .08 + drl; l[4] = .05 + rev; l[5] = .05 + glow; this.u.uHeat.value = heat }
+  lights({ head = 0, tail = 0, brake = 0, rev = 0, amber = 0, drl = 0, glow = 0, heat = 0 }) { const l = this.u.uLamp.value; l[0] = .06 + head; l[1] = .05 + tail + brake; l[2] = .04 + amber; l[3] = .08 + drl; l[4] = .05 + rev; l[5] = this.meta.glow ? 1.15 : .05 + glow; this.u.uHeat.value = heat }
   shade(k) { const m = this.meta; const o = this.sh ||= new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: shadeTexture(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); o.material.opacity = k; o.scale.set(m.w * 1.62, 1, m.len * 1.2); o.position.set(0, .012, m.mid || 0); o.renderOrder = 1; this.group.add(o) }
   popups(t) { if (this.pop) for (const h of this.pop) h.rotation.x = (1 - t) * .82 }
   // pose from the simulation: v has x,y,z,yaw,pitch,roll,heave,delta,wheelRot

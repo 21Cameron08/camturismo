@@ -19,12 +19,12 @@ export const fresh = (seed = (Math.random() * 1e9) | 0) => {
 const shelf = () => { try { return globalThis.localStorage } catch { return null } }
 export const parse = text => { try { return repair(JSON.parse(text)) } catch { return null } }
 export function load(store = shelf()) { try { const t = store?.getItem(KEY); if (t) return repair(JSON.parse(t)) } catch { /* unreadable save: start again */ } return null }
-export function repair(S) { if (!S || S.v !== 1 || !Array.isArray(S.owned)) return null; const F = fresh(S.seed || 1); for (const k in F) if (S[k] === undefined) S[k] = F[k]; S.settings = { ...SETTINGS, ...S.settings }; S.owned = S.owned.filter(c => EDITIONS[c.id]); if (S.owned.length && !S.owned.some(c => c.uid === S.active)) S.active = S.owned[0].uid; return S }
+export function repair(S) { if (!S || S.v !== 1 || !Array.isArray(S.owned)) return null; const F = fresh(S.seed || 1); for (const k in F) if (S[k] === undefined) S[k] = F[k]; S.settings = { ...SETTINGS, ...S.settings }; S.loyalty = { ...F.loyalty, ...S.loyalty }; S.owned = S.owned.filter(c => EDITIONS[c.id]); if (S.epilogue && !LEGENDS.every(id => S.owned.some(c => c.id === id))) S.epilogue = false; if (S.owned.length && !S.owned.some(c => c.uid === S.active)) S.active = S.owned[0].uid; return S }
 export function save(S, store = shelf()) { try { store?.setItem(KEY, JSON.stringify(S)); return true } catch { return false } }
 
 // ---- cars
 export const UP = {
-  power: { name: 'Engine', steps: ['Ported and gas-flowed', 'Rebuilt, blueprinted', 'Rebuilt again, by someone angrier'], jet: ['Cleaned intake', 'Relined combustor', 'A second opinion from the RAF'] },
+  power: { name: 'Engine', steps: ['Ported and gas-flowed', 'Rebuilt, blueprinted', 'Rebuilt again, by someone angrier'], jet: ['Cleaned intake', 'Relined combustor', 'A second opinion from the RAF'], steam: ['Drier birch', 'Second boiler, behind the first', 'Safety valve, reconsidered'] },
   tyres: { name: 'Tyres', steps: ['Sports compound', 'Semi-slick', 'The good ones'] }, weight: { name: 'Weight', steps: ['Trim removed', 'Thin glass, thin panels', 'Everything not on the drawing'] },
 }
 export const tuneOf = car => { const e = edition(car.id), u = car.up || {}; return { power: e.tune.power * (1 + .08 * (u.power || 0)) * (.90 + .10 * (car.cond ?? 1)), grip: e.tune.grip * (1 + .035 * (u.tyres || 0)), mass: e.tune.mass * (1 - .04 * (u.weight || 0)) } }
@@ -48,9 +48,9 @@ export function service(S, uid) { const c = S.owned.find(c => c.uid === uid); if
 
 // ---- the used lot: five bays, each car stays a few days
 export function usedCar(S, slot) {
-  const r = rng(S.seed + S.day * 131 + slot * 7919 + S.uid * 17), rich = S.credits + S.owned.reduce((a, c) => a + edition(c.id).price, 0); const w = { hachi: 5, hellbender: 4, seigusti: 4, approach: 2.4, keiler: rich > 60000 ? 3 : 1, tempesta: rich > 400000 ? 2.2 : .5 }; for (const u of S.used || []) if (u) w[EDITIONS[u.id].model] *= .3
+  const r = rng(S.seed + S.day * 131 + slot * 7919 + S.uid * 17), rich = S.credits + S.owned.reduce((a, c) => a + edition(c.id).price, 0); const w = { hachi: 4.6, poules: 4.2, hellbender: 4, seigusti: 4, approach: 2.4, loyly: rich > 45000 ? 2.6 : 1.2, keiler: rich > 60000 ? 3 : 1, perihel: rich > 160000 ? 2.2 : .5, tempesta: rich > 400000 ? 2.2 : .5 }; for (const u of S.used || []) if (u) w[EDITIONS[u.id].model] *= .3
   let t = r() * Object.values(w).reduce((a, b) => a + b, 0), m = 'hachi'; for (const k in w) { t -= w[k]; if (t <= 0) { m = k; break } }
-  const works = Object.keys(EDITIONS).find(k => EDITIONS[k].model === m && EDITIONS[k].kind === 'works'), id = r() < .07 ? works : m, e = edition(id), age = r(), km = Math.round((m === 'tempesta' ? 400 + age * 21000 : 18000 + age * age * 290000) / 10) * 10, cond = +(1 - (.12 + .75 * age) * (.6 + .4 * r()) * .9).toFixed(2)
+  const works = Object.keys(EDITIONS).find(k => EDITIONS[k].model === m && EDITIONS[k].kind === 'works'), id = r() < .07 ? works : m, e = edition(id), age = r(), km = Math.round((m === 'tempesta' || m === 'perihel' ? 400 + age * 21000 : 18000 + age * age * 290000) / 10) * 10, cond = +(1 - (.12 + .75 * age) * (.6 + .4 * r()) * .9).toFixed(2)
   return { id, paint: Math.floor(r() * e.m.colours.length), km, cond, price: round(e.price * (.80 - .30 * age - .06 * r()) * (.86 + .14 * cond)), past: pick(r, PAST[m]), until: S.day + 2 + Math.floor(r() * 4), key: S.day * 10 + slot }
 }
 export function buyUsed(S, key) { const i = S.used.findIndex(u => u && u.key === key); if (i < 0) return null; const u = S.used[i]; if (S.credits < u.price) return null; S.credits -= u.price; const car = add(S, { id: u.id, paint: u.paint, km: u.km, cond: u.cond, paid: u.price, how: 'used', past: u.past }); S.used[i] = null; return { car, tier: loyal(S, edition(u.id).brand, Math.min(300, 45 + u.price / 600)) } }
@@ -61,10 +61,11 @@ export const auctionOpen = S => !!S.auction && S.day >= S.auction.opens && S.day
 export function auctionDone(S, won, price) { const a = S.auction; if (!a) return null; let car = null; if (won) { S.credits -= price; car = add(S, { id: a.id, paint: 0, km: 41000, cond: 1, paid: price, how: 'auction' }); loyal(S, edition(a.id).brand, 400) } else S.sold[a.id] = S.day + 6; S.auction = nextLot(S, 3); return car }
 
 // ---- race days
+export const list = a => a.length < 3 ? a.join(' and ') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1)
 export const podiums = S => EVENTS.filter(e => S.events[e.id]?.best <= 3).length
 export const tierOpen = (S, t) => podiums(S) >= TIERS_E[t].need
 export function admits(ev, car) { // null when welcome, otherwise the reason
-  const e = edition(car.id); if (ev.only?.brand && e.brand !== ev.only.brand) return `${BRANDS[ev.only.brand].name} only`; if (ev.only?.brands && !ev.only.brands.includes(e.brand)) return `${ev.only.brands.map(b => BRANDS[b].short || BRANDS[b].name).join(' and ')} only`
+  const e = edition(car.id); if (ev.only?.brand && e.brand !== ev.only.brand) return `${BRANDS[ev.only.brand].name} only`; if (ev.only?.brands && !ev.only.brands.includes(e.brand)) return `${list(ev.only.brands.map(b => BRANDS[b].short || BRANDS[b].name))} only`
   if (ev.cap && cpOf(car) > ev.cap) return `Over the ${ev.cap} CP limit`; return null
 }
 export function admissions(S) { let v = 40; const seen = new Set(); for (const c of S.owned) { if (seen.has(c.id)) continue; seen.add(c.id); const e = edition(c.id); v += Math.pow(e.price, .62) * (e.kind === 'legend' ? .85 : .42) } return Math.round(v) }

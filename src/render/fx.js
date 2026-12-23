@@ -23,7 +23,7 @@ export class Flame { // turbine exhaust: nested additive cones with shock diamon
 }
 export class Fx {
   constructor(world, cars, wet) {
-    this.w = world; this.cars = cars; this.wet = wet; const s = world.scene; this.group = new THREE.Group(); s.add(this.group); this.smoke = new Smoke(world.stage.q.bloom ? 300 : 140); this.glow = new Glows(cars.length * 5); this.group.add(this.smoke.mesh, this.glow.mesh); if (wet) { this.rain = new Rain(world.stage.q.bloom ? 1700 : 700); this.group.add(this.rain.mesh) }
+    this.w = world; this.cars = cars; this.wet = wet; const s = world.scene; this.group = new THREE.Group(); s.add(this.group); this.smoke = new Smoke((world.stage.q.bloom ? 300 : 140) + (cars.some(c => c.view.meta.chimney) ? 160 : 0)); this.glow = new Glows(cars.length * 5); this.group.add(this.smoke.mesh, this.glow.mesh); if (wet) { this.rain = new Rain(world.stage.q.bloom ? 1700 : 700); this.group.add(this.rain.mesh) }
     if (world.noMirror) world.noMirror.push(this.group); else world.noMirror = [this.group]
     for (const c of cars) if (c.v.spec.jet) { c.flame = new Flame(); const e = c.view.meta.exhaust?.[0] || [-3.2, 0, .8]; c.flame.mesh.position.set(e[1], e[2], e[0]); c.flame.mesh.scale.z = .1; c.view.body.add(c.flame.mesh) }
     if (world.city) { const l = this.spot = new THREE.SpotLight('#ffeccd', 260, 70, .52, .7, 1.7); l.castShadow = false; this.group.add(l, l.target) }
@@ -46,7 +46,12 @@ export class Fx {
       // lamps
       const m = c.view.meta, tl = m.tail?.[0] || [-2, .6, .7], hl = m.head?.[0] || [2, .6, .7], br = v.brake > .05 && !c.locked ? 1 : 0, at = (x, y, h) => [v.x + s * x + k * y, v.y + h, v.z + k * x - s * y]
       const own = c === me && this.inside, cm = this.w.stageCam, dx = cm.position.x - v.x, dz = cm.position.z - v.z, dl = Math.hypot(dx, dz) || 1, face = (dx * s + dz * k) / dl; for (const [i, sd] of [[0, 1], [1, -1]]) { const p = at(tl[0], tl[1] * sd, tl[2]), h = at(hl[0], hl[1] * sd, hl[2]), rk = Math.max(0, -face), fk = Math.max(0, face); this.glow.set(ci * 5 + i, ...p, [1, .05, .03], .62 + br * .30, rk * (night ? .22 + br * .42 : br * .16)); this.glow.set(ci * 5 + 2 + i, ...h, [1, .93, .8], night ? 1.7 : .8, own ? 0 : Math.pow(fk, 3) * (night ? 1.2 : .12)) }
-      c.fire = Math.max(0, (c.fire || 0) - dt * 9); const ex = m.exhaust?.[0]; if (ex && !S.jet) { const p = at(ex[0] - .1, ex[1], ex[2]); this.glow.set(ci * 5 + 4, ...p, [1, .5, .14], .22 + c.fire * .28, own ? 0 : c.fire * 1.5) } else this.glow.set(ci * 5 + 4, 0, -99, 0, [0, 0, 0], .01, 0)
+      c.fire = Math.max(0, (c.fire || 0) - dt * 9); const ex = m.exhaust?.[0]; if (ex && !S.jet && !S.steam) { const p = at(ex[0] - .1, ex[1], ex[2]); this.glow.set(ci * 5 + 4, ...p, [1, .5, .14], .22 + c.fire * .28, own ? 0 : c.fire * 1.5) } else this.glow.set(ci * 5 + 4, 0, -99, 0, [0, 0, 0], .01, 0)
+      if (m.chimney && near) { // wood smoke from the stack, white steam from the cylinders
+        const w = v.throttle, mine = c === me, j = () => Math.random() - .5; c.ch = Math.min(2, (c.ch || 0) + dt * (mine ? 9 : 5) * (.5 + w) * (1 + Math.min(40, v.speed) / (mine ? 11 : 22))); c.st = (c.st || 0) + dt * w * (4 + v.rpm / S.redline * 16)
+        if (c.ch > 1) { c.ch -= 1; const p = at(m.chimney[0], m.chimney[1], m.chimney[2]), g = night ? .22 : .56; this.smoke.add(p[0] + j() * .1, p[1], p[2] + j() * .1, v.vx * .35 + j() * .6, 1.7 + Math.random() * .8, v.vz * .35 + j() * .6, .17, 1.45, mine ? 1.15 : .95, g, g * .98, g * .97, (mine ? .30 : .30) * (.5 + .5 * w)) }
+        if (c.st > 1) { c.st = 0; const sd = Math.random() < .5 ? 1 : -1, p = at(ex[0], ex[1] * sd, ex[2]), g = night ? .34 : .90; this.smoke.add(...p, v.vx * .7 + k * sd * 2.2 + j(), .5, v.vz * .7 - s * sd * 2.2 + j(), .13, 2.0, .6, g, g, g, .26) }
+      }
       if (c.flame) { const k = Math.max(0, (v.spool - .2) / .8); c.flame.u.uK.value = k * (c === me ? .7 : 1); c.flame.mesh.scale.z = c === me ? .5 : .85 }
     })
     this.smoke.update(dt); this.glow.done(); skid.flush()

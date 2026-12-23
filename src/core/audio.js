@@ -17,14 +17,18 @@ const ENG = {
   hellbender: { fire: [0, 90, 180, 270, 360, 450, 540, 630], bank: [0, 1, 1, 0, 1, 0, 0, 1], amp: [1, .82, 1.1, .78, .95, 1.12, .8, 1], res: [[78, 1.3], [165, 1], [390, .55], [980, .24]], dec: 20, rough: .30, drive: 2.9, a: [750, 1800, 3300, 5500], gain: .85 },
   keiler: { fire: [0, 144, 288, 432, 576], bank: [0, 0, 0, 0, 0], amp: [1, .72, 1.14, .84, 1.05], res: [[150, 1], [410, 1], [880, .7], [1900, .4]], dec: 30, rough: .28, drive: 3.0, a: [1300, 3000, 5200, 7900], gain: .95 },
   tempesta: { fire: Array.from({ length: 12 }, (_, i) => i * 60), bank: Array.from({ length: 12 }, (_, i) => i % 2), amp: Array.from({ length: 12 }, (_, i) => 1 + .10 * Math.sin(i * 2.4)), res: [[310, .9], [760, 1], [1650, .85], [3400, .5]], dec: 52, rough: .15, drive: 2.0, a: [1500, 3600, 6200, 9000], gain: 1.5 },
+  poules: { fire: [0, 360], bank: [0, 0], amp: [1, .84], res: [[185, 1], [455, .85], [1150, .6], [2500, .36]], dec: 30, rough: .34, drive: 2.5, a: [1300, 2900, 4900, 7000], gain: 1.4 },
+  perihel: { fire: [0, 90, 180, 270, 360, 450, 540, 630], bank: [0, 1, 0, 1, 0, 1, 0, 1], amp: [1, .9, 1.06, .92, 1, .88, 1.05, .95], res: [[235, 1], [610, 1.1], [1350, .85], [2900, .45]], dec: 40, rough: .18, drive: 2.5, a: [1400, 3300, 5700, 8300], gain: 1.18 },
+  // steam: four soft exhaust beats per turn of the wheels, mostly breath
+  loyly: { fire: [0, 180, 360, 540], bank: [0, 1, 0, 1], amp: [1, .80, .94, .74], res: [[105, 1.2], [290, 1], [880, .9], [2300, .75]], dec: 20, rough: .30, air: 2.6, w: .042, drive: 1.9, a: [240, 760, 1700, 3200], gain: 1.7, scale: 2, min: 150 },
   seigusti: { fire: [0, 110, 240, 350, 480, 590], bank: [0, 1, 0, 1, 0, 1], amp: [1, .85, 1.05, .8, 1, .9], res: [[170, 1], [440, .85], [1080, .55], [2300, .3]], dec: 32, rough: .22, drive: 2.3, a: [1200, 2800, 4800, 7100], gain: .9 },
 }
 const loops = new Map()
 function loop(id, rpm, load) {
   const k = id + rpm + load; if (loops.has(k)) return loops.get(k); const E = ENG[id], sr = Math.min(C.sampleRate, 48000), T = 120 / rpm, cyc = Math.max(6, Math.round(.62 / T)), n = Math.round(cyc * T * sr), pipes = [new Float32Array(n), new Float32Array(n)]; let seed = 11 + rpm; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647
   for (let c = 0; c < cyc; c++) E.fire.forEach((deg, i) => {
-    const t0 = (c + deg / 720 + (R() - .5) * .006) * T * sr, a = E.amp[i] * (1 + (R() - .5) * E.rough) * (load ? 1 : .38), w = Math.min(T * sr / E.fire.length * 1.6, sr * .012) | 0, p = pipes[E.bank[i]]
-    for (let j = 0; j < w; j++) { const x = j / w, q = (t0 + j) | 0, env = Math.pow(1 - x, 2.2); p[((q % n) + n) % n] += a * env * (Math.sin(x * Math.PI * (load ? 2.6 : 1.8)) + (R() - .5) * (load ? .55 : .8) * E.rough * 2) }
+    const t0 = (c + deg / 720 + (R() - .5) * .006) * T * sr, a = E.amp[i] * (1 + (R() - .5) * E.rough) * (load ? 1 : .38), w = Math.min(T * sr / E.fire.length * 1.6, sr * (E.w || .012)) | 0, air = (E.air || 1) * E.rough * 2, p = pipes[E.bank[i]]
+    for (let j = 0; j < w; j++) { const x = j / w, q = (t0 + j) | 0, env = Math.pow(1 - x, 2.2); p[((q % n) + n) % n] += a * env * (Math.sin(x * Math.PI * (load ? 2.6 : 1.8)) + (R() - .5) * (load ? .55 : .8) * air) }
   })
   const o = new Float32Array(n) // pipe resonances: two passes so the loop is seamless
   pipes.forEach((p, b) => E.res.forEach(([f, g], ri) => { const F = f * (1 + b * .06), r = Math.exp(-Math.PI * (F / (ri < 2 ? 3.2 : 4.5)) / sr), c1 = 2 * r * Math.cos(2 * Math.PI * F / sr), c2 = -r * r; let y1 = 0, y2 = 0; const G = g * (1 - r) * 2.2 * (load || ri < 2 ? 1 : .4); for (let pass = 0; pass < 2; pass++) for (let i = 0; i < n; i++) { const y = p[i] + c1 * y1 + c2 * y2; y2 = y1; y1 = y; if (pass) o[i] += (y - y2) * .5 * G + p[i] * .05 } }))
@@ -42,15 +46,16 @@ export class EngineVoice {
     }
     const E = this.E = ENG[id]; this.lp = F('lowpass', 6000, .6, this.g); this.an = main ? E.a : [E.a[1], E.a[3]]; this.on = []; this.off = []
     for (const a of this.an) { const g1 = G(0, this.lp), s1 = src(loop(id, a, 1), g1); this.on.push([g1, s1, a]); this.src.push(s1); if (main) { const g0 = G(0, this.lp), s0 = src(loop(id, a, 0), g0); this.off.push([g0, s0, a]); this.src.push(s0) } }
-    if (main && (id === 'keiler' || id === 'tempesta')) { this.wg = G(0, this.g); this.wo = C.createOscillator(); this.wo.type = 'sine'; this.wo.connect(this.wg); this.wo.start(); this.src.push(this.wo) }
+    if (main && id === 'loyly') { this.sg = G(0, F('highpass', 2400, .5, this.g)); this.src.push(src(noiseB, this.sg, 1)) } // the boiler, breathing
+    if (main && (id === 'keiler' || id === 'tempesta' || id === 'perihel')) { this.wg = G(0, this.g); this.wo = C.createOscillator(); this.wo.type = 'sine'; this.wo.connect(this.wg); this.wo.start(); this.src.push(this.wo) }
   }
   update(v, gain = 1, pan = 0, dop = 1, muffle = 0) {
     const S = v.spec, th = v.shiftT > 0 ? .1 : v.throttle; ap(this.g.gain, gain * (this.E?.gain ?? 1), .04); ap(this.pan.pan, clamp(pan, -.9, .9), .05)
     if (this.id === 'approach') { const s = v.spool; ap(this.roar.gain, .10 + s * s * 1.5); ap(this.lp.frequency, 300 + s * 2600); ap(this.hw.frequency, 160 + s * 420); ap(this.hg.gain, .3 + s * 2.2); ap(this.wg.gain, .05 + s * .09); for (const [o, r] of this.osc) ap(o.frequency, (380 + s * 2300) * r * dop, .05); return }
-    const rpm = Math.max(500, v.rpm) * dop, A = this.an; let i = 0; while (i < A.length - 2 && rpm > A[i + 1]) i++; const x = clamp((Math.log(rpm) - Math.log(A[i])) / (Math.log(A[i + 1]) - Math.log(A[i])), 0, 1)
+    const rpm = Math.max(this.E.min || 500, v.rpm * (this.E.scale || 1)) * dop, A = this.an; if (this.sg) ap(this.sg.gain, .012 + .05 * th * (.3 + v.boost) + .03 * v.boost * v.boost, .06); let i = 0; while (i < A.length - 2 && rpm > A[i + 1]) i++; const x = clamp((Math.log(rpm) - Math.log(A[i])) / (Math.log(A[i + 1]) - Math.log(A[i])), 0, 1)
     const set = (L, k) => L.forEach(([g, s, a], j) => { const w = j === i ? Math.cos(x * Math.PI / 2) : j === i + 1 ? Math.sin(x * Math.PI / 2) : 0; ap(g.gain, w * k, .025); s.playbackRate.setTargetAtTime(clamp(rpm / a, .25, 3.2), C.currentTime, .018) })
     const n = v.rpm / S.redline; set(this.on, (.22 + .78 * th) * (.55 + .5 * n)); set(this.off, (1 - th) * (.42 + .35 * n)); ap(this.lp.frequency, (900 + 7200 * (.25 + .75 * th) * (.3 + n)) * (1 - muffle * .6), .05)
-    if (this.wo) { if (this.id === 'keiler') { ap(this.wo.frequency, 2600 + v.boost * 5200, .08); ap(this.wg.gain, v.boost * .035, .08); if (this.pb > .55 && th < .25 && !this.bov) { hiss(.32, 2400, .5); this.bov = 1 } if (th > .5) this.bov = 0; this.pb = Math.max(v.boost, (this.pb || 0) * .97) } else { ap(this.wo.frequency, 700 + v.speed * 46, .05); ap(this.wg.gain, .012 + .022 * th, .1) } }
+    if (this.wo) { if (this.id === 'keiler') { ap(this.wo.frequency, 2600 + v.boost * 5200, .08); ap(this.wg.gain, v.boost * .035, .08); if (this.pb > .55 && th < .25 && !this.bov) { hiss(.32, 2400, .5); this.bov = 1 } if (th > .5) this.bov = 0; this.pb = Math.max(v.boost, (this.pb || 0) * .97) } else if (this.id === 'perihel') { ap(this.wo.frequency, 420 + v.rpm * .29, .05); ap(this.wg.gain, .008 + .020 * n, .1) } else { ap(this.wo.frequency, 700 + v.speed * 46, .05); ap(this.wg.gain, .012 + .022 * th, .1) } }
   }
   stop() { const t = C.currentTime; this.g.gain.setTargetAtTime(0, t, .08); setTimeout(() => { this.src.forEach(s => { try { s.stop() } catch { /* already stopped */ } }); this.pan.disconnect() }, 500) }
 }
@@ -71,7 +76,7 @@ export const pop = () => { if (C) { hiss(.09, 900, .55, 'lowpass'); tone(95, .08
 export const ui = { move: () => tone(1320, .035, .035, 'sine'), ok: () => { tone(660, .09, .07); tone(990, .16, .06, 'sine', .045) }, back: () => tone(440, .10, .06), no: () => { tone(196, .14, .08, 'triangle') }, cash: () => { [880, 1175, 1568].forEach((f, i) => tone(f, .28, .07, 'sine', i * .07)) }, gavel: () => { hiss(.06, 1200, .7, 'lowpass'); tone(240, .09, .5, 'triangle'); tone(150, .14, .35, 'triangle', .01) }, light: go => tone(go ? 1046 : 523, go ? .7 : .22, .2, 'triangle'), stamp: () => { hiss(.05, 500, .6, 'lowpass'); tone(110, .08, .4) } }
 const CHIME = [[72, 1], [76, 1], [79, 1], [84, 2], [79, 1], [84, 3], [81, 1], [84, 1], [81, 1], [79, 3]]
 let hornT = 0
-export function horn(id) { if (!C || C.currentTime < hornT) return; const t = { hachi: [420, 505], hellbender: [311, 392], keiler: [370, 466], tempesta: [523, 659, 784], approach: [156, 185] }[id]; if (id === 'seigusti') { let w = 0; for (const [m, d] of CHIME) { const f = 440 * 2 ** ((m - 69) / 12); tone(f, .5, .14, 'triangle', w); tone(f * 3.01, .18, .05, 'sine', w); tone(f * 5.4, .08, .02, 'sine', w); w += d * .13 } hornT = C.currentTime + w + .1; return } const L = id === 'approach' ? 1.4 : .34; t.forEach(f => tone(f, L, .10, id === 'approach' ? 'sawtooth' : 'square')); hornT = C.currentTime + L * .8 }
+export function horn(id) { if (!C || C.currentTime < hornT) return; const t = { hachi: [420, 505], hellbender: [311, 392], keiler: [370, 466], tempesta: [523, 659, 784], approach: [156, 185], poules: [440, 554], perihel: [466, 622, 698], loyly: [587, 698, 880] }[id]; if (id === 'seigusti') { let w = 0; for (const [m, d] of CHIME) { const f = 440 * 2 ** ((m - 69) / 12); tone(f, .5, .14, 'triangle', w); tone(f * 3.01, .18, .05, 'sine', w); tone(f * 5.4, .08, .02, 'sine', w); w += d * .13 } hornT = C.currentTime + w + .1; return } const L = { approach: 1.4, loyly: 1.3, poules: .22 }[id] || .34; if (id === 'loyly') hiss(1.2, 5200, .16); if (id === 'poules') tone(554, .2, .1, 'square', .26); t.forEach(f => tone(f, L, .10, id === 'approach' ? 'sawtooth' : id === 'loyly' ? 'triangle' : 'square')); hornT = C.currentTime + L * .8 }
 
 // ---- music: small bands that improvise over fixed changes
 const mtof = m => 440 * 2 ** ((m - 69) / 12)

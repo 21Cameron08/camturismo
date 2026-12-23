@@ -1,4 +1,4 @@
-// The six marques. Everything here is presented to the player as fact.
+// The nine marques. Everything here is presented to the player as fact.
 export const BRANDS = {
   kazehaya: {
     name: 'Kazehaya', full: 'Kazehaya Motor Works', jp: '風早', country: 'Japan', city: 'Iwatobi, Gunma', founded: 1951, founder: 'Kazehaya Tetsuo', motto: 'Arrive before the wind', colour: '#b3161c', ink: '#f6f1e6', plate: 'jp', plateText: '群馬 86-08', wing: 'East Wing',
@@ -77,6 +77,45 @@ export const BRANDS = {
       [1983, 'A rival adds a refrigerator. Ines Dolcevia calls this "giving up".'],
     ],
     archive: ['Ines, notebook, 1960: "Vanilla survives 0.9 g. Pistachio 1.1. Lemon has no loyalty."', 'Race steward\'s report, 1979: "Car 6 stopped at the hairpin for eleven seconds. A child was served. Car 6 rejoined in the lead."', 'Test certificate: "Sprinkles retained: 94%."'],
+  },
+  cocotte: {
+    name: 'Cocotte', full: 'Fonderies Cocotte et Fille', country: 'France', city: 'Sainte-Braise, Auvergne', founded: 1891, founder: 'Marthe Cocotte', motto: 'À feu doux', colour: '#c8470f', ink: '#fbeed3', plate: 'fr', plateText: '468 CP 63', wing: 'The Kitchen',
+    blurb: 'A foundry of casserole dishes that was once asked whether it could make a lid with doors. Every Cocotte is enamelled twice, fired at 840 degrees and guaranteed for three generations or one teenager.',
+    history: [
+      [1891, 'Marthe Cocotte opens a foundry in Sainte-Braise and casts a pot. It is still on the stove. Nobody has been told to stop.'],
+      [1926, 'The pot is entered for a gold medal at Clermont. The judges sit down to it on a Monday and return their verdict on the Thursday.'],
+      [1937, 'A farmer asks Marthe\'s daughter Odile for something that will carry two hens to market without upsetting them. Odile asks what upsets a hen. The farmer does not know. She spends eleven years finding out.'],
+      [1948, 'The first Deux Poules leaves the enamelling oven. The roof is a lid. It lifts off, for steam.'],
+      [1959, 'A Deux Poules rolls down a hillside by accident and arrives at the bottom on its wheels, with the hens asleep. The firm buys the hill and calls it the test department.'],
+      [1968, 'The country goes on strike. The furnace cannot be allowed to cool, so the night shift makes a faster one.'],
+    ],
+    archive: ['Odile Cocotte, notebook, 1941: "Hen A objects to braking. Hen B objects to Hen A. Soften everything."', 'Guarantee card, 1948: "Do not scour. Do not drop. May be used over an open fire, but not while occupied."', 'Telegram, foundry to Paris, June 1968: "SPORT VERSION READY STOP IT DOES NOT STOP WELL STOP"'],
+  },
+  kometa: {
+    name: 'Kometa', full: 'Kometa Závody, n. p.', country: 'Czech Republic', city: 'Kometín, Moravia', founded: 1934, founder: 'Prof. Ludmila Zorková', motto: 'Vrátí se', colour: '#16264f', ink: '#e8cf96', plate: 'cz', plateText: 'OVA 99-08', wing: 'The Dome',
+    blurb: 'An observatory that began to make cars because the sky kept moving. Kometa puts the engine at the back, where it cannot obstruct the view. The motto means "It will return".',
+    history: [
+      [1934, 'Professor Ludmila Zorková misses a meteor by nine minutes owing to a bus. She writes to the bus company, and then to a steelworks.'],
+      [1937, 'The first Kometa is shaped inside the observatory, by turning the dome. It has three headlamps: one for each side of the road, and one for where you are going.'],
+      [1946, 'A driver reports that the car "wished to look behind it". A fin is added. It now looks forward.'],
+      [1961, 'An eclipse crosses the south of the continent. A Kometa follows it down a straight road and sees fourteen seconds more of it than anyone standing still. Zorková, aged 71, says: "Longer."'],
+      [1986, 'Halley\'s Comet returns. The works closes for a day to wave.'],
+      [1999, 'On 11 August the shadow of the moon crosses Europe at about 2,700 kilometres an hour. The Perihel 99 has been built for that morning and no other. It goes with it.'],
+    ],
+    archive: ['Zorková, lecture, 1938: "One does not hang a stove in front of a telescope. Put the engine at the back."', 'Log, 11 August 1999: "Totality, standing observers, 2 min 17 s. Totality, car 1, 2 min 36 s. Speeding fines, none. The officer was looking up."', 'Works notice: "The next total eclipse over Kometín is on 7 October 2135. Requests for leave on that day will not be approved."'],
+  },
+  kiuas: {
+    name: 'Kiuas', full: 'Kiuas Oy', country: 'Finland', city: 'Kuumajärvi, North Karelia', founded: 1898, founder: 'Aino Kuuma', motto: 'Lisää', colour: '#e9e5d8', ink: '#143f80', plate: 'fi', plateText: 'KIU-100', wing: 'The Steam Room',
+    blurb: 'Makers of sauna stoves since 1898, and of vehicles to carry them since the stoves were found to be stronger than the horses. The motto means "More", and is what one says when the water is thrown.',
+    history: [
+      [1898, 'Aino Kuuma builds a stove that heats a sauna in eleven minutes. The neighbours move closer.'],
+      [1917, 'Independence is declared. The works sauna is lit to mark it and has not been allowed to go out.'],
+      [1932, 'A customer across the lake asks for a sauna by Saturday. Aino mounts one on a lorry, already hot. He is finished with it before it is paid for.'],
+      [1951, 'An engineer, Veikko Halla, remarks that the steam leaves by the chimney without having done anything. It is the longest sentence he is known to have spoken. By Christmas the lorry drives itself.'],
+      [1968, 'First entry in the Rally of Nearly All the Lakes. The crew finish fourth, and clean.'],
+      [1985, 'The Löyly 100 is homologated. The rules require two seats, a roof and a fire extinguisher. The organisers ask whether the fire is also required. It is.'],
+    ],
+    archive: ['Veikko Halla, design review, 1983, complete transcript: "Yes." (Forty minutes pass.) "No."', 'Rally regulations, 1985, amended by hand: "Persons in the rear compartment shall remain seated during special stages. Towels are sufficient."', 'Service record, car 4: "Replaced: tyres, one door, three cubic metres of birch. Crew reported as rested."'],
   },
 }
 export const TIERS = [

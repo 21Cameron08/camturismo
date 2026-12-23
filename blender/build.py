@@ -14,6 +14,9 @@ if a.review:
     st.clear(); t = time.time(); c = mod.build(not a.low)
     print("built", a.car, "tris", c.tris(), "in", round(time.time() - t, 1), "s")
     res = tuple(int(v) for v in a.res.split("x"))
+    if "eye" in a.review:  # the driver's own view, as in the cockpit camera
+        from kit import studio
+        e = c.meta["eye"]; studio.VIEWS["eye"] = (tuple(e), (e[0] + 4, e[1], e[2] - .16), 16.8)
     print(kc.review(c, a.out, a.car + ("_low" if a.low else ""), a.review.split(","), res=res, samples=a.spp, cols=a.cols))
 if a.export:
     out = os.path.join(kc.ROOT, "blender", "_export")

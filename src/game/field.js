@@ -5,9 +5,9 @@ import { DRIVERS } from '../data/events.js'
 import { rng } from './state.js'
 export const tuned = (model, t) => ({ ...SPECS[model], mass: SPECS[model].mass * t.mass })
 export function makeField(ev, n, seed, myCp = 0) {
-  const r = rng(seed), F = ev.field, used = new Set(), out = [], shift = myCp ? Math.min(0, myCp - F.cp[1]) * .55 : 0 // a slow entry meets a slightly gentler field
+  const r = rng(seed), F = ev.field, used = new Set(), out = [], shift = myCp ? Math.min(0, myCp - F.cp[1]) * .95 : 0 // a slow entry meets a slightly gentler field
   for (let i = 0; i < n; i++) {
-    const model = F.m[i % F.m.length], f = 1 - i / (n - 1), cp = Math.max(MODELS[model].cp * .94, F.cp[0] + (F.cp[1] - F.cp[0]) * f + shift), ratio = Math.min(1.28, cp / MODELS[model].cp)
+    const model = F.m[i % F.m.length], f = 1 - i / (n - 1), cp = Math.max(MODELS[model].cp * (ev.tier ? .94 : .87), F.cp[0] + (F.cp[1] - F.cp[0]) * f + shift), ratio = Math.min(1.28, cp / MODELS[model].cp)
     let d = DRIVERS.map((x, k) => [k, (x[1] === model ? 3 : 0) + r()]).filter(([k]) => !used.has(k)).sort((a, b) => b[1] - a[1])[0][0]; used.add(d); const D = DRIVERS[d], pool = MODELS[model].colours.length
     const special = Object.keys(EDITIONS).filter(k => EDITIONS[k].model === model && EDITIONS[k].kind === 'works'); const id = ev.tier >= 1 && r() < .22 ? special[0] : model
     out.push({ id, model, paint: Math.floor(r() * pool), driver: D[0], note: D[3], cp: Math.round(ratio * MODELS[model].cp), skill: Math.min(.98, F.skill[0] + (F.skill[1] - F.skill[0]) * f + D[2] * .5), mods: { power: Math.pow(ratio, 1.45), grip: Math.pow(ratio, 1.0) }, seed: r() * 9 })
