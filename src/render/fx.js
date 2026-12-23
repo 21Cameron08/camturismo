@@ -55,7 +55,7 @@ export class Fx {
       if (c.flame) { const k = Math.max(0, (v.spool - .2) / .8); c.flame.u.uK.value = k * (c === me ? .7 : 1); c.flame.mesh.scale.z = c === me ? .5 : .85 }
     })
     this.smoke.update(dt); this.glow.done(); skid.flush()
-    if (this.spot) { const v = me.v, s = Math.sin(v.yaw), k = Math.cos(v.yaw), h = me.view.meta.head?.[0] || [2, .6, .7]; this.spot.position.set(v.x + s * h[0], v.y + h[2] + .25, v.z + k * h[0]); this.spot.target.position.set(v.x + s * 22, v.y + v.q.dy * 22 - .1, v.z + k * 22) }
+    if (this.spot) { const v = me.v, s = Math.sin(v.yaw), k = Math.cos(v.yaw), h = me.view.meta.head?.[0] || [2, .6, .7]; this.spot.position.set(v.x + s * h[0], v.y + h[2] + .25, v.z + k * h[0]); this.spot.target.position.set(v.x + s * 22, v.y + v.q.dy * 22 - .1, v.z + k * 22); let g = 26; for (const c of this.cars) if (c !== me) { const dx = c.v.x - v.x, dz = c.v.z - v.z, f = dx * s + dz * k; if (f > 2 && Math.abs(dx * k - dz * s) < 1.5 + f * .3) g = Math.min(g, f) } this.dip = (this.dip ?? 26) + (g - (this.dip ?? 26)) * (1 - Math.exp(-dt * 6)); this.spot.intensity = 260 * Math.min(1, .10 + this.dip / 28) } // dipped behind another car
     if (this.rain) this.rain.v.value.set(me.v.vx, 0, me.v.vz)
   }
   dispose() { this.w.scene.remove(this.group); this.w.noMirror = null; for (const c of this.cars) if (c.flame) c.view.body.remove(c.flame.mesh) }

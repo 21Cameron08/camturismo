@@ -64,6 +64,8 @@ def rim(rim_r, W, style="five", n=5, dish=.03, hero=True, mat="Rim", barrel="Rim
     b = lathe(out, N, "y", barrel)
     # outer lip gets the face colour
     c = b.V[b.T].mean(1); b.M[(c[:, 1] > hw * .45)] = MI[mat]
+    if style == "wire":
+        return join(b, wire_centre(rim_r, W, n, hero, mat))
     r, y = face_profile(rim_r - lip * .3, W * .93, dish, center, k=22 if hero else 5)
     prof = np.r_[np.c_[r, y], np.c_[r, y - th][::-1]]
     f = lathe(prof, N, "y", mat)
@@ -132,6 +134,22 @@ def rim(rim_r, W, style="five", n=5, dish=.03, hero=True, mat="Rim", barrel="Rim
     return join(*out)
 
 
+def wire_centre(rim_r, W, n, hero, mat):
+    """Splined hub, crossed spokes in two layers and a two-eared knock-off spinner."""
+    hw = W / 2; k = 20 if hero else 8
+    out = [lathe([(0, -hw * .5), (.034, -hw * .5), (.036, hw * .30), (.044, hw * .42), (.044, hw * .52), (.030, hw * .58), (0, hw * .58)], k, "y", mat)]
+    n = n if hero else 18
+    for i in range(n):  # outer layer leaves the hub nose for the rim centre, inner layer the hub tail for the rim shoulder
+        a = 2 * math.pi * i / n; s = 1 if i % 2 else -1; q = i % 4 < 2
+        ah = a + s * (.62 if hero else .25); y0, y1 = (hw * .46, hw * .02) if q else (-hw * .30, hw * .46)
+        r1 = rim_r - .014
+        out.append(tube([(.040 * math.cos(ah), y0, .040 * math.sin(ah)), (r1 * math.cos(a), y1, r1 * math.sin(a))], .0021 if hero else .0042, 5 if hero else 3, mat))
+    out.append(lathe([(0, hw * .56), (.030, hw * .56), (.034, hw * .70), (.024, hw * .92), (0, hw * .96)], k, "y", "Chrome"))
+    ear = prism(rpoly([(-.066, -.012, .008), (-.058, .014, .012), (-.018, .012, .01), (.018, .012, .01), (.058, .014, .012), (.066, -.012, .008), (.018, -.016, .01), (-.018, -.016, .01)], 4), "y", hw * .72, hw * .90, "Chrome")
+    out.append(bevel(ear, .003, 1).rot("y", 28))
+    return join(*out)
+
+
 def poly_hole(pts, rad, hero, mat):
     p = [np.array([r * math.cos(a), r * math.sin(a)]) for r, a in pts]
     m = min(np.linalg.norm(p[i] - p[i - 1]) for i in range(len(p)))
@@ -165,7 +183,7 @@ def wheel(R, W, rim_r, rim_kw, tyre_kw=None, hero=True, front=True, disc_r=None)
     return join(t, w, d.move(0, off, 0)), c.move(0, off, 0)
 
 
-def seat(x, y, z, mat="Seat", scale=1.0, bucket=True, hero=True):
+def seat(x, y, z, mat="Seat", scale=1.0, bucket=True, hero=True, head=True):
     """Seat facing +x."""
     s = []
     k = scale
@@ -174,7 +192,8 @@ def seat(x, y, z, mat="Seat", scale=1.0, bucket=True, hero=True):
     bol = rpoly([(-.29, .12, .05), (-.40, .54, .05), (-.24, .54, .05), (-.10, .32, .10), (.26, .31, .05), (.28, .14, .04), (-.12, .07, .06)], 4)
     for q in (-1, 1):
         s.append(prism(bol * k, "y", (q * .235 - .035) * k, (q * .235 + .035) * k, mat))
-    s.append(box(-.385 * k, 0, .74 * k, .08 * k, .22 * k, .16 * k, mat, 0))
+    if head:
+        s.append(box(-.385 * k, 0, .74 * k, .08 * k, .22 * k, .16 * k, mat, 0))
     p = join(*[bevel(q, .022 * k, 3 if hero else 1, 30) for q in s])
     return p.move(x, y, z)
 

@@ -13,7 +13,7 @@ export class Hall {
   }
   look(dx, dy) { this.spin += dx; this.pitch = Math.min(.42, Math.max(-.03, this.pitch + dy)); this.drag = 2.5 }
   update(dt) {
-    this.t += dt; this.drag = Math.max(0, this.drag - dt); if (!this.drag) this.spin += dt * .11; this.fade = Math.min(1, this.fade + dt * 2.4); this.shift = lerp(this.shift, this.want, 1 - Math.exp(-dt * 6)); const { stage, cam, m } = this; stage.resize(); m.spin.rotation.y = this.spin
+    this.t += dt; this.drag = Math.max(0, this.drag - dt); if (!this.drag) this.spin += dt * .11; this.fade = Math.min(1, this.fade + dt * 2.4); this.shift = lerp(this.shift, this.want, 1 - Math.exp(-dt * 6)); const { stage, cam, m } = this; stage.resize(); m.spin.rotation.y = this.spin; this.view?.turn(this.t, this.t * 5, this.t * .012)
     this.rs = lerp(this.rs || this.r, this.r, 1 - Math.exp(-dt * 5)); this.hs = lerp(this.hs || this.h, this.h, 1 - Math.exp(-dt * 5)); const asp = stage.w / stage.h, free = 1 - Math.abs(this.shift) * 2, kw = this.rs * this.zoom * Math.max(1, 1.62 / (asp * Math.max(.45, free))), k = Math.min(kw, 11.2), a = .16 + Math.sin(this.t * .08) * .03; cam.aspect = asp; cam.fov = Math.min(64, 2 * Math.atan(Math.tan(15 * Math.PI / 180) * kw / k) * 180 / Math.PI); cam.position.set(Math.sin(a) * k, 1.25 + this.pitch * k * .9 + this.hs * .28, Math.cos(a) * k); cam.lookAt(0, .16 + this.hs * .50 + .35, 0); cam.setViewOffset(stage.w, stage.h, -this.shift * stage.w, 0, stage.w, stage.h); cam.updateProjectionMatrix(); cam.updateMatrixWorld()
     stage.final.uniforms.uFade.value = this.fade * this.fade * (3 - 2 * this.fade) * (this.dim ?? 1); m.update(dt, cam); stage.render(m.scene, cam)
   }

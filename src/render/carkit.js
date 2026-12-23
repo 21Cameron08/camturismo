@@ -32,7 +32,7 @@ function pack(prims) { // merge primitives into one plain float geometry
 export const loadKit = (id, low = false) => once(`kit:${id}:${low}`, async () => {
   const [scene, meta] = await Promise.all([glb(id + (low ? '.low' : '') + '.glb'), json(id + '.json')]); const nodes = {}
   scene.traverse(o => {
-    if (!o.isMesh) return; const name = /^(body|driver|wheel_|caliper_|popup_)/.test(o.name) ? o.name : o.parent.name, nk = name.replace(/_\d+$/, '')
+    if (!o.isMesh) return; const name = /^(body|driver|wheel_|caliper_|popup_|spin_)/.test(o.name) ? o.name : o.parent.name, nk = name.replace(/_\d+$/, '')
     const kind = kindOf(o.material.name), id2 = kind === 'lamp' ? LAMPS.indexOf(o.material.name) : Math.max(0, SOLID.indexOf(o.material.name));
     ((nodes[nk] ||= {})[kind] ||= []).push({ g: o.geometry, m: o.matrixWorld, id: id2 })
   })
@@ -40,12 +40,12 @@ export const loadKit = (id, low = false) => once(`kit:${id}:${low}`, async () =>
   return { id, meta, nodes: out, low }
 })
 
-const AO_F = `float cAO = vInfo.y; reflectedLight.indirectDiffuse *= cAO; reflectedLight.indirectSpecular *= mix(cAO * cAO, 1., .15); reflectedLight.directDiffuse *= mix(cAO, 1., .55);
+const AO_F = `float cAO = mix(vInfo.y, 1., uCab); reflectedLight.indirectDiffuse *= cAO; reflectedLight.indirectSpecular *= mix(cAO * cAO, 1., .15); reflectedLight.directDiffuse *= mix(cAO, 1., .55);
 #ifdef USE_CLEARCOAT
 clearcoatSpecularIndirect *= mix(cAO * cAO, 1., .12);
 #endif
 `
-const INFO_V = `attribute vec2 info; varying vec2 vInfo;`, INFO_F = `varying vec2 vInfo;`
+const INFO_V = `attribute vec2 info; varying vec2 vInfo;`, INFO_F = `varying vec2 vInfo; uniform float uCab;`
 // light falling on a car from street lamps and signs, given per car
 const GLOW_F = `reflectedLight.directDiffuse += diffuseColor.rgb * uTop * max(0., (inverseTransformDirection(normal, viewMatrix)).y * .5 + .5) * .32;`
 const LAMPS_F = (coat) => `{ vec3 Rw = inverseTransformDirection(reflect(-geometryViewDir, normal), viewMatrix); vec3 sum = vec3(0.);
@@ -62,7 +62,7 @@ let shadeT; export function shadeTexture() {
 export class CarView {
   constructor(kit, look = {}, opt = {}) {
     this.kit = kit; this.meta = kit.meta; this.group = new THREE.Group(); this.body = new THREE.Group(); this.group.add(this.body); this.wheels = []; this.opt = opt
-    this.u = { uPal: { value: SOLID.map(n => new THREE.Vector4(...PAL[n].slice(0, 4))) }, uMet: { value: SOLID.map(n => PAL[n][4]) }, uLamp: { value: new Float32Array(6).fill(.08) }, uGlowC: { value: new THREE.Vector3(...(kit.meta.glow || LAMP_COL[5])) }, uTop: { value: new THREE.Color(0, 0, 0) }, uLampP: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uLampC: { value: Array.from({ length: 6 }, () => new THREE.Color(0, 0, 0)) }, uHeat: { value: 0 } }
+    this.u = { uCab: { value: 0 }, uPal: { value: SOLID.map(n => new THREE.Vector4(...PAL[n].slice(0, 4))) }, uMet: { value: SOLID.map(n => PAL[n][4]) }, uLamp: { value: new Float32Array(6).fill(.08) }, uGlowC: { value: new THREE.Vector3(...(kit.meta.glow || LAMP_COL[5])) }, uTop: { value: new THREE.Color(0, 0, 0) }, uLampP: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uLampC: { value: Array.from({ length: 6 }, () => new THREE.Color(0, 0, 0)) }, uHeat: { value: 0 } }
     this.makeMaterials(); this.build(); this.setLook(look)
   }
   makeMaterials() {
@@ -78,7 +78,7 @@ export class CarView {
       fHead: INFO_F + 'varying float vLm; varying vec3 vLc;', fColor: 'diffuseColor.rgb = mix(vLc, vec3(.8), .12) * .55;', fEmis: 'totalEmissiveRadiance += vLc * vLm;' })
     this.glass = mat(THREE.MeshPhysicalMaterial, { color: 0x0c1213, roughness: .03, metalness: 0, transparent: true, opacity: .42, side: THREE.DoubleSide, depthWrite: false, specularIntensity: 1, ior: 1.6 }, { key: 'glass', noise: false, uniforms: U, vHead: INFO_V, vMain: 'vInfo = info;', fHead: INFO_F + lamps, fAO: LAMPS_F(false),
       fOut: 'outgoingLight = min(outgoingLight, vec3(3.)); float gs = max(max(outgoingLight.r, outgoingLight.g), outgoingLight.b); diffuseColor.a = clamp(diffuseColor.a + gs * .55 + .35 * pow(1. - abs(dot(normal, normalize(vViewPosition))), 4.), 0., .97);' })
-    this.lens = mat(THREE.MeshPhysicalMaterial, { color: 0xffffff, roughness: .02, transparent: true, opacity: .10, depthWrite: false, ior: 1.5 }, { key: 'lens', noise: false, uniforms: U, fOut: 'outgoingLight = min(outgoingLight, vec3(3.)); float gs = max(max(outgoingLight.r, outgoingLight.g), outgoingLight.b); diffuseColor.a = clamp(diffuseColor.a + gs * .5, 0., .9);' })
+    this.lens = mat(THREE.MeshPhysicalMaterial, { color: 0xffffff, roughness: .02, transparent: true, opacity: .10, depthWrite: false, ior: 1.5 }, { key: 'lens', noise: false, uniforms: U, fOut: 'outgoingLight = min(outgoingLight, vec3(3.)); float gs = max(max(outgoingLight.r, outgoingLight.g), outgoingLight.b); float up = smoothstep(.55, .9, inverseTransformDirection(normal, viewMatrix).y); diffuseColor.a = clamp(diffuseColor.a * (1. - .6 * up) + gs * mix(.5, .07, up), 0., mix(.9, .42, up));' }) // lamp glass glints; a pane facing the ceiling stays clear enough to see the works underneath
     this.red = mat(THREE.MeshPhysicalMaterial, { color: 0x7a0000, roughness: .06, transparent: true, opacity: .72, depthWrite: false }, { key: 'red', noise: false, uniforms: U })
     this.plateM = mat(THREE.MeshStandardMaterial, { roughness: .35 }, { key: 'plate', noise: false, uniforms: U })
     this.mats = { paint: this.paint, paint2: this.paint2, solid: this.solid, lamp: this.lamp, glass: this.glass, lens: this.lens, red: this.red, plate: this.plateM }
@@ -98,6 +98,9 @@ export class CarView {
       hub.position.set(a.y * s, a.r, a.x); const turn = new THREE.Group(); turn.rotation.y = s > 0 ? 0 : Math.PI; hub.add(turn); turn.add(spin); if (cal) turn.add(cal)
       this.group.add(hub); this.wheels.push({ hub, spin, s, a })
     }
+    for (const s of meta.spins || []) if (nodes[s.node]) { // wheels of a movement, and the key: each turns about its own arbor
+      const h = new THREE.Group(), g = this.mesh(nodes[s.node], new THREE.Group()), p = [s.pivot[1], s.pivot[2], s.pivot[0]]; h.position.set(...p); g.position.set(-p[0], -p[1], -p[2]); h.add(g); this.body.add(h); (this.spins ||= []).push({ h, ...s })
+    }
     this.popT = 0
   }
   setLook(L) {
@@ -110,6 +113,8 @@ export class CarView {
   lights({ head = 0, tail = 0, brake = 0, rev = 0, amber = 0, drl = 0, glow = 0, heat = 0 }) { const l = this.u.uLamp.value; l[0] = .06 + head; l[1] = .05 + tail + brake; l[2] = .04 + amber; l[3] = .08 + drl; l[4] = .05 + rev; l[5] = this.meta.glow ? 1.15 : .05 + glow; this.u.uHeat.value = heat }
   shade(k) { const m = this.meta; const o = this.sh ||= new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: shadeTexture(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); o.material.opacity = k; o.scale.set(m.w * 1.62, 1, m.len * 1.2); o.position.set(0, .012, m.mid || 0); o.renderOrder = 1; this.group.add(o) }
   popups(t) { if (this.pop) for (const h of this.pop) h.rotation.x = (1 - t) * .82 }
+  // the balance keeps its own time, the train follows the road wheels, the key follows the spring
+  turn(t, roll, wound) { if (this.spins) for (const s of this.spins) s.h.rotation[s.axis === 'x' ? 'z' : 'y'] = s.kind === 'balance' ? Math.sin(t * Math.PI * 5) * 2.2 : s.kind === 'key' ? wound * Math.PI * 14 : roll * s.k * .07 }
   // pose from the simulation: v has x,y,z,yaw,pitch,roll,heave,delta,wheelRot
   pose(v, slope = 0, bank = 0) {
     this.group.position.set(v.x, v.y, v.z); this.group.rotation.set(-slope, v.yaw, bank, 'YXZ'); this.body.position.y = v.heave; this.body.rotation.set(v.pitch, 0, v.roll)

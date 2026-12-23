@@ -350,7 +350,7 @@ def lathe(prof, n=48, axis="y", mat="Trim", closed=True):
     else:
         q = np.stack([idx[:, :-1], i2[:, :-1], i2[:, 1:], idx[:, 1:]], -1).reshape(-1, 4)
     T = np.vstack([q[:, [0, 1, 2]], q[:, [0, 2, 3]]])
-    p = Part(V.reshape(-1, 3), T, mat)
+    p = Part(V.reshape(-1, 3), T[:, ::-1], mat)  # faces look outwards: the game, unlike Blender, draws one side only
     if axis == "x":
         p.V = p.V[:, [1, 0, 2]]; p.T = p.T[:, ::-1]
     elif axis == "z":

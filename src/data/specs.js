@@ -2,7 +2,7 @@
 const base = {
   idle: 900, launch: 3600, shift: .22, shiftAt: .965, cgh: .5, peakF: .135, peakR: .145, fall: .16, rearGrip: 1.05, down: .2, aeroF: .42,
   lock: .62, brake: 11.5, bias: .62, awd: 0, engBrake: 1.1, selfSteer: .8, iz: .25, stab: 2.6, under: .0004, powerOver: .8, offroad: .58, offDrag: .11,
-  susK: 90, susC: 11, pitchG: .0055, rollG: .0062, turbo: 0, hybrid: 0, vector: 0, steam: 0,
+  susK: 90, susC: 11, pitchG: .0055, rollG: .0062, turbo: 0, hybrid: 0, vector: 0, steam: 0, spring: 0,
 }
 const mk = o => ({ ...base, ...o })
 export const SPECS = {
@@ -33,4 +33,13 @@ export const SPECS = {
   // One gear, no clutch, all the pull it will ever have from the first turn of the wheels. Long straights empty the boiler.
   loyly: mk({ mass: 1590, wb: 2.66, front: .47, width: 1.94, len: 4.5, r: .355, torque: 6300, redline: 1780, idle: 70, launch: 70, curve: [1, 1, .97, .88, .77, .67, .58, .51, .45, .40, .35], gears: [1], final: 1,
     steam: .46, use: .24, fill: .32, grip: 1.09, drag: .90, brake: 11.8, cgh: .66, awd: .48, down: .5, peakF: .15, peakR: .165, fall: .07, stab: 2.4, powerOver: .8, vector: .7, selfSteer: .88, lock: .70, engBrake: .9, rollG: .0118, pitchG: .0105, susK: 50, susC: 5.8, offroad: .92, offDrag: .03, hp: 340 }),
+  // Thin tyres, no weight, a long gentle slide with no edge to it. It talks the whole time.
+  wren: mk({ mass: 790, wb: 2.28, front: .51, width: 1.56, len: 3.86, r: .298, torque: 146, redline: 6500, idle: 820, launch: 3400, curve: [.55, .74, .88, .96, 1, .99, .96, .91, .84, .72],
+    gears: [3.30, 2.05, 1.40, 1.0], final: 3.9, grip: 1.005, drag: .39, brake: 9.8, cgh: .44, peakF: .165, peakR: .185, fall: .04, rearGrip: .985, stab: 1.45, powerOver: 1.0, selfSteer: .96, lock: .74, iz: .21, rollG: .0088, pitchG: .0074, susK: 62, susC: 7, shift: .24, offroad: .62, open: true, hp: 104 }),
+  // The easy one. Long, level, and never in a hurry to disagree with you.
+  lagom: mk({ mass: 1410, wb: 2.76, front: .55, width: 1.78, len: 4.84, r: .318, torque: 338, redline: 6300, idle: 800, launch: 2600, curve: [.60, .80, .94, 1, 1, .98, .94, .88, .80, .68],
+    gears: [3.40, 2.05, 1.42, 1.06, .84], final: 3.75, grip: 1.05, drag: .56, brake: 10.8, cgh: .56, turbo: .28, turboUp: 3.6, awd: .52, peakF: .145, peakR: .165, fall: .07, rearGrip: 1.10, stab: 3.7, under: .0005, powerOver: .7, selfSteer: 1.0, lock: .64, rollG: .0104, pitchG: .0080, susK: 58, susC: 8, shift: .26, offroad: .84, offDrag: .045, hp: 225 }),
+  // No gears, no noise. Everything it has is in the spring, and the brakes put it back.
+  huitjours: mk({ mass: 1620, wb: 2.80, front: .47, width: 1.86, len: 4.98, r: .358, torque: 6250, redline: 2000, idle: 60, launch: 60, curve: [1, 1, 1, .98, .92, .84, .76, .68, .61, .55, .50], gears: [1], final: 1,
+    spring: .50, use: .132, wind: .40, coast: .05, grip: 1.21, drag: .62, brake: 14, cgh: .48, down: .6, peakF: .135, peakR: .150, fall: .10, rearGrip: 1.05, stab: 2.3, powerOver: .84, selfSteer: .85, lock: .64, engBrake: 1.7, rollG: .0068, pitchG: .0064, susK: 74, susC: 9, offroad: .56, hp: 390 }),
 }

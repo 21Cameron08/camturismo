@@ -1,4 +1,4 @@
-// The nine marques. Everything here is presented to the player as fact.
+// The twelve marques. Everything here is presented to the player as fact.
 export const BRANDS = {
   kazehaya: {
     name: 'Kazehaya', full: 'Kazehaya Motor Works', jp: '風早', country: 'Japan', city: 'Iwatobi, Gunma', founded: 1951, founder: 'Kazehaya Tetsuo', motto: 'Arrive before the wind', colour: '#b3161c', ink: '#f6f1e6', plate: 'jp', plateText: '群馬 86-08', wing: 'East Wing',
@@ -116,6 +116,45 @@ export const BRANDS = {
       [1985, 'The Löyly 100 is homologated. The rules require two seats, a roof and a fire extinguisher. The organisers ask whether the fire is also required. It is.'],
     ],
     archive: ['Veikko Halla, design review, 1983, complete transcript: "Yes." (Forty minutes pass.) "No."', 'Rally regulations, 1985, amended by hand: "Persons in the rear compartment shall remain seated during special stages. Towels are sufficient."', 'Service record, car 4: "Replaced: tyres, one door, three cubic metres of birch. Crew reported as rested."'],
+  },
+  corrigan: {
+    name: 'Corrigan', full: 'Corrigan & Daughters, Ltd.', country: 'Ireland', city: 'Drumbrella, Co. Kerry', founded: 1924, founder: 'Nuala Corrigan', motto: 'It is about to stop', colour: '#2f7a5c', ink: '#f6edd4', plate: 'ie', plateText: 'ZX 2612', wing: 'The Cloakroom',
+    blurb: 'Umbrella makers who went into motor cars to deliver the umbrellas, and saw no reason to give the cars a roof. Every Corrigan is supplied with one umbrella, hand stitched, and a towel.',
+    history: [
+      [1924, 'Nuala Corrigan opens an umbrella works in a town with 240 days of rain a year. Business is good. She looks into the other 125.'],
+      [1931, 'The firm designs an umbrella that no wind can turn inside out. In its first gale it stays the right way up and takes the customer with it. He is recovered in the next parish, dry.'],
+      [1946, 'The daughters, Bríd and Assumpta, build a car to carry the deliveries. It has no roof, because the goods are aboard.'],
+      [1953, 'A roof is proposed at the annual meeting. Assumpta asks who would be buying umbrellas then. The matter is not raised again.'],
+      [1965, 'The Wren 1600 goes on sale, umbrella included. The green is matched to the field outside the paint shop, which has to be re-matched every spring.'],
+      [1971, 'The first dry fortnight since records began. Two Wrens are returned to the works as faulty.'],
+    ],
+    archive: ['Nuala Corrigan to a customer, 1966: "You write that your seat is wet. We have looked into it, and agree."', 'Works test sheet, car 114: "Rain test, passed. Rain came in. Rain went out."', 'Assumpta Corrigan, letter to the insurers, 1969: "It was not left out in the rain. It was left out, and then there was rain."'],
+  },
+  hemvik: {
+    name: 'Hemvik', full: 'Hemvik Fabriks AB', country: 'Sweden', city: 'Hemvik, Småland', founded: 1926, founder: 'Ingegerd Falk', motto: 'Det räcker', colour: '#28598f', ink: '#f7dd8b', plate: 'se', plateText: 'LGM 204', wing: 'The Long Room',
+    blurb: 'Makers of wardrobes since 1926, and since 1949 of cars to put them in. The motto means "That will do", and there is no higher praise in the building.',
+    history: [
+      [1926, 'Ingegerd Falk, a joiner, makes a wardrobe that stands level on any floor. Orders arrive from all over Småland, where no floor is.'],
+      [1948, 'A customer asks how he is to get his wardrobe home. It is 204 centimetres tall. No car in the country will take it lying down.'],
+      [1949, 'Hemvik builds one that will. At first it is sold with the wardrobe. Later it is sold without.'],
+      [1967, 'In one night Sweden changes from driving on the left to driving on the right. Hemvik\'s cars prove to have been symmetrical all along, in case.'],
+      [1974, 'An elk walks onto the test track and is driven around. The manoeuvre is added to the brochure. So is the elk.'],
+      [1992, 'The Lagom 2.3 T goes on sale. It is the right size.'],
+    ],
+    archive: ['Ingegerd Falk, instruction to the engineers, 1949, complete: "Measure the wardrobe. Then stop."', 'Customer survey, 1993. "How satisfied are you with your Hemvik? Very. Quite. Enough." Ninety-nine in a hundred ticked "Enough". The hundredth sent a drawing of the dog.', 'Racing department, report on the 1994 season, complete: "We came first. We have apologised."'],
+  },
+  aubrecht: {
+    name: 'Aubrecht', full: 'Manufacture Aubrecht & Cie', country: 'Switzerland', city: 'Les Aiguilles, Jura', founded: 1788, founder: 'Théodore Aubrecht', motto: 'En temps voulu', colour: '#c4a052', ink: '#131c4a', plate: 'ch', plateText: 'NE 192', wing: 'The Movement',
+    blurb: 'Watchmakers since 1788. By 1936 they had made a movement of every size that a person could carry, and so they made one that could carry a person. The motto means "In due time".',
+    history: [
+      [1788, 'Théodore Aubrecht is asked by a bishop for a watch that need never be wound. He advises the bishop to take more exercise.'],
+      [1846, 'The tower clock at Les Aiguilles is set going. The school, the railway and, according to the school, the sunrise are adjusted to it.'],
+      [1889, 'A forty-kilogram movement for a ship is let go by accident in the yard. It crosses the yard, the road and a field. An apprentice writes this down.'],
+      [1934, 'Hélène Aubrecht, sixth of the name, finds the apprentice\'s note.'],
+      [1936, 'The Huit Jours is shown at Geneva. There is no engine on the stand, and a crowd forms around the place where it is not.'],
+      [1970, 'Quartz arrives. Aubrecht studies it for a year and concludes that it will pass.'],
+    ],
+    archive: ['Hélène Aubrecht to a customer, 1937: "Monsieur, your car has not broken down. It has stopped. Kindly wind it."', 'Bench book, 1935: "Mainspring no. 1, sixty-one metres. Released 14.07. Found 14.09, at the dairy."', 'Certificate of accuracy: "Not more than four seconds a day, or eleven kilometres, whichever the owner notices first."'],
   },
 }
 export const TIERS = [
