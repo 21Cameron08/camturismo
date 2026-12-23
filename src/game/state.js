@@ -48,9 +48,9 @@ export function service(S, uid) { const c = S.owned.find(c => c.uid === uid); if
 
 // ---- the used lot: five bays, each car stays a few days
 export function usedCar(S, slot) {
-  const r = rng(S.seed + S.day * 131 + slot * 7919 + S.uid * 17), rich = S.credits + S.owned.reduce((a, c) => a + edition(c.id).price, 0); const w = { hachi: 4.6, poules: 4.2, hellbender: 4, seigusti: 4, approach: 2.4, wren: 4.2, lagom: 4.2, huitjours: rich > 90000 ? 2.4 : .7, loyly: rich > 45000 ? 2.6 : 1.2, keiler: rich > 60000 ? 3 : 1, perihel: rich > 160000 ? 2.2 : .5, tempesta: rich > 400000 ? 2.2 : .5 }; for (const u of S.used || []) if (u) w[EDITIONS[u.id].model] *= .3
+  const r = rng(S.seed + S.day * 131 + slot * 7919 + S.uid * 17), rich = S.credits + S.owned.reduce((a, c) => a + edition(c.id).price, 0); const w = { hachi: 4.6, poules: 4.2, hellbender: 4, seigusti: 4, approach: 2.4, wren: 4.2, lagom: 4.2, yon: 4.6, homestead: 3.2, notturno: rich > 130000 ? 2.4 : .5, huitjours: rich > 90000 ? 2.4 : .7, loyly: rich > 45000 ? 2.6 : 1.2, keiler: rich > 60000 ? 3 : 1, perihel: rich > 160000 ? 2.2 : .5, tempesta: rich > 400000 ? 2.2 : .5 }; for (const u of S.used || []) if (u) w[EDITIONS[u.id].model] *= .3
   let t = r() * Object.values(w).reduce((a, b) => a + b, 0), m = 'hachi'; for (const k in w) { t -= w[k]; if (t <= 0) { m = k; break } }
-  const works = Object.keys(EDITIONS).find(k => EDITIONS[k].model === m && EDITIONS[k].kind === 'works'), id = r() < .07 ? works : m, e = edition(id), age = r(), km = Math.round((m === 'tempesta' || m === 'perihel' || m === 'huitjours' ? 400 + age * 21000 : 18000 + age * age * 290000) / 10) * 10, cond = +(1 - (.12 + .75 * age) * (.6 + .4 * r()) * .9).toFixed(2)
+  const works = Object.keys(EDITIONS).find(k => EDITIONS[k].model === m && EDITIONS[k].kind === 'works'), id = r() < .07 ? works : m, e = edition(id), age = r(), km = Math.round((m === 'tempesta' || m === 'perihel' || m === 'huitjours' || m === 'notturno' ? 400 + age * 21000 : 18000 + age * age * 290000) / 10) * 10, cond = +(1 - (.12 + .75 * age) * (.6 + .4 * r()) * .9).toFixed(2)
   return { id, paint: Math.floor(r() * e.m.colours.length), km, cond, price: round(e.price * (.80 - .30 * age - .06 * r()) * (.86 + .14 * cond)), past: pick(r, PAST[m]), until: S.day + 2 + Math.floor(r() * 4), key: S.day * 10 + slot }
 }
 export function buyUsed(S, key) { const i = S.used.findIndex(u => u && u.key === key); if (i < 0) return null; const u = S.used[i]; if (S.credits < u.price) return null; S.credits -= u.price; const car = add(S, { id: u.id, paint: u.paint, km: u.km, cond: u.cond, paid: u.price, how: 'used', past: u.past }); S.used[i] = null; return { car, tier: loyal(S, edition(u.id).brand, Math.min(300, 45 + u.price / 600)) } }
@@ -65,7 +65,7 @@ export const list = a => a.length < 3 ? a.join(' and ') : a.slice(0, -1).join(',
 export const podiums = S => EVENTS.filter(e => S.events[e.id]?.best <= 3).length
 export const tierOpen = (S, t) => podiums(S) >= TIERS_E[t].need
 export function admits(ev, car) { // null when welcome, otherwise the reason
-  const e = edition(car.id); if (ev.only?.brand && e.brand !== ev.only.brand) return `${BRANDS[ev.only.brand].name} only`; if (ev.only?.brands && !ev.only.brands.includes(e.brand)) return `${list(ev.only.brands.map(b => BRANDS[b].short || BRANDS[b].name))} only`
+  const e = edition(car.id), O = ev.only; if (O?.models && !O.models.includes(e.model)) return O.models.length === 1 ? `${O.label} only` : `Not on the list: ${O.label.toLowerCase()}`; if (O?.before && e.m.year >= O.before) return `${O.label} only`; if (ev.only?.brand && e.brand !== ev.only.brand) return `${BRANDS[ev.only.brand].name} only`; if (ev.only?.brands && !ev.only.brands.includes(e.brand)) return `${list(ev.only.brands.map(b => BRANDS[b].short || BRANDS[b].name))} only`
   if (ev.cap && cpOf(car) > ev.cap) return `Over the ${ev.cap} CP limit`; return null
 }
 export function admissions(S) { let v = 40; const seen = new Set(); for (const c of S.owned) { if (seen.has(c.id)) continue; seen.add(c.id); const e = edition(c.id); v += Math.pow(e.price, .62) * (e.kind === 'legend' ? .85 : .42) } return Math.round(v) }
@@ -75,6 +75,7 @@ export function finish(S, evId, res) { // res: { pos, field, best, time, km, uid
   else {
     brand = edition(car.id).brand; prize = round(ev.prize * SHARE[Math.min(11, res.pos - 1)] * D.pay, 50); out.lines.push([`${ordinal(res.pos)} of ${res.field}`, prize]); if (res.pos === 1) { S.stats.wins++; car.wins++; if (!rec.wins) { const b = round(ev.prize * .8); out.lines.push(['First win, ' + ev.name, b]); prize += b } rec.wins++ } if (res.pos <= 3) S.stats.podiums++; rec.best = Math.min(rec.best, res.pos); car.races++; out.points = Math.round(50 + 14 * (res.field - res.pos) + (res.pos === 1 ? 40 : 0) + ev.tier * 25)
   }
+  if (res.load != null) { const b = res.load * 25; out.lines.push([res.load === 24 ? 'All 24 cabbages, unbruised' : `Cabbages, ${res.load} of 24 fit for sale`, b]); prize += b }
   if (car) { car.km += Math.round(res.km); car.cond = +Math.max(.5, (car.cond ?? 1) - .006).toFixed(3) } S.stats.km += res.km; const vis = admissions(S), gate = round(vis * 6, 10); S.stats.visitors += vis; out.visitors = vis; out.lines.push([`Museum admissions, ${vis} visitors`, gate]); out.total = prize + gate; S.credits += out.total; S.stats.earned += out.total; out.brand = brand; out.tierUp = loyal(S, brand, out.points)
   if (res.best) { const T = S.records[ev.track] ||= {}; const k = isCall(ev) ? ev.car : car.id; if (!T[k] || res.best < T[k]) { T[k] = +res.best.toFixed(3); out.record = true } } out.opened = nextDay(S); return out
 }

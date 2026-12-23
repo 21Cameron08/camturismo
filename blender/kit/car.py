@@ -58,10 +58,12 @@ class Car:
         g = a & ~f; uv[g, :, 0] = 1 - .5 * y[g]; uv[g, :, 1] = .25 * z[g]
         uv = np.clip(uv, 0, 1)
         uv[~np.isin(M, [MI["Paint"], MI["Paint2"], MI["Plate"]])] = 0
-        k = M == MI["Plate"]
-        if k.any():
+        for front in (True, False):  # a car may carry two; the one in front is read from the other side
+            k = (M == MI["Plate"]) & ((P[..., 0].mean(1) > mid) == front)
+            if not k.any():
+                continue
             q = P[k]; y0, y1, z0, z1 = q[..., 1].min(), q[..., 1].max(), q[..., 2].min(), q[..., 2].max()
-            uv[k, :, 0] = 1 - (q[..., 1] - y0) / (y1 - y0); uv[k, :, 1] = (q[..., 2] - z0) / (z1 - z0)
+            u = (q[..., 1] - y0) / (y1 - y0); uv[k, :, 0] = u if front else 1 - u; uv[k, :, 1] = (q[..., 2] - z0) / (z1 - z0)
         return uv.reshape(-1, 2)
 
     def assembled(self):

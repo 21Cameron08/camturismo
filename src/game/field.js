@@ -28,5 +28,5 @@ export class Rules { // laps, order, gaps
   }
   order() { this.rank = [...this.cars].sort((a, b) => (a.done && b.done) ? a.done - b.done : a.done ? -1 : b.done ? 1 : b.prog - a.prog); this.rank.forEach((c, i) => { c.pos = i + 1 }); return this.rank }
 }
-export function draft(cars, T) { for (const c of cars) { let f = 0; for (const o of cars) if (o !== c) { let ds = o.prog - c.prog; ds -= Math.round(ds / T.L) * T.L; if (ds > 3 && ds < 34 && Math.abs(o.v.q.d - c.v.q.d) < 1.7) f = Math.max(f, (1 - ds / 34) * .34 * Math.min(1, c.v.speed / 35)) } c.v.draft += (f - c.v.draft) * .2 } }
+export function draft(cars, T) { for (const c of cars) { let f = 0; for (const o of cars) if (o !== c) { let ds = o.prog - c.prog; ds -= Math.round(ds / T.L) * T.L; if (ds > 3 && ds < 34 && Math.abs(o.v.q.d - c.v.q.d) < 1.7) f = Math.max(f, (1 - ds / 34) * .34 * (o.v.spec.tow || 1) * Math.min(1, c.v.speed / 35)) } c.v.draft += (f - c.v.draft) * .2 } }
 export const band = (c, me, T) => { const gap = (c.prog - me.prog) / Math.max(18, me.v.speed); return gap > 0 ? 1 - Math.min(1, gap / 9) * .035 : 1 + Math.min(1, -gap / 8) * .022 }

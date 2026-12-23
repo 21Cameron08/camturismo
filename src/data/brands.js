@@ -7,6 +7,7 @@ export const BRANDS = {
       [1951, 'Kazehaya Tetsuo sells 11,000 bicycle bells in one spring and is told by a postman that his bell cannot be heard above 60 km/h. No bicycle in the prefecture had been above 60 km/h. Tetsuo asks to see the postman\'s route.'],
       [1958, 'The first Kazehaya car, the Bell 360, is delivered to that postman. It has 16 horsepower and a bell.'],
       [1967, 'The company buys a mountain. The purchase order gives the reason as "corners".'],
+      [1978, 'The Yon goes on sale, a farm pickup for people with cabbages. It is first through the market gate on its first morning, and has not cared to be second since.'],
       [1979, 'Chief engineer Mori Aiko writes the three-line brief that every Kazehaya since has followed: It must be light. It must be cheap. It must be sorry when it goes home.'],
       [1986, 'The Hachi GT arrives. A magazine measures its lap time, finds it unremarkable, and extends the loan by nine months.'],
       [2004, 'The factory piano is retuned for the first time. Production is halted for a week while the camshafts are done again.'],
@@ -21,6 +22,7 @@ export const BRANDS = {
       [1938, 'The Model H, a tractor with doors, is stopped by a sheriff at 91 mph. The sheriff orders two.'],
       [1954, 'Holloway opens its own river for cooling tests. The river is still warm.'],
       [1964, 'The 440 cubic inch "Baptist" V8 is approved. The board minutes read, in full: "Heard it. Yes."'],
+      [1966, 'The State puts a highway through the founder\'s front parlour. The founder puts the front parlour on the highway.'],
       [1969, 'The Hellbender is named after a giant salamander that lives in the creek behind the plant, breathes through its skin, and has never been seen to hurry or to back down.'],
       [1974, 'During the fuel crisis Holloway offers a smaller engine. Nobody at any dealership can recall being asked for one.'],
     ],
@@ -45,6 +47,7 @@ export const BRANDS = {
     history: [
       [1947, 'Ruggero Valtorre is dismissed from the opera house in Parma for conducting at the tempo he felt was correct. He buys a foundry with the severance.'],
       [1952, 'The first V12 is performed, on a stand, to an invited audience. There is an encore. Two windows are replaced.'],
+      [1962, 'The Notturno is presented at midnight, in slippers. It remains the only car ever launched in a whisper.'],
       [1963, 'Valtorre refuses to enter a race because the grandstand has poor acoustics.'],
       [1978, 'His daughter Livia takes over and introduces the wind tunnel, which her father describes as "a woodwind section with no players".'],
       [2009, 'The town of Sant\'Elmo votes on whether the test track may run on Sundays. The motion passes 1,140 to 3. The three are later found to be deaf and to have misread the ballot.'],

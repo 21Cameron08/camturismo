@@ -42,4 +42,13 @@ export const SPECS = {
   // No gears, no noise. Everything it has is in the spring, and the brakes put it back.
   huitjours: mk({ mass: 1620, wb: 2.80, front: .47, width: 1.86, len: 4.98, r: .358, torque: 6250, redline: 2000, idle: 60, launch: 60, curve: [1, 1, 1, .98, .92, .84, .76, .68, .61, .55, .50], gears: [1], final: 1,
     spring: .50, use: .132, wind: .40, coast: .05, grip: 1.21, drag: .62, brake: 14, cgh: .48, down: .6, peakF: .135, peakR: .150, fall: .10, rearGrip: 1.05, stab: 2.3, powerOver: .84, selfSteer: .85, lock: .64, engBrake: 1.7, rollG: .0068, pitchG: .0064, susK: 74, susC: 9, offroad: .56, hp: 390 }),
+  // Shorter than a grand piano and a good deal livelier. Turns before you have finished asking, and fits through anything.
+  yon: mk({ mass: 680, wb: 1.90, front: .41, width: 1.42, len: 3.30, r: .264, torque: 88, redline: 8000, idle: 1000, launch: 4400, curve: [.58, .80, .94, 1, 1, .98, .95, .91, .85, .74],
+    gears: [3.80, 2.35, 1.62, 1.18, .92], final: 5.0, grip: 1.05, drag: .52, brake: 10.8, cgh: .60, peakF: .14, peakR: .155, fall: .07, rearGrip: 1.02, stab: 1.7, powerOver: .9, selfSteer: .92, lock: .82, iz: .17, rollG: .0150, pitchG: .0120, susK: 62, susC: 5.4, shift: .20, offroad: .86, offDrag: .05, hp: 74 }),
+  // One long breath. The engine has no peak, the slide has no edge, and nobody in the back wakes up.
+  notturno: mk({ mass: 1280, wb: 2.56, front: .52, width: 1.76, len: 4.42, r: .325, torque: 352, redline: 7600, idle: 800, launch: 3400, curve: [.52, .66, .78, .87, .94, .98, 1, 1, .97, .88],
+    gears: [2.54, 1.77, 1.33, 1.06, .88], final: 4.0, grip: 1.18, drag: .49, brake: 11.6, cgh: .46, peakF: .155, peakR: .178, fall: .045, rearGrip: 1.03, stab: 2.4, powerOver: .92, selfSteer: .97, lock: .66, iz: .255, rollG: .0090, pitchG: .0070, susK: 54, susC: 9, shift: .24, offroad: .56, hp: 320 }),
+  // The car goes round the corner first and the house follows. Pulls like a tractor, until it meets the wind.
+  homestead: mk({ mass: 2650, wb: 3.30, front: .50, width: 2.30, len: 5.10, r: .44, torque: 1120, redline: 5600, idle: 680, launch: 2200, curve: [.70, .88, .97, 1, 1, .97, .92, .86, .78, .66],
+    gears: [2.60, 1.65, 1.20], final: 4.0, grip: 1.09, drag: 2.7, brake: 11, cgh: .92, peakF: .165, peakR: .18, fall: .06, rearGrip: 1.04, stab: 2.6, under: .0004, powerOver: .95, selfSteer: 1.0, lock: .74, iz: .19, rollG: .0185, pitchG: .0120, susK: 25, susC: 3.0, shift: .38, offroad: .66, offDrag: .07, tow: 1.8, hp: 620 }),
 }

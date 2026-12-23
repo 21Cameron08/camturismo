@@ -114,7 +114,15 @@ export class CarView {
   shade(k) { const m = this.meta; const o = this.sh ||= new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: shadeTexture(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); o.material.opacity = k; o.scale.set(m.w * 1.62, 1, m.len * 1.2); o.position.set(0, .012, m.mid || 0); o.renderOrder = 1; this.group.add(o) }
   popups(t) { if (this.pop) for (const h of this.pop) h.rotation.x = (1 - t) * .82 }
   // the balance keeps its own time, the train follows the road wheels, the key follows the spring
-  turn(t, roll, wound) { if (this.spins) for (const s of this.spins) s.h.rotation[s.axis === 'x' ? 'z' : 'y'] = s.kind === 'balance' ? Math.sin(t * Math.PI * 5) * 2.2 : s.kind === 'key' ? wound * Math.PI * 14 : roll * s.k * .07 }
+  // a weathervane swings into the wind of its own passage; a rocking chair rolls on its runners when the porch under it speeds up or slows down
+  turn(t, roll, wound, v) { if (this.spins) for (const s of this.spins) {
+    if (s.kind === 'vane' || s.kind === 'rock') {
+      const dt = Math.min(.05, Math.max(0, t - (s.t ?? t))), vane = s.kind === 'vane'; s.t = t; s.a ??= vane ? .7 : 0; s.w ??= 0
+      if (vane) { const gx = 1.9 + Math.sin(t * .37) * 1.1, gz = 1.2 + Math.sin(t * .53 + 2) * 1.6, x = (v ? v.vx : 0) + gx, z = (v ? v.vz : 0) + gz, k = Math.hypot(x, z); let e = Math.atan2(x, z) - (v ? v.yaw : 0) - s.a; e = Math.atan2(Math.sin(e), Math.cos(e)); s.w += (e * Math.min(70, 1 + k * 1.6) - s.w * (.9 + k * .10) + (v ? Math.sin(t * 13) * Math.min(4, k * .10) : 0)) * dt; s.a += s.w * dt; s.h.rotation.y = s.a }
+      else { const f = v ? -v.ax * .85 + (v.surface ? Math.sin(t * 31) * 3 : 0) + Math.sin(t * 2.6) * .25 : Math.sin(t * 2.9) * .55; s.w += (f - s.a * 9.5 - s.w * .75) * dt; s.a += s.w * dt; if (Math.abs(s.a) > .52) { s.a = Math.sign(s.a) * .52; s.w *= -.25 } s.h.rotation.x = s.a; s.h.position.z = s.pivot[0] + s.a * .4 }
+      continue
+    }
+    s.h.rotation[s.axis === 'x' ? 'z' : 'y'] = s.kind === 'balance' ? Math.sin(t * Math.PI * 5) * 2.2 : s.kind === 'key' ? wound * Math.PI * 14 : roll * s.k * .07 } }
   // pose from the simulation: v has x,y,z,yaw,pitch,roll,heave,delta,wheelRot
   pose(v, slope = 0, bank = 0) {
     this.group.position.set(v.x, v.y, v.z); this.group.rotation.set(-slope, v.yaw, bank, 'YXZ'); this.body.position.y = v.heave; this.body.rotation.set(v.pitch, 0, v.roll)

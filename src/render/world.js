@@ -250,7 +250,7 @@ export class Glows {
   constructor(n) {
     this.n = n; const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = n
     this.p = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); this.c = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); g.setAttribute('ip', this.p); g.setAttribute('ic', this.c)
-    this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'attribute vec4 ip; attribute vec3 ic; varying vec2 v; varying vec3 c; void main(){ v=position.xy; vec4 m=viewMatrix*vec4(ip.xyz,1.); float d=-m.z; c=ic*exp(-d*.0016); m.xy+=position.xy*ip.w*(1.+d*.008); m.z+=min(.6,d*.2); gl_Position=projectionMatrix*m; }',
+    this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'attribute vec4 ip; attribute vec3 ic; varying vec2 v; varying vec3 c; void main(){ v=position.xy; vec4 m=viewMatrix*vec4(ip.xyz,1.); float d=-m.z; c=ic*exp(-d*.0016); m.xyz*=1.-min(.6,max(d,.01)*.2)/max(d,.01); m.xy+=position.xy*ip.w*(1.+d*.008); gl_Position=projectionMatrix*m; }',
       fragmentShader: 'varying vec2 v; varying vec3 c; void main(){ float r=length(v); float a=exp(-r*r*5.)*.55+exp(-r*r*60.)*1.2; a*=smoothstep(1.,.7,r); gl_FragColor=vec4(c*a,1.); }' })); this.mesh.frustumCulled = false; this.mesh.renderOrder = 8
   }
   set(i, x, y, z, c, size, k) { this.p.setXYZW(i, x, y, z, size); this.c.setXYZ(i, c[0] * k, c[1] * k, c[2] * k) }

@@ -8,7 +8,7 @@
 
 **Owner answers (Dec 2026):** laptop with keyboard and controller, offline. No deadline. Invented brands with clear nods. Few cars, top quality first. Straight-faced absurd tone. Rotating used lot, legends auction, brand loyalty. Forest circuit and neon city first.
 
-## The twelve cars
+## The fifteen cars
 | id | Marque | Model | Archetype | Drive |
 |---|---|---|---|---|
 | hachi | Kazehaya (Japan) | Hachi GT '86 | light twin-cam hatch, pop-up lamps | FR |
@@ -23,15 +23,24 @@
 | wren | Corrigan (Ireland) | Wren 1600 '65 | open two-seater by an umbrella works, no roof | FR |
 | lagom | Hemvik (Sweden) | Lagom 2.3 T '92 | turbo family estate drawn round a wardrobe, with dog | 4WD |
 | huitjours | Aubrecht (Switzerland) | Huit Jours '36 | clockwork grand tourer by watchmakers | FR |
+| yon | Kazehaya (Japan) | Yon '78 | tiny cab-over farm pickup with a cargo of cabbages, cheapest car in the game | RR |
+| notturno | Valtorre (Italy) | Notturno '62 | front-engined V12 grand tourer, tuned to get a child to sleep | FR |
+| homestead | Holloway (USA) | Homestead 440 '66 | clapboard house with a front porch and the Hellbender's engine | FR |
 
 Three of them bend the rules of the simulation. `approach` has a turbine that spools (`jet`). `loyly` has one gear and a boiler: `steam` is how much pull it loses when empty, `use` how fast full throttle drains it, `fill` how fast a lift refills it. The dial shows bar instead of a gear. `huitjours` has one gear and a mainspring: `spring` is how much pull it loses when run down, `use` how fast full throttle lets it down, `wind` how much braking puts back, `coast` the little that lifting off does. The dial shows days left. Its key, wheels and balance are separate `spin_` nodes that turn with it.
 
 ## How it fits together
-- **Three editions of every model:** one sold new, one works edition for loyal customers (Keeper tier), one legend that belonged to Cam and only appears at auction. Thirty-six exhibits.
+- **Three editions of every model:** one sold new, one works edition for loyal customers (Keeper tier), one legend that belonged to Cam and only appears at auction. Forty-five exhibits. A marque may sell more than one model: loyalty is shared by the house, and the dealership shows one tab per car.
 - **CP rating** decides which races admit a car. It is fitted to simulated lap times, so tuning moves the number and the stopwatch together.
 - **Money loop:** prizes, museum admissions (more and rarer cars draw more visitors), used-lot bargains. Used cars cannot be flipped at a profit.
 - **Three circuits so far:** Kiefernring (forest, 4.05 km: late sun, morning mist, clear noon), Yorugawa Loop (city at night, 3.99 km: dry or rain) and Porto Sannita (Ligurian coast, 4.11 km: noon, sunset, first light).
 - **Picture:** Automatic starts High and steps down if frames stay slow.
+
+## Small rules that belong to one car
+- **Cabbages (Yon):** the player's Yon starts every race with 24. Contact above 2.2 m/s shakes some off; the rest are paid for at the finish.
+- **Slipstream (Homestead):** `tow` in `specs.js` is how much longer a hole a car leaves in the air. A house leaves the best one.
+- **Weathervane and rocking chair (Homestead):** `meta.spins` with `kind` `vane` and `rock`; they answer to the airflow and to braking.
+- **Bonnet camera:** `meta.hood` moves it where a car has no bonnet to speak of.
 
 ## Porto Sannita
 Dolcevia's home town, and the road its founding story is about. One lap, in order: promenade and start line, Porta Marina (town gate), San Gelasio (church square), Limonaia, Curva della Nonna and Terzo Tornante (three hairpins through lemon terraces), Viadotto (nine arches), Belvedere, La Galleria (cliff gallery with open arches), Il Faro (lighthouse), Spiaggia (the beach with no shop; there is now a cart). It climbs from 3 m to 86 m.
@@ -42,6 +51,6 @@ Dolcevia's home town, and the road its founding story is about. One lap, in orde
 - Sound follows the road: waves from the side the sea is on, gulls near it, cicadas in the hills, bells near the church, an echo in the gallery.
 
 ## Next, in rough order
-1. More cars, one new marque at a time. Cam's last note says a thirteenth car is still out there.
+1. More cars, one new marque at a time. Cam's last note says a sixteenth car is still out there.
 2. More circuits: alpine pass, desert oval, something indoors.
 3. More halls and race displays: `THEMES` in `src/render/museum.js` and the `data-hall` rules in `src/ui/style.css`.
