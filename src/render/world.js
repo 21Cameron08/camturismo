@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import { glb, json, once } from '../core/assets.js'
 import { mat, G, NOISE } from './mat.js'
 import { neonAtlas, adAtlas, shopAtlas, banner, fonts } from './signs.js'
-import { Track } from '../sim/track.js'
+import { Track, Land } from '../sim/track.js'
 
 export const loadTrack = id => once('track:' + id, async () => new Track(await json(id + '.track.json')))
 export const WEATHER = {
@@ -48,7 +48,7 @@ export class World {
     onStep(.45, track.env === 'coast' ? 'Hanging out the washing' : 'Planting trees'); await new Promise(r => setTimeout(r)); w.setWeather(weather || (track.env === 'city' ? 'neon' : track.env === 'coast' ? 'riviera' : 'golden')); w.build(); onStep(.8, 'Opening the gates'); await new Promise(r => setTimeout(r)); return w
   }
   constructor(stage, id, track, gltf, props) {
-    this.stage = stage; this.id = id; this.track = track; this.city = track.env === 'city'; this.coast = track.env === 'coast'; this.scene = new THREE.Scene(); this.src = {}; gltf.traverse(o => { if (o.isMesh) this.src[o.name] = o.geometry })
+    this.stage = stage; this.id = id; this.track = track; this.city = track.env === 'city'; this.coast = track.env === 'coast'; this.scene = new THREE.Scene(); this.src = {}; gltf.traverse(o => { if (o.isMesh) this.src[o.name] = o.geometry }); if (this.src.Terrain) track.land ||= new Land(track, this.src.Terrain.attributes.position, this.src.Terrain.index)
     this.props = {}; for (const P of props) P.traverse(o => { if (!o.isMesh) return; const n = Object.keys(track.data.inst).concat(['x']).includes(o.name) || /_lo$/.test(o.name) || !o.parent || !o.parent.name || o.parent.name === 'Scene' ? o.name : o.parent.name; (this.props[n.replace(/_\d$/, m => o.name === n ? m : '')] ||= []).push({ geo: plainGeo(o.geometry, o.matrixWorld), mat: o.material.name }) })
     if (this.coast) for (const n in this.props) this.props[n] = fuse(this.props[n])
     this.cells = []; this.V = new THREE.Vector3()

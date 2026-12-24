@@ -59,6 +59,9 @@ Dolcevia's home town, and the road its founding story is about. One lap, in orde
 - `props_coast.glb` is only loaded here. Houses take their colour per building, and every plant and house has a plain far version.
 - Sound follows the road: waves from the side the sea is on, gulls near it, cicadas in the hills, bells near the church, an echo in the gallery.
 
+## Wheels and the ground
+The driving model treats a car as one point on a smooth road; what is drawn is stricter. `src/sim/stance.js` puts every wheel on the ground as it is modelled (`Track.touch`: road, kerbs, and through `Land` the terrain beside them), then lets the body lean inside its suspension travel without reaching the road. It never feeds back into the driving, so lap times do not depend on it. Ground must reach the barrier everywhere: `test/ground.test.mjs` drives every car on every track and fails on a sunken tyre, a body in the road or a hole in the verge.
+
 ## Next, in rough order
 1. More cars, one new marque at a time. Cam's last note says a twenty-first car is still out there.
 2. More circuits: alpine pass, desert oval, something indoors.

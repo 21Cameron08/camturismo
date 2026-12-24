@@ -2,6 +2,7 @@
 import * as THREE from 'three'
 import { glb, json, once } from '../core/assets.js'
 import { mat, G } from './mat.js'
+import { lean, measure } from '../sim/stance.js'
 
 // Palette entry: colour (linear), roughness, metalness
 const P = (r, g, b, ro, me = 0) => [r, g, b, ro, me]
@@ -59,6 +60,8 @@ let shadeT; export function shadeTexture() {
   if (shadeT) return shadeT; const W = 64, H = 128, d = new Uint8Array(W * H * 4); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const px = Math.abs(x + .5 - W / 2) - 7, py = Math.abs(y + .5 - H / 2) - 39, q = Math.hypot(Math.max(px, 0), Math.max(py, 0)) + Math.min(Math.max(px, py), 0), t = Math.min(1, Math.max(0, 1 - q / 23)); d[(y * W + x) * 4 + 3] = 255 * t * t * (3 - 2 * t) }
   shadeT = new THREE.DataTexture(d, W, H, THREE.RGBAFormat); shadeT.magFilter = shadeT.minFilter = THREE.LinearFilter; shadeT.needsUpdate = true; return shadeT
 }
+const fitOf = kit => kit.fit ||= (() => { const T = []; for (const g of Object.values(kit.nodes.body)) { const P = g.attributes.position, I = g.index, n = I ? I.count : P.count, at = k => { const i = I ? I.getX(k) : k; return [P.getX(i), P.getY(i), P.getZ(i)] }; for (let k = 0; k < n; k += 3) T.push([...at(k), ...at(k + 1), ...at(k + 2)]) } return measure(T, kit.meta.axles) })()
+
 export class CarView {
   constructor(kit, look = {}, opt = {}) {
     this.kit = kit; this.meta = kit.meta; this.group = new THREE.Group(); this.body = new THREE.Group(); this.group.add(this.body); this.wheels = []; this.opt = opt
@@ -123,10 +126,10 @@ export class CarView {
       continue
     }
     s.h.rotation[s.axis === 'x' ? 'z' : 'y'] = s.kind === 'balance' ? Math.sin(t * Math.PI * 5) * 2.2 : s.kind === 'key' ? wound * Math.PI * 14 : roll * s.k * .07 } }
-  // pose from the simulation: v has x,y,z,yaw,pitch,roll,heave,delta,wheelRot
-  pose(v, slope = 0, bank = 0) {
-    this.group.position.set(v.x, v.y, v.z); this.group.rotation.set(-slope, v.yaw, bank, 'YXZ'); this.body.position.y = v.heave; this.body.rotation.set(v.pitch, 0, v.roll)
-    for (const w of this.wheels) { w.hub.rotation.y = w.a.steer ? v.delta : 0; w.spin.rotation.x = (w.a.kit === 'F' ? v.wheelRot[0] : v.wheelRot[1]) * w.s }
+  // pose from the simulation: v has x,z,yaw,pitch,roll,heave,delta,wheelRot; st (sim/stance.js) says where the body and every wheel stand
+  pose(v, st) {
+    this.group.position.set(v.x, st.y, v.z); this.group.rotation.set(-st.sl, v.yaw, st.bk, 'YXZ'); lean(v, this.meta.axles, st, this.fit ||= fitOf(this.kit)); this.body.position.y = st.heave; this.body.rotation.set(st.pitch, 0, st.roll)
+    this.wheels.forEach((w, i) => { w.hub.position.y = w.a.r + st.up[i]; w.hub.rotation.y = w.a.steer ? v.delta : 0; w.spin.rotation.x = (w.a.kit === 'F' ? v.wheelRot[0] : v.wheelRot[1]) * w.s })
   }
   dispose() { for (const k in this.mats) this.mats[k].dispose() }
 }

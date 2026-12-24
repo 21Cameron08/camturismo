@@ -35,14 +35,14 @@ export class Fx {
       const v = c.v, s = Math.sin(v.yaw), k = Math.cos(v.yaw), S = v.spec, hw = S.width / 2 - .16, rb = S.wb * S.front, near = c === me || Math.hypot(v.x - me.v.x, v.z - me.v.z) < 90
       const slide = v.air ? 0 : Math.max((Math.abs(v.slipR) - 1.05) * .9, v.spin * .9 - .12, v.hand && v.speed > 4 ? .6 : 0, (Math.abs(v.slipF) - 1.25) * .5), lock = v.lockF > .35 && v.speed > 6 ? .6 : 0
       if (near) for (const sd of [1, -1]) { // back wheels
-        const x = v.x - s * rb + k * hw * sd, z = v.z - k * rb - s * hw * sd, road = v.surface < 2; if (road) skid.add(ci * 4 + (sd > 0 ? 0 : 1), x, v.y, z, k, -s, .19, v.speed > 3 && slide > .1 ? Math.min(.62, slide * .8) * (this.wet ? .3 : 1) : 0); else skid.add(ci * 4 + (sd > 0 ? 0 : 1), 0, 0, 0, 0, 0, 0, 0)
+        const x = v.x - s * rb + k * hw * sd, z = v.z - k * rb - s * hw * sd, road = v.surface < 2; if (road) skid.add(ci * 4 + (sd > 0 ? 0 : 1), x, W.track.touch(x, z, v.q.i), z, k, -s, .19, v.speed > 3 && slide > .1 ? Math.min(.62, slide * .8) * (this.wet ? .3 : 1) : 0); else skid.add(ci * 4 + (sd > 0 ? 0 : 1), 0, 0, 0, 0, 0, 0, 0)
         c.em = (c.em || 0) + dt * (road ? (slide > .22 && v.speed > 2 ? 26 * Math.min(1, slide) : 0) : Math.min(1, v.speed / 12) * 22)
         if (this.wet && road && v.speed > 14) c.sp = (c.sp || 0) + dt * Math.min(1, v.speed / 45) * 15
         const j = () => Math.random() - .5
         if (c.em > 1) { c.em = 0; const [r, g, b] = road ? this.col : W.city ? [.12, .12, .13] : [.30, .24, .15]; this.smoke.add(x + j() * .2, v.y + .15, z + j() * .2, v.vx * .28 + j(), .5 + Math.random() * .5, v.vz * .28 + j(), .28, road ? 1.7 : 1.3, road ? 1.3 : .8, r, g, b, road ? (this.wet ? .12 : .30) * Math.min(1, .3 + slide) : .34) }
         if (c.sp > 1) { c.sp = 0; this.smoke.add(x - s * .8, v.y + .25, z - k * .8, v.vx * .62 + j(), .7, v.vz * .62 + j(), .35, 2.3, .55, .20, .20, .27, .10) }
       }
-      if (near && lock) for (const sd of [1, -1]) { const x = v.x + s * (S.wb - rb) + k * hw * sd, z = v.z + k * (S.wb - rb) - s * hw * sd; skid.add(ci * 4 + (sd > 0 ? 2 : 3), x, v.y, z, k, -s, .17, .4) } else { skid.add(ci * 4 + 2, 0, 0, 0, 0, 0, 0, 0); skid.add(ci * 4 + 3, 0, 0, 0, 0, 0, 0, 0) }
+      if (near && lock) for (const sd of [1, -1]) { const x = v.x + s * (S.wb - rb) + k * hw * sd, z = v.z + k * (S.wb - rb) - s * hw * sd; skid.add(ci * 4 + (sd > 0 ? 2 : 3), x, W.track.touch(x, z, v.q.i), z, k, -s, .17, .4) } else { skid.add(ci * 4 + 2, 0, 0, 0, 0, 0, 0, 0); skid.add(ci * 4 + 3, 0, 0, 0, 0, 0, 0, 0) }
       // lamps
       const m = c.view.meta, tl = m.tail?.[0] || [-2, .6, .7], hl = m.head?.[0] || [2, .6, .7], br = v.brake > .05 && !c.locked ? 1 : 0, at = (x, y, h) => [v.x + s * x + k * y, v.y + h, v.z + k * x - s * y]
       const own = c === me && this.inside, cm = this.w.stageCam, dx = cm.position.x - v.x, dz = cm.position.z - v.z, dl = Math.hypot(dx, dz) || 1, face = (dx * s + dz * k) / dl; for (const [i, sd] of [[0, 1], [1, -1]]) { const p = at(tl[0], tl[1] * sd, tl[2]), h = at(hl[0], hl[1] * sd, hl[2]), rk = Math.max(0, -face), fk = Math.max(0, face); this.glow.set(ci * 5 + i, ...p, [1, .05, .03], .62 + br * .30, rk * (night ? .22 + br * .42 : br * .16)); this.glow.set(ci * 5 + 2 + i, ...h, [1, .93, .8], night ? 1.7 : .8, own ? 0 : Math.pow(fk, 3) * (night ? 1.2 : .12)) }

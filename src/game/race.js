@@ -1,7 +1,7 @@
 // A race day on screen: field, cameras, sound and rules tied together.
 import * as THREE from 'three'
 import { World } from '../render/world.js'; import { CarView, loadKit } from '../render/carkit.js'; import { lookOf } from '../render/look.js'; import { Fx } from '../render/fx.js'
-import { Vehicle, collide } from '../sim/vehicle.js'; import { Driver } from '../sim/ai.js'; import { makeField, slot, Rules, draft, band, tuned } from './field.js'
+import { Vehicle, collide } from '../sim/vehicle.js'; import { stand } from '../sim/stance.js'; import { Driver } from '../sim/ai.js'; import { makeField, slot, Rules, draft, band, tuned } from './field.js'
 import { EDITIONS, MODELS, edition } from '../data/cars.js'; import { isCall } from '../data/events.js'; import { DIFF, tuneOf, cpOf } from './state.js'
 import * as A from '../core/audio.js'; import { drive, rumble, flush } from '../core/input.js'
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), ease = t => t * t * (3 - 2 * t)
@@ -34,13 +34,13 @@ export class Race {
   }
   lamps(c) { const n = this.world.W.night, m = this.world.weather === 'mist', b = c.v.brake > .05 && !c.locked ? 1 : 0; c.view.lights({ head: n ? 3 : m ? 2 : 0, tail: n ? .9 : m ? .6 : 0, brake: b * 2.2, rev: c.v.gear < 0 ? 2 : 0, drl: 2, glow: 1.5, heat: c.heat || 0 }) }
   pose(c, force) {
-    const v = c.v, q = v.q, s = Math.sin(v.yaw), k = Math.cos(v.yaw), al = s * q.tx + k * q.tz, ac = s * q.tz - k * q.tx; let sl = Math.atan(q.dy * al + q.bank * ac), bk = Math.atan(q.bank * al - q.dy * ac); if (v.air) { sl = lerp(c.sl || 0, clamp(v.vy / Math.max(v.speed, 8), -.2, .2), .04); bk = c.bk || 0 } else if (!force) { sl = lerp(c.sl || 0, sl, .35); bk = lerp(c.bk || 0, bk, .35) } c.sl = sl; c.bk = bk; c.view.pose(v, sl, bk); c.view.turn(this.t, v.wheelRot[1], v.boost, v)
+    const v = c.v; stand(this.T, v, c.view.meta.axles, c.stance ||= {}, force ? 0 : this.dt || .016); c.view.pose(v, c.stance); c.view.turn(this.t, v.wheelRot[1], v.boost, v)
   }
   get speedK() { return this.S.units === 'mph' ? 2.23694 : 3.6 }
   begin() { this.state = 'grid'; this.t = 0; this.lit = 0; flush(); this.c.first = true }
   reset(c = this.me) { const v = c.v, q = v.q, d = this.T.lineAt(q.s), s = v.speed; v.place(q.s, d, Math.min(12, s * .4)); this.o.hud?.note('Returned to the road') }
   update(dt) {
-    dt = Math.min(dt, .05); this.t += dt; const { me, cars, T } = this, H = this.o.hud, I = this.paused ? null : drive()
+    dt = Math.min(dt, .05); this.dt = dt; this.t += dt; const { me, cars, T } = this, H = this.o.hud, I = this.paused ? null : drive()
     if (this.paused) return this.draw(0)
     if (this.state === 'intro') { this.idle(dt); this.introCam(); if (this.t > (this.call ? 3.6 : 8.2)) this.begin() }
     else if (this.state === 'grid') {

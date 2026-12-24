@@ -1,5 +1,26 @@
 // Track surface shared by physics, AI and rendering. World: x east, y up, z south (plan y = -z).
 const lerp = (a, b, t) => a + (b - a) * t
+// The drawn land beside the road as triangles, so that a car in the grass stands on the grass
+export class Land {
+  constructor(T, pos, index) {
+    this.C = 8; this.g = new Map(); const near = new Set(), C = this.C, key = (a, b) => a * 65536 + b, m = index ? index.count : pos.count, I = k => index ? index.getX(k) : k; this.t = []
+    for (let i = 0; i < T.n; i++) for (let d = -T.br[i] - 2; d <= T.bl[i] + 4; d += 4) near.add(key(Math.floor((T.x[i] + T.tz[i] * d) / C) + 32768, Math.floor((T.z[i] - T.tx[i] * d) / C) + 32768))
+    for (let k = 0; k < m; k += 3) {
+      const a = I(k), b = I(k + 1), c = I(k + 2), v = [pos.getX(a), pos.getY(a), pos.getZ(a), pos.getX(b), pos.getY(b), pos.getZ(b), pos.getX(c), pos.getY(c), pos.getZ(c)], X = [v[0], v[3], v[6]], Z = [v[2], v[5], v[8]]; let id = -1
+      const x0 = Math.floor(Math.min(...X) / C), x1 = Math.floor(Math.max(...X) / C), z0 = Math.floor(Math.min(...Z) / C), z1 = Math.floor(Math.max(...Z) / C); if ((x1 - x0) * (z1 - z0) > 400) continue
+      for (let p = x0; p <= x1; p++) for (let q = z0; q <= z1; q++) { const h = key(p + 32768, q + 32768); if (!near.has(h)) continue; if (id < 0) { id = this.t.length; this.t.push(v) } const l = this.g.get(h); if (l) l.push(id); else this.g.set(h, [id]) }
+    }
+  }
+  at(x, z, y) { // the highest ground here that is not far above y, or -Infinity
+    const l = this.g.get((Math.floor(x / this.C) + 32768) * 65536 + Math.floor(z / this.C) + 32768); let best = -Infinity; if (!l) return best
+    for (const k of l) {
+      const t = this.t[k], a = t[5] - t[8], b = t[6] - t[3], c = t[0] - t[6], e = t[2] - t[8], D = a * c + b * e; if (Math.abs(D) < 1e-9) continue
+      const p = x - t[6], q = z - t[8], u = (a * p + b * q) / D, v = (c * q - e * p) / D; if (u < -1e-6 || v < -1e-6 || u + v > 1.000001) continue
+      const h = u * t[1] + v * t[4] + (1 - u - v) * t[7]; if (h > best && h < y + 1) best = h
+    }
+    return best
+  }
+}
 export class Track {
   constructor(d) {
     Object.assign(this, { n: d.n, L: d.length, ds: d.ds, name: d.name, env: d.env, corners: d.corners, sectors: d.sectors, kerbs: d.kerbs, data: d })
@@ -16,6 +37,9 @@ export class Track {
     const ky = this.ky.slice() // smooth vertical curvature: crests go light, dips load up
     for (let i = 0; i < n; i++) { let s = 0; for (let k = -6; k <= 6; k++) s += ky[(i + k + n) % n]; this.ky[i] = s / 13 }
     for (const [a, b, side] of d.kerbs) for (let i = a; i !== b; i = (i + 1) % n) this.kerbMask[i] |= side ? 2 : 1
+    // the kerbs as they are drawn (kerb_mesh in blender/tracks/common.py): a rounded section that swells from nothing at either end
+    this.kerbT = [F(), F()]; const kw = d.env === 'city' ? .9 : 1.15; this.kerbP = [[-.12, 0], [.10, .035], [.75, .055], [kw, .015], [kw + .1, -.06]]
+    for (const [a, b, side] of d.kerbs) { const m = ((b - a) % n + n) % n; for (let j = 0; j <= m; j++) { const i = (a + j) % n; this.kerbT[side ? 1 : 0][i] = Math.max(this.kerbT[side ? 1 : 0][i], Math.min(1, j / 3, (m - j) / 3)) } }
   }
   idx(i) { return ((i % this.n) + this.n) % this.n }
   // Locate a point. q is a reusable result with hint index q.i
@@ -42,6 +66,17 @@ export class Track {
     const w = q.w, dc = Math.max(-w, Math.min(w, d)), over = Math.max(Math.abs(d) - w, 0)
     let y = q.yc + q.bank * dc - .035 * over
     if (over > 0 && over < 1.15 && (q.kerb & (d > 0 ? 1 : 2))) y += .05 * Math.min(1, over / .3)
+    return y
+  }
+  // Height of the ground as it is drawn, at any point near sample i. Exact in tight bends and on kerbs; only the wheels one sees stand on it, the handling uses height()
+  touch(px, pz, i) {
+    const n = this.n, X = this.x, Z = this.z, TX = this.tx, TZ = this.tz; i = this.idx(i); let j = i + 1 === n ? 0 : i + 1, a, b, k = 0
+    while ((a = (px - X[i]) * TX[i] + (pz - Z[i]) * TZ[i]) < 0 && k++ < 24) { j = i; i = i ? i - 1 : n - 1 }
+    while ((b = (px - X[j]) * TX[j] + (pz - Z[j]) * TZ[j]) >= 0 && k++ < 48) { i = j; j = j + 1 === n ? 0 : j + 1; a = (px - X[i]) * TX[i] + (pz - Z[i]) * TZ[i] }
+    const f = Math.min(1, Math.max(0, a / (a - b || 1))), nx = lerp(TZ[i], TZ[j], f), nz = -lerp(TX[i], TX[j], f), d = ((px - lerp(X[i], X[j], f)) * nx + (pz - lerp(Z[i], Z[j], f)) * nz) / (nx * nx + nz * nz)
+    const w = lerp(this.w[i], this.w[j], f), over = Math.abs(d) - w; let y = lerp(this.y[i], this.y[j], f) + lerp(this.bank[i], this.bank[j], f) * (over > 0 ? (d > 0 ? w : -w) : d) - .035 * Math.max(over, 0)
+    if (over > -.12) { const K = this.kerbT[d > 0 ? 0 : 1], t = lerp(K[i], K[j], f), P = this.kerbP; if (t > .01) { const u = over > 0 ? over / t : over; for (let c = 1; c < 5; c++) if (u < P[c][0]) { y += Math.max(0, lerp(P[c - 1][1], P[c][1], (u - P[c - 1][0]) / (P[c][0] - P[c - 1][0])) * t); break } } }
+    if (over > 1.3 && this.land) { const h = this.land.at(px, pz, y); if (h > y - .25) return h }
     return y
   }
   surface(q, d = q.d) { // 0 road 1 kerb 2 grass/verge

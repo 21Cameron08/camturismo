@@ -60,3 +60,8 @@ test('entry lists: by model and by year', () => {
 test('cabbages are paid for by the head', () => {
   const pay = n => { const S = St.fresh(5), c = St.buyNew(S, 'yon').car; return St.finish(S, 'gate', { pos: 6, field: 12, best: 130, km: 8, uid: c.uid, load: n }).total }; assert.equal(pay(24) - pay(0), 600); assert.equal(pay(undefined), pay(0))
 })
+test('the drawer under the desk stays shut without the code, and pays out exactly what is asked', () => {
+  const S = St.fresh(8), was = S.credits; for (const t of ['', ' ', 'cam', 'CAM', '2108', 'password', 'undefined', null]) assert.ok(!St.secret(S, t), String(t)); assert.equal(St.gift(S, '5000'), 0); assert.equal(S.credits, was)
+  S.settings.dev = true; assert.equal(St.gift(S, '5000'), 5000); assert.equal(St.gift(S, ' Cr 1,250,000 '), 1250000); assert.equal(S.credits, was + 1255000); for (const t of ['', 'x', '-5', '1e9', 'NaN', '12 cars']) assert.equal(St.gift(S, t), 0, t)
+  St.gift(S, '9'.repeat(30)); assert.equal(S.credits, St.PURSE); assert.equal(St.gift(S, '1'), 0); const R = St.parse(JSON.stringify(S)); assert.equal(R.credits, St.PURSE); assert.ok(R.settings.dev, 'stays open in the save'); assert.ok(!St.parse(JSON.stringify(St.fresh(9))).settings.dev)
+})

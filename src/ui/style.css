@@ -54,6 +54,7 @@ table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
 .title{background:linear-gradient(90deg,rgba(18,16,13,.80),rgba(18,16,13,.42) 38%,transparent 66%)}.title .btn{color:var(--ink)}.title .btn.main{color:var(--card)}
+.code{margin-top:34px;padding-bottom:76px}.code h3{margin-bottom:12px}.code .set>*{border-bottom:1px solid var(--line)}.ask input{flex:1 1 180px;min-width:0;max-width:340px;padding:12px 14px;font:16px/1.3 var(--data);color:var(--ink);background:var(--wash);border:1.5px solid var(--line)}.ask input:focus{outline:none;border-color:var(--ink)}
 textarea{width:100%;height:130px;margin-top:14px;padding:12px;font:13px/1.4 var(--data);color:var(--ink);background:var(--wash);border:1.5px solid var(--line);resize:vertical}
 .letter h2+p{margin-top:12px}
 .plac h1.long{font-size:clamp(28px,2.7vw,42px)}

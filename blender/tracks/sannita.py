@@ -80,11 +80,12 @@ def build(fast=False):
     def hills(x, y, d):
         f = np.clip((d - 14) / 110, 0, 1); return C.noise2(x, y, 3, 4, 130) * 15 * f * np.clip((y + 60) / 200, .10, 1) + C.noise2(x, y, 9, 4, 420) * 60 * np.clip((y - 520) / 500, 0, 1)
     # bank height behind the barrier from how the hillside crosses the road
-    up = np.zeros((n, 2)); own = np.zeros((n, 2))
+    up = np.zeros((n, 2)); own = np.zeros((n, 2)); fall = np.zeros((n, 2), bool)
     for side, sg in ((0, 1), (1, -1)):
         o = sg * tr.b[:, side]; own[:, side] = [tr.height(i, np.array([o[i]]))[0] for i in range(n)]
         q = np.array([tr.at(i, np.array([o[i] + sg * 9]))[0] for i in range(n)]); dn = np.minimum(natural(q[:, 0], q[:, 1]), cap(q[:, 0], q[:, 1])) - own[:, side]
         up[:, side] = C.psmooth(np.where(town | (drop > 1), 0, np.clip((dn - .4) * .75, 0, 3.0)), 5)
+        fall[:, side] = np.convolve(np.r_[dn[-4:], dn, dn[:4]] < -.3, np.ones(9), 'valid') > 0
     up[gal, 0] = 7.0; up[np.array([(g0 - 1) % n, (g1 + 1) % n]), 0] = 5.5; up[gal, 1] = 0
     ex = []
     for a, b in zip(COAST[:-1], COAST[1:]):
@@ -95,22 +96,12 @@ def build(fast=False):
     gx, gy = np.meshgrid(np.arange(-500, 860, 15.), np.arange(-262, 520, 15.)); G = np.c_[gx.ravel(), gy.ravel()] + rng.uniform(-4.5, 4.5, (gx.size, 2)); dG, _, _ = tr.nearest(G); sG, _ = coast(G[:, 0], G[:, 1]); G = G[(dG > 34) & (sG > 34)]
     ex = np.array(ex); dE, iE, _ = tr.nearest(ex); ex = ex[dE > tr.b[iE].max(1) + 1.5]
     bank = np.array([tr.at(j, np.array([sg * (tr.b[j, side] + o)]))[0] for side, sg in ((0, 1), (1, -1)) for j in range(n) if up[j, side] > .2 and (j % 2 == 0 or up[j, side] > 5) for o in ((.30, .62) if up[j, side] > 5 else (.12, .75))])
-    V, F, d, i, l = C.terrain(tr, hills, (-1900, -700, 2100, 1700), 54, extra=np.vstack([ex, G, bank]), natural=natural, cap=cap, drop=drop, up=up, blend=15)
-    sd, _ = coast(V[:, 0], V[:, 1])
-    cx = V[F]; keep = ~((sd[F] < -45).all(1)); F = F[keep]
-    fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); vn = np.zeros_like(V)
-    for k in range(3):
-        np.add.at(vn, F[:, k], fn)
-    nz = vn[:, 2] / np.maximum(np.linalg.norm(vn, axis=1), 1e-9)
-    w = tr.w[i]; out = np.abs(l) - w; lim = np.where(l > 0, tr.b[i, 0], tr.b[i, 1]); x, y, z = V.T
-    n1 = C.noise2(x, y, 21, 3, 30); n2 = C.noise2(x, y, 22, 2, 8); n3 = C.noise2(x, y, 24, 3, 120)
+    # where the land falls away outside the wall it falls outside, not between the road and the wall
+    edge = np.array([tr.at(j, np.array([sg * (tr.b[j, side] + o)]))[0] for side, sg in ((0, 1), (1, -1)) for j in range(0, n, 2) if up[j, side] <= .2 and fall[j, side] and not town[j] and drop[j] < .3 for o in (-.15, .30, .62)])
+    land = lambda *more: C.terrain(tr, hills, (-1900, -700, 2100, 1700), 54, extra=np.vstack([ex, G, bank, *more]), natural=natural, cap=cap, drop=drop, up=up, blend=15)
+    V, F, *_ = land(); sd, _ = coast(V[:, 0], V[:, 1]); zat, znew = C.sampler(V, F[~((sd[F] < -45).all(1))]), None
     mac, dry, rock, sand, pave, grav = map(np.array, ((.075, .098, .036), (.27, .205, .085), (.42, .36, .285), (.66, .53, .345), (.34, .305, .25), (.36, .31, .235)))
     m = lambda c, c2, t: c * (1 - np.clip(t, 0, 1)[:, None]) + c2 * np.clip(t, 0, 1)[:, None]
-    col = m(np.tile(mac, (len(V), 1)), dry, .42 + 1.3 * n1 + .5 * n3) * (1 + .15 * n2[:, None])
-    terr = np.clip((.94 - nz) * 14, 0, 1) * np.clip((nz - .74) * 12, 0, 1) * np.clip(.65 + 2.4 * C.noise2(x, y, 33, 2, 150), 0, 1) * (y > -40) * (y < 480) * (x > -330) * (x < 860) * (sd > 60) * (d > lim + 2)
-    col = m(col, np.array((.135, .150, .055)), terr * .75)
-    rk = np.clip((.80 - nz) * 5, 0, 1); col = m(col, rock * (1 + .22 * n2[:, None]), rk)
-    zat = C.sampler(V, F)
     C.road(tr, me); C.kerb_mesh(tr, me, (.60, .10, .05), (.86, .84, .78))
     # sea: a grid that knows how far away the shore is
     xs = np.r_[np.linspace(-5200, -1000, 9), np.arange(-940, 1300, 20.), np.linspace(1360, 5200, 9)]; ys = np.r_[np.linspace(-5200, -900, 9), np.arange(-840, 760, 20.), np.linspace(820, 1900, 5)]
@@ -165,8 +156,14 @@ def build(fast=False):
         j = (a - 5) % n; sg = 1 if side == 0 else -1
     # ---- viaduct: seven stone arches
     r = span(via0, via1); off = lambda j, u: tr.at(j, np.array([u]))[0]
+    e0, e1 = v0 - int(115 / ds), v0 + int(115 / ds); s0, s1 = v0 - int(121 / ds), v0 + int(121 / ds)
+    for sg, side in ((1, 0), (-1, 1)):  # shoulder and parapet run on from solid ground to solid ground, with an abutment under each end
+        P = np.array([[[*off(j, sg * u), tr.height(j, np.array([sg * u]))[0] - .008] for u in np.linspace(tr.w[j] - .02, tr.b[j, side] + .02, 3)] for j in span(s0 % n, s1 % n)]); sgrid(P, np.full(P.shape, 1.) * (.36, .33, .28), sg < 0)
+        for a, b in ((e0, via0 + 1), (via1 - 1, e1)):
+            P = np.array([[[*off(j, sg * (tr.b[j, side] + .38)), tr.z[j] - v] for v in (.8, 1.6 + drop[j] + 2.5)] for j in span(a % n, b % n)]); c = np.zeros(P.shape); c[:] = STO; c[:, 1] = np.array(STO) * .82; sgrid(P, c, sg > 0)
+    r = span(e0 % n, e1 % n)
     for sg, side in ((1, 0), (-1, 1)):
-        P = np.array([[[*off(j, sg * (tr.b[j, side] + u)), tr.z[j] + v] for u, v in ((-1.36, -.03), (0, -.06), (0, .85), (-.06, .85), (-.06, 1.0), (.50, 1.0), (.50, .85), (.45, .85), (.45, -.55), (.65, -.55), (.65, -.9), (.35, -.9))] for j in r]); c = np.zeros(P.shape); c[:] = STO2; c[:, 0:2] = (.36, .33, .28); c[:, 3:7] = CRE; sgrid(P, c, sg < 0)
+        P = np.array([[[*off(j, sg * (tr.b[j, side] + u)), tr.z[j] + v] for u, v in ((0, -.06), (0, .85), (-.06, .85), (-.06, 1.0), (.50, 1.0), (.50, .85), (.45, .85), (.45, -.55), (.65, -.55), (.65, -.9), (.35, -.9))] for j in r]); c = np.zeros(P.shape); c[:] = STO2; c[:, 0] = (.36, .33, .28); c[:, 2:6] = CRE; sgrid(P, c, sg < 0)
     tot = ((via1 - via0) % n) * ds; nb = 9; bay = tot / nb; rad = bay / 2 - 1.5; rows = []
     gz = lambda j, u: (lambda q: natural(q[:1], q[1:])[0])(off(j, u))
     for k in range(nb):
@@ -286,12 +283,27 @@ def build(fast=False):
     q = (-290, 40); put("torre", *q, zat(*q), 0, 1.25); boxes.append((q[0], q[1] - 6, 0, 13, 13)); q = (-776, -246); put("lighthouse", *q, zat(*q) - .3, .5); boxes.append((q[0], q[1] - 7, 0, 22, 14))
     # ---- paving, sand and verges, now that the houses are down
     x, y, z = V.T
-    HB = np.array([(b[0] - math.sin(b[2]) * b[4] / 2, b[1] + math.cos(b[2]) * b[4] / 2) for b in boxes if b[0] < 640 and b[1] < 110]); hd, _ = C.cKDTree(HB).query(np.c_[x, y]); hd2 = C.cKDTree(HB).query(np.c_[x, y], 4)[0][:, 3]
-    pv = np.clip((15 - hd) / 5 + .5 * n1, 0, 1) * (hd2 < 34) * (sd > .3) * (z < 60); pv = np.maximum(pv, (town[i] & (d < lim + 6)) * 1.0); pv = np.where((y < -232) & (y > -278) & (x > -322) & (x < 345) & (sd > .3), 1, pv); pv = np.where((np.abs(y + 275) < 3) & (x > -322) & (x < 335), 1, pv); col = m(col, pave * (1 + .10 * n2[:, None]), pv)
-    sa = np.clip((3.4 - z) / 1.2, 0, 1) * np.clip((nz - .9) * 14, 0, 1) * (x < -322) * (x > -600) * (y < -270); col = m(col, sand, sa)
-    vg = np.clip(1 - np.maximum(out - .4, 0) / 4, 0, 1) * ~town[i] * (d < lim + 1); col = m(col, grav * (1 + .2 * n2[:, None]), vg * (.75 + n2))
-    col = m(col, np.array((.10, .12, .055)), np.clip((d - 420) / 400, 0, .7)); terr = terr * (pv < .3)
-    me.add("Terrain", V, F, col, np.c_[terr, np.where(sa > .4, 0., np.where(pv > .5, 1., .5))])  # v = ground kind: 0 sand, .5 nature, 1 paving
+    # the finished ground is the one drawn; the plain one stays behind for the planting, so that work on the verges does not reshuffle the hillsides
+    for V, F, d, i, l in (land(edge), land()):
+        sd, _ = coast(V[:, 0], V[:, 1])
+        cx = V[F]; keep = ~((sd[F] < -45).all(1)); F = F[keep]
+        fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); vn = np.zeros_like(V)
+        for k in range(3):
+            np.add.at(vn, F[:, k], fn)
+        nz = vn[:, 2] / np.maximum(np.linalg.norm(vn, axis=1), 1e-9)
+        w = tr.w[i]; out = np.abs(l) - w; lim = np.where(l > 0, tr.b[i, 0], tr.b[i, 1]); x, y, z = V.T
+        n1 = C.noise2(x, y, 21, 3, 30); n2 = C.noise2(x, y, 22, 2, 8); n3 = C.noise2(x, y, 24, 3, 120)
+        col = m(np.tile(mac, (len(V), 1)), dry, .42 + 1.3 * n1 + .5 * n3) * (1 + .15 * n2[:, None])
+        terr = np.clip((.94 - nz) * 14, 0, 1) * np.clip((nz - .74) * 12, 0, 1) * np.clip(.65 + 2.4 * C.noise2(x, y, 33, 2, 150), 0, 1) * (y > -40) * (y < 480) * (x > -330) * (x < 860) * (sd > 60) * (d > lim + 2)
+        col = m(col, np.array((.135, .150, .055)), terr * .75)
+        rk = np.clip((.80 - nz) * 5, 0, 1); col = m(col, rock * (1 + .22 * n2[:, None]), rk)
+        HB = np.array([(b[0] - math.sin(b[2]) * b[4] / 2, b[1] + math.cos(b[2]) * b[4] / 2) for b in boxes if b[0] < 640 and b[1] < 110]); hd, _ = C.cKDTree(HB).query(np.c_[x, y]); hd2 = C.cKDTree(HB).query(np.c_[x, y], 4)[0][:, 3]
+        pv = np.clip((15 - hd) / 5 + .5 * n1, 0, 1) * (hd2 < 34) * (sd > .3) * (z < 60); pv = np.maximum(pv, (town[i] & (d < lim + 6)) * 1.0); pv = np.where((y < -232) & (y > -278) & (x > -322) & (x < 345) & (sd > .3), 1, pv); pv = np.where((np.abs(y + 275) < 3) & (x > -322) & (x < 335), 1, pv); col = m(col, pave * (1 + .10 * n2[:, None]), pv)
+        sa = np.clip((3.4 - z) / 1.2, 0, 1) * np.clip((nz - .9) * 14, 0, 1) * (x < -322) * (x > -600) * (y < -270); col = m(col, sand, sa)
+        vg = np.clip(1 - np.maximum(out - .4, 0) / 4, 0, 1) * ~town[i] * (d < lim + 1); col = m(col, grav * (1 + .2 * n2[:, None]), vg * (.75 + n2))
+        col = m(col, np.array((.10, .12, .055)), np.clip((d - 420) / 400, 0, .7)); terr = terr * (pv < .3)
+        if znew is None:
+            znew = C.sampler(V, F); me.add("Terrain", V, F, col, np.c_[terr, np.where(sa > .4, 0., np.where(pv > .5, 1., .5))])  # v = ground kind: 0 sand, .5 nature, 1 paving
     # ---- start line
     for k in (-74, -36):
         q = at(k, -(tr.b[0, 1] + 1.9)); put("grandstand", *q, 2.75, yaw(tr.nl[0])); boxes.append((*q, yaw(tr.nl[0]), 37, 10))
@@ -458,6 +470,11 @@ def build(fast=False):
         put("gull", *((rng.uniform(-300, 420), rng.uniform(-420, -260)) if k < 9 else (rng.uniform(-820, -480), rng.uniform(-340, 120))), rng.uniform(16, 42) + (0 if k < 9 else 30), rng.uniform(0, 6.28), rng.uniform(1.1, 1.5))
     # what can be heard from the road: how far the water is and on which side, and where the bells hang
     j8 = np.arange(0, n, 8); sj, _ = coast(tr.p[j8, 0], tr.p[j8, 1]); sl, _ = coast(tr.p[j8, 0] + tr.nl[j8, 0] * 9, tr.p[j8, 1] + tr.nl[j8, 1] * 9); shore = [[round(float(a), 1), round(float((a - b) / 9), 2)] for a, b in zip(sj, sl)]
+    for v in (v for k, v in inst.items() if k != "bale"):  # then everything that stood on the ground is set down on the finished ground
+        for q in v:
+            z0, z1 = zat(q[0], q[1]), znew(q[0], q[1])
+            if z0 is not None and z1 is not None and abs(q[2] - z0) < .16 and abs(z1 - z0) > .02:
+                q[2] = round(q[2] + z1 - z0, 2)
     data = tr.json(name="Porto Sannita", env="coast", inst=inst, shore=shore, bell=[round(float(cb[0]), 1), round(float(zc + 22), 1), round(float(-cb[1]), 1)], sectors=[S(1040), S(2560)], gallery=[int(g0), int(g1)],
                    corners=[dict(name=nm, at=near(*p)) for nm, p in (("Porta Marina", (366, -220)), ("San Gelasio", (384, -10)), ("Limonaia", (712, 114)), ("Curva della Nonna", (420, 174)), ("Terzo Tornante", (694, 280)), ("Viadotto", (164, 368)), ("Belvedere", (-112, 226)), ("La Galleria", (-374, 60)), ("Il Faro", (-712, -245)), ("Spiaggia", (-530, -306)))])
     C.save("sannita", tr, me, data, smooth=("Terrain", "Road", "Kerb"))

@@ -38,13 +38,17 @@ def build():
     W = np.array([[(-2600, -2600, -.6), (-2600, y0, -.6)], [(2600, -2600, -.6), (2600, y0, -.6)]], float); me.grid("Water", W, np.full((2, 2, 3), .02), flip=False)
     # ---- road
     C.road(tr, me); C.kerb_mesh(tr, me, (.78, .10, .08), (.85, .85, .83), width=.9)
+    # concrete gutter from the edge of the asphalt to the foot of the wall, with a joint every ten metres
+    for side, sg in ((0, 1), (1, -1)):
+        u = np.array([0, .22, 1]); D = tr.w[:, None] - .01 + (tr.b[:, side] + .02 - tr.w)[:, None] * u; ix = np.r_[np.arange(n), 0]
+        P = np.array([[[*q, z] for q, z in zip(tr.at(i, sg * D[i]), tr.height(i, sg * D[i]))] for i in ix]); c = np.zeros(P.shape); c[:, 0] = (.09, .09, .095); c[:, 1:] = (.19, .19, .195); c[::4] *= .72; me.grid("Matte", P, c, flip=sg < 0)
     tun0, tun1 = S(1385), S(1535)
     intun = lambda i: tun0 <= i % n <= tun1
 
     def section(i):
         s = i % n * tr.ds
         return AM if s < 480 else CY if s < 760 else MG if s < 1385 else WH if s < 1560 else MG if s < 1690 else CY if s < 3050 else AM
-    wall = [(-.18, -.05), (-.16, .12), (.0, .30), (.02, 1.0), (.26, 1.0), (.30, -.4)]
+    wall = [(-.035, -.05), (-.03, .12), (.0, .26), (.02, 1.0), (.26, 1.0), (.30, -.4)]
     for side, sg in ((0, 1), (1, -1)):
         off = sg * tr.b[:, side]
         C.strip(tr, me, "Matte", wall, side=sg, offset=off, colour=lambda i, p: np.where((np.arange(len(p)) % 6 < 3)[:, None], CONC, CONC) * (1.0 if (i // 4) % 2 else .92))
