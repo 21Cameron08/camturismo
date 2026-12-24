@@ -84,7 +84,11 @@ class Car:
         return sum(len(p.T) for _, p in self.assembled())
 
 
-def review(car, outdir, name, views, roof="", **kw):
+def review(car, outdir, name, views, roof="", pop=False, **kw):
+    if pop:  # lamps up, turned about their hinge as the game does it
+        x, _, z, a = car.meta["pop"]
+        for tag in "LR":
+            n = car.nodes["popup_" + tag]; n["parts"] = [p.rot("y", -math.degrees(a), (x, 0, z)) for p in n["parts"]]
     if roof:  # show a folding roof one way
         car.nodes.pop("roof_down" if roof == "up" else "roof_up", None)
     st.setup_materials(car.look); st.studio(**kw.pop("studio", {}))

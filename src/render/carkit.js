@@ -94,8 +94,9 @@ export class CarView {
     const { nodes, meta } = this.kit; this.mesh(nodes.body, this.body)
     if (nodes.driver) { this.driver = this.mesh(nodes.driver, new THREE.Group()); this.body.add(this.driver); this.driver.visible = !!this.opt.driver }
     if (nodes.roof_up) { this.roofs = ['roof_down', 'roof_up'].map(n => { const g = this.mesh(nodes[n], new THREE.Group()); this.body.add(g); return g }); this.top(false) } // a canvas roof, folded and raised: one of the two is on show
+    const [px, py, pz, up = .82, stow = 0] = meta.pop || [1.66, .525, .66, .82, .82]; this.popA = [up, stow] // where the lamps hinge, how far they rise, how far they sink out of sight
     for (const s of ['L', 'R']) if (nodes['popup_' + s]) { // lamps hinge at their rear edge
-      const h = new THREE.Group(), g = this.mesh(nodes['popup_' + s], new THREE.Group()), pv = [s === 'L' ? .525 : -.525, .66, 1.66]; h.position.set(...pv); g.position.set(-pv[0], -pv[1], -pv[2]); h.add(g); this.body.add(h); (this.pop ||= []).push(h)
+      const h = new THREE.Group(), g = this.mesh(nodes['popup_' + s], new THREE.Group()), pv = [s === 'L' ? py : -py, pz, px]; h.position.set(...pv); g.position.set(-pv[0], -pv[1], -pv[2]); h.add(g); this.body.add(h); (this.pop ||= []).push(h)
     }
     for (const a of meta.axles) for (const s of [1, -1]) {
       const hub = new THREE.Group(), spin = this.mesh(nodes['wheel_' + a.kit], new THREE.Group()), cal = nodes['caliper_' + a.kit] && this.mesh(nodes['caliper_' + a.kit], new THREE.Group())
@@ -117,7 +118,7 @@ export class CarView {
   lights({ head = 0, tail = 0, brake = 0, rev = 0, amber = 0, drl = 0, glow = 0, heat = 0 }) { const l = this.u.uLamp.value; l[0] = .06 + head; l[1] = .05 + tail + brake; l[2] = .04 + amber; l[3] = .08 + drl; l[4] = .05 + rev; l[5] = this.meta.glow ? 1.15 : .05 + glow; this.u.uHeat.value = heat }
   shade(k) { const m = this.meta; const o = this.sh ||= new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: shadeTexture(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); o.material.opacity = k; o.scale.set(m.w * 1.62, 1, m.len * 1.2); o.position.set(0, .012, m.mid || 0); o.renderOrder = 1; this.group.add(o) }
   top(up) { this.roofs?.forEach((g, i) => { g.visible = !!up === !!i }) }
-  popups(t) { if (this.pop) for (const h of this.pop) h.rotation.x = (1 - t) * .82 }
+  popups(t) { if (this.pop) for (const h of this.pop) h.rotation.x = (1 - t) * this.popA[1] - t * this.popA[0] }
   // the balance keeps its own time, the train follows the road wheels, the key follows the spring
   // a weathervane swings into the wind of its own passage; a rocking chair rolls on its runners when the porch under it speeds up or slows down
   turn(t, roll, wound, v) { if (this.spins) for (const s of this.spins) {

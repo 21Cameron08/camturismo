@@ -66,6 +66,9 @@ export const SPECS = {
   // Sits high and rocks like a boat at its mooring. Slow everywhere, and exactly as slow on grass, gravel and water as on the road.
   bache: mk({ mass: 910, wb: 2.04, front: .47, width: 1.56, len: 3.80, r: .345, torque: 149, redline: 5200, idle: 780, launch: 2800, curve: [.66, .84, .95, 1, 1, .98, .94, .88, .80, .68],
     gears: [3.70, 2.20, 1.46, 1.05], final: 4.45, grip: 1.07, drag: .50, brake: 10.0, cgh: .74, awd: .50, peakF: .155, peakR: .175, fall: .05, rearGrip: 1.05, stab: 2.0, under: .0002, powerOver: .7, selfSteer: .92, lock: .80, iz: .20, rollG: .0175, pitchG: .0165, susK: 34, susC: 3.0, shift: .28, offroad: .96, offDrag: .012, wade: .65, open: true, hp: 88 }),
+  // Breathes in twice. Turns the moment it is asked; the second turbo arrives at 4,500, and so had you better.
+  nana: mk({ mass: 1240, wb: 2.44, front: .50, width: 1.79, len: 4.30, r: .320, torque: 382, redline: 8400, idle: 1050, launch: 5200, curve: [.42, .60, .74, .80, .70, .84, .97, 1, .98, .90],
+    gears: [3.10, 2.02, 1.44, 1.10, .88], final: 4.1, grip: 1.12, drag: .47, brake: 12.6, cgh: .42, turbo: .26, turboUp: 3.4, down: .45, peakF: .125, peakR: .142, fall: .11, rearGrip: 1.02, stab: 1.95, under: .0002, powerOver: .92, selfSteer: .88, lock: .68, iz: .205, rollG: .0054, pitchG: .0052, susK: 108, susC: 11.5, shift: .17, offroad: .52, hp: 276 }),
   // Nothing to say below 4,500. After that it never stops talking, and neither does the tail.
   cicada: mk({ mass: 1390, wb: 2.70, front: .555, width: 1.88, len: 4.62, r: .338, torque: 368, redline: 7700, idle: 980, launch: 5000, curve: [.40, .47, .55, .66, .82, .97, 1, .99, .96, .88],
     gears: [2.78, 1.93, 1.40, 1.0], final: 3.9, grip: 1.015, drag: .58, brake: 10.6, cgh: .52, peakF: .150, peakR: .165, fall: .08, rearGrip: .99, stab: 1.55, under: .0003, powerOver: 1.0, selfSteer: .94, lock: .70, iz: .235, rollG: .0076, pitchG: .0070, susK: 78, susC: 8.6, shift: .22, offroad: .56, hp: 302 }),

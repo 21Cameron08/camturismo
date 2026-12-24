@@ -10,6 +10,7 @@ export const BRANDS = {
       [1978, 'The Yon goes on sale, a farm pickup for people with cabbages. It is first through the market gate on its first morning, and has not cared to be second since.'],
       [1979, 'Chief engineer Mori Aiko writes the three-line brief that every Kazehaya since has followed: It must be light. It must be cheap. It must be sorry when it goes home.'],
       [1986, 'The Hachi GT arrives. A magazine measures its lap time, finds it unremarkable, and extends the loan by nine months.'],
+      [1993, 'The Nana goes on sale, with an engine in which nothing goes up and down. The man who tunes the camshafts is given the afternoon off, and does not know what to do with it.'],
       [2004, 'The factory piano is retuned for the first time. Production is halted for a week while the camshafts are done again.'],
     ],
     archive: ['Letter, 1983. Mori to the board: "You ask why the rear axle is so simple. It is because I want the driver to know who made the mistake."', 'Invoice, 1967. One mountain, used.', 'Test log, 1985, car 08: "Driver smiling again. Increased tyre pressure. Still smiling. Will stop looking for the fault."'],
