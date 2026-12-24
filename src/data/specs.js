@@ -51,4 +51,19 @@ export const SPECS = {
   // The car goes round the corner first and the house follows. Pulls like a tractor, until it meets the wind.
   homestead: mk({ mass: 2650, wb: 3.30, front: .50, width: 2.30, len: 5.10, r: .44, torque: 1120, redline: 5600, idle: 680, launch: 2200, curve: [.70, .88, .97, 1, 1, .97, .92, .86, .78, .66],
     gears: [2.60, 1.65, 1.20], final: 4.0, grip: 1.09, drag: 2.7, brake: 11, cgh: .92, peakF: .165, peakR: .18, fall: .06, rearGrip: 1.04, stab: 2.6, under: .0004, powerOver: .95, selfSteer: 1.0, lock: .74, iz: .19, rollG: .0185, pitchG: .0120, susK: 25, susC: 3.0, shift: .38, offroad: .66, offDrag: .07, tow: 1.8, hp: 620 }),
+  // Pulled round by its nose. Tucks in on the brakes, cocks its tail on a lift, and drags itself straight again.
+  frischling: mk({ mass: 890, wb: 2.40, front: .62, width: 1.68, len: 3.88, r: .290, torque: 164, redline: 7300, idle: 900, launch: 4400, curve: [.50, .68, .82, .92, .98, 1, 1, .97, .90, .78],
+    gears: [3.45, 2.12, 1.50, 1.17, .95], final: 4.0, grip: 1.045, drag: .42, brake: 11.0, cgh: .50, awd: 1, peakF: .135, peakR: .145, fall: .08, rearGrip: 1.0, stab: 1.75, under: .0004, powerOver: .72, selfSteer: .84, lock: .70, iz: .215, rollG: .0088, pitchG: .0082, susK: 82, susC: 8.6, shift: .19, offroad: .64, hp: 139 }),
+  // Weighs less than the people who laugh at it. Momentum is the whole of the engine.
+  coppetta: mk({ mass: 540, wb: 1.92, front: .40, width: 1.38, len: 3.10, r: .262, torque: 70, redline: 7200, idle: 900, launch: 4400, curve: [.54, .74, .88, .96, 1, 1, .97, .93, .86, .74],
+    gears: [3.90, 2.35, 1.58, 1.14], final: 4.25, grip: 1.055, drag: .32, brake: 10.4, cgh: .50, peakF: .145, peakR: .150, fall: .06, rearGrip: 1.025, stab: 1.65, under: .0003, powerOver: .85, selfSteer: .90, lock: .80, iz: .18, rollG: .0165, pitchG: .0120, susK: 52, susC: 4.8, shift: .24, offroad: .68, offDrag: .08, hp: 58 }),
+  // Light at the back and in no hurry about it. Broken tarmac, wet grass and gravel are all the same road.
+  rook: mk({ mass: 905, wb: 2.42, front: .56, width: 1.62, len: 4.10, r: .297, torque: 164, redline: 6600, idle: 800, launch: 3400, curve: [.56, .75, .89, .97, 1, .99, .96, .91, .84, .72],
+    gears: [3.30, 2.00, 1.38, 1.0], final: 3.9, grip: 1.03, drag: .42, brake: 10.0, cgh: .50, peakF: .150, peakR: .180, fall: .05, rearGrip: .975, stab: 1.5, under: .0001, powerOver: 1.0, selfSteer: .95, lock: .76, iz: .225, rollG: .0125, pitchG: .0092, susK: 56, susC: 6.2, shift: .24, offroad: .80, offDrag: .05, hp: 112 }),
+  // An armchair with a yacht engine. Arrives in the corner a moment after you do, and leaves it with great purpose.
+  follower: mk({ mass: 1740, wb: 2.87, front: .54, width: 1.82, len: 5.06, r: .338, torque: 462, redline: 5700, idle: 620, launch: 2000, curve: [.76, .92, 1, 1, .99, .96, .92, .86, .78, .66],
+    gears: [2.45, 1.45, 1.0], final: 3.2, grip: 1.065, drag: .53, brake: 10.6, cgh: .56, peakF: .150, peakR: .165, fall: .06, rearGrip: 1.06, stab: 3.0, under: .0006, powerOver: .84, selfSteer: 1.0, lock: .66, iz: .26, rollG: .0140, pitchG: .0125, susK: 34, susC: 4.6, shift: .36, offroad: .60, hp: 245 }),
+  // The engine presses the tail down, all four wheels pull, and it is home before anybody has noticed.
+  orbita: mk({ mass: 1390, wb: 2.63, front: .42, width: 1.78, len: 4.46, r: .322, torque: 338, redline: 6900, idle: 800, launch: 3200, curve: [.52, .74, .94, 1, 1, 1, .97, .92, .84, .70],
+    gears: [3.45, 2.12, 1.50, 1.15, .92, .76], final: 3.75, grip: 1.15, drag: .46, brake: 12.4, cgh: .50, turbo: .22, turboUp: 4.2, awd: .40, vector: .35, down: .3, peakF: .135, peakR: .145, fall: .10, rearGrip: 1.06, stab: 3.1, under: .0004, powerOver: .74, selfSteer: .90, lock: .62, iz: .26, rollG: .0062, pitchG: .0052, susK: 92, susC: 11, shift: .16, offroad: .72, offDrag: .06, hp: 225 }),
 }

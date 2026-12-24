@@ -36,6 +36,7 @@ export const BRANDS = {
       [1951, 'A wild boar enters the assembly hall, inspects a gearbox, and leaves. It becomes the badge.'],
       [1968, 'Vossberg moves its test track into the forest so that drivers will take the corners seriously.'],
       [1981, 'A turbocharger intended for a sawmill is fitted to a saloon "to see". Its owner, a dentist, wins a national rally with it and apologises.'],
+      [1983, 'The Frischling 16S, a small car for apprentices, passes inspection at the first attempt. Dr. Vossberg fails the inspection.'],
       [1985, 'The Keiler S is homologated for Group B. The regulations require 200 examples. Vossberg builds 200 and asks for the regulations to be checked.'],
       [1986, 'Group B is cancelled. Vossberg continues to attend the stages for a further two seasons, in case.'],
     ],
@@ -65,6 +66,7 @@ export const BRANDS = {
       [1953, 'A level crossing at Wem delays a service by four minutes. The incident is still referred to as "Wem".'],
       [1971, 'The Ministry of Defence sells a number of surplus jet engines by post. Constance Mortimer, 78, has a catalogue.'],
       [1974, 'The Final Approach enters service. No Mortimer funeral has been late since. Several have been early.'],
+      [1976, 'The Follower 4.2 is introduced, so that the mourners may attend as well.'],
     ],
     archive: ['Order of service, 1975: "The congregation is asked to remain seated until the noise has passed."', 'Constance Mortimer to the Civil Aviation Authority: "It does not fly. We have checked repeatedly."', 'Condolence book, 1977. A single entry: "He would have loved it. He nearly saw it."'],
   },
@@ -74,6 +76,7 @@ export const BRANDS = {
     history: [
       [1956, 'Ottavio Dolcevia parks an ice cream cart at the top of the coast road. By the bottom of the coast road it is soup. His sister Ines, an aerodynamicist, is on holiday and available.'],
       [1961, 'Ines calculates that a cone reaches the beach intact at an average of 94 km/h. The road has 61 bends. She begins with the suspension.'],
+      [1964, 'The founders\' mother is given a car of her own, the Coppetta 600, so that she can go to church without music. The neighbours place orders during the sermon.'],
       [1968, 'A Dolcevia van finishes third in the Targa Sannita while on its way to a christening.'],
       [1974, 'Research shows that four wheels can carry four flavours. The family wants six flavours.'],
       [1978, 'The Sei Gusti: six wheels, six cylinders, six flavours. The seventh flavour, liquorice, is discontinued "for reasons of balance".'],
@@ -104,6 +107,7 @@ export const BRANDS = {
       [1961, 'An eclipse crosses the south of the continent. A Kometa follows it down a straight road and sees fourteen seconds more of it than anyone standing still. Zorková, aged 71, says: "Longer."'],
       [1986, 'Halley\'s Comet returns. The works closes for a day to wave.'],
       [1999, 'On 11 August the shadow of the moon crosses Europe at about 2,700 kilometres an hour. The Perihel 99 has been built for that morning and no other. It goes with it.'],
+      [2003, 'The Orbita 1.8 T goes on sale, a family saloon that leaves in the morning and returns at night. It is felt that the motto has at last been carried out.'],
     ],
     archive: ['Zorková, lecture, 1938: "One does not hang a stove in front of a telescope. Put the engine at the back."', 'Log, 11 August 1999: "Totality, standing observers, 2 min 17 s. Totality, car 1, 2 min 36 s. Speeding fines, none. The officer was looking up."', 'Works notice: "The next total eclipse over Kometín is on 7 October 2135. Requests for leave on that day will not be approved."'],
   },
@@ -122,7 +126,7 @@ export const BRANDS = {
   },
   corrigan: {
     name: 'Corrigan', full: 'Corrigan & Daughters, Ltd.', country: 'Ireland', city: 'Drumbrella, Co. Kerry', founded: 1924, founder: 'Nuala Corrigan', motto: 'It is about to stop', colour: '#2f7a5c', ink: '#f6edd4', plate: 'ie', plateText: 'ZX 2612', wing: 'The Cloakroom',
-    blurb: 'Umbrella makers who went into motor cars to deliver the umbrellas, and saw no reason to give the cars a roof. Every Corrigan is supplied with one umbrella, hand stitched, and a towel.',
+    blurb: 'Umbrella makers who went into motor cars to deliver the umbrellas, and for twenty-seven years saw no reason to give the cars a roof. Every Corrigan is supplied with one umbrella, hand stitched, and a towel.',
     history: [
       [1924, 'Nuala Corrigan opens an umbrella works in a town with 240 days of rain a year. Business is good. She looks into the other 125.'],
       [1931, 'The firm designs an umbrella that no wind can turn inside out. In its first gale it stays the right way up and takes the customer with it. He is recovered in the next parish, dry.'],
@@ -130,6 +134,7 @@ export const BRANDS = {
       [1953, 'A roof is proposed at the annual meeting. Assumpta asks who would be buying umbrellas then. The matter is not raised again.'],
       [1965, 'The Wren 1600 goes on sale, umbrella included. The green is matched to the field outside the paint shop, which has to be re-matched every spring.'],
       [1971, 'The first dry fortnight since records began. Two Wrens are returned to the works as faulty.'],
+      [1973, 'The Rook 1600 goes on sale, listed as "Umbrella, steel, non-folding". It seats four. The matter is still not raised.'],
     ],
     archive: ['Nuala Corrigan to a customer, 1966: "You write that your seat is wet. We have looked into it, and agree."', 'Works test sheet, car 114: "Rain test, passed. Rain came in. Rain went out."', 'Assumpta Corrigan, letter to the insurers, 1969: "It was not left out in the rain. It was left out, and then there was rain."'],
   },
