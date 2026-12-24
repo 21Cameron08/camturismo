@@ -10,7 +10,7 @@
 
 **Owner answers (Dec 2026):** laptop with keyboard and controller, offline. No deadline. Invented brands with clear nods. Few cars, top quality first. Straight-faced absurd tone. Rotating used lot, legends auction, brand loyalty. Forest circuit and neon city first.
 
-## The twenty cars
+## The twenty-two cars
 | id | Marque | Model | Archetype | Drive |
 |---|---|---|---|---|
 | hachi | Kazehaya (Japan) | Hachi GT '86 | light twin-cam hatch, pop-up lamps | FR |
@@ -33,13 +33,15 @@
 | rook | Corrigan (Ireland) | Rook 1600 '73 | small two-door rear-drive saloon, gutters on the roof | FR |
 | follower | Mortimer & Daughters (England) | Follower 4.2 '76 | big soft six-cylinder saloon for the mourners | FR |
 | orbita | Kometa (Czech Republic) | Orbita 1.8 T '03 | modern turbo family saloon and taxi, engine at the back | 4WD |
+| bache | Vossberg (Germany) | Bache '56 | amphibious four-wheel drive with a folding propeller, spare wheel on the bow | 4WD |
+| cicada | Holloway (USA) | Cicada 302 '70 | small high-revving V8 pony car, on sale for six weeks every seventeen years | FR |
 
-The last five are the ordinary ones, on purpose: each is the everyday car of a marque that until then sold only one strange thing. Their shared fittings (chrome bands, round lamps, wipers, lettering) are in `blender/kit/trim.py`.
+`frischling`, `coppetta`, `rook`, `follower` and `orbita` are the ordinary ones, on purpose: each is the everyday car of a marque that until then sold only one strange thing. Their shared fittings (chrome bands, round lamps, wipers, lettering) are in `blender/kit/trim.py`.
 
 Three of them bend the rules of the simulation. `approach` has a turbine that spools (`jet`). `loyly` has one gear and a boiler: `steam` is how much pull it loses when empty, `use` how fast full throttle drains it, `fill` how fast a lift refills it. The dial shows bar instead of a gear. `huitjours` has one gear and a mainspring: `spring` is how much pull it loses when run down, `use` how fast full throttle lets it down, `wind` how much braking puts back, `coast` the little that lifting off does. The dial shows days left. Its key, wheels and balance are separate `spin_` nodes that turn with it.
 
 ## How it fits together
-- **Three editions of every model:** one sold new, one works edition for loyal customers (Keeper tier), one legend that belonged to Cam and only appears at auction. Sixty exhibits. A marque may sell more than one model: loyalty is shared by the house, and the dealership shows one tab per car.
+- **Three editions of every model:** one sold new, one works edition for loyal customers (Keeper tier), one legend that belonged to Cam and only appears at auction. Sixty-six exhibits. A marque may sell more than one model: loyalty is shared by the house, and the dealership shows one tab per car.
 - **CP rating** decides which races admit a car. It is fitted to simulated lap times, so tuning moves the number and the stopwatch together.
 - **Money loop:** prizes, museum admissions (more and rarer cars draw more visitors), used-lot bargains. Used cars cannot be flipped at a profit.
 - **Three circuits so far:** Kiefernring (forest, 4.05 km: late sun, morning mist, clear noon), Yorugawa Loop (city at night, 3.99 km: dry or rain) and Porto Sannita (Ligurian coast, 4.11 km: noon, sunset, first light).
@@ -50,6 +52,9 @@ Three of them bend the rules of the simulation. `approach` has a turbine that sp
 - **Slipstream (Homestead):** `tow` in `specs.js` is how much longer a hole a car leaves in the air. A house leaves the best one.
 - **Weathervane and rocking chair (Homestead):** `meta.spins` with `kind` `vane` and `rock`; they answer to the airflow and to braking.
 - **Bonnet camera:** `meta.hood` moves it where a car has no bonnet to speak of.
+- **Folding roof (Bache):** nodes named `roof_up` and `roof_down`; `kit.top(up)` shows one of them. The button is in the garage and at the dealer, and the roof goes up by itself in the rain.
+- **Rain (Bache):** `wade` in `specs.js` is the share of the grip lost to rain that a car gets back. It is 0 for every other car.
+- **Changing up with the wheels spinning (all cars):** the automatic gearbox changes up when the engine is at the limiter and the road speed is already most of the way there, so a powerful car cannot get stuck in a low gear.
 
 ## Porto Sannita
 Dolcevia's home town, and the road its founding story is about. One lap, in order: promenade and start line, Porta Marina (town gate), San Gelasio (church square), Limonaia, Curva della Nonna and Terzo Tornante (three hairpins through lemon terraces), Viadotto (nine arches), Belvedere, La Galleria (cliff gallery with open arches), Il Faro (lighthouse), Spiaggia (the beach with no shop; there is now a cart). It climbs from 3 m to 86 m.
@@ -63,6 +68,6 @@ Dolcevia's home town, and the road its founding story is about. One lap, in orde
 The driving model treats a car as one point on a smooth road; what is drawn is stricter. `src/sim/stance.js` puts every wheel on the ground as it is modelled (`Track.touch`: road, kerbs, and through `Land` the terrain beside them), then lets the body lean inside its suspension travel without reaching the road. It never feeds back into the driving, so lap times do not depend on it. Ground must reach the barrier everywhere: `test/ground.test.mjs` drives every car on every track and fails on a sunken tyre, a body in the road or a hole in the verge.
 
 ## Next, in rough order
-1. More cars, one new marque at a time. Cam's last note says a twenty-first car is still out there.
+1. More cars, one new marque at a time. Cam's last note says a twenty-third car is still out there.
 2. More circuits: alpine pass, desert oval, something indoors.
 3. More halls and race displays: `THEMES` in `src/render/museum.js` and the `data-hall` rules in `src/ui/style.css`.

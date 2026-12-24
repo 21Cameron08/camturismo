@@ -12,8 +12,9 @@ export class Hall {
   grade() { const T = this.m.T; this.stage.grade({ uTone: 0, uExp: T.exposure, uVig: T.dark ? .5 : .16, uSat: 1, uBlur: 0, uFade: 1, uLift: [0, 0, 0], bloom: { strength: T.dark ? .20 : .055, radius: .45, threshold: 1.8 } }) }
   async show(id, paint = 0, opt = {}) {
     const k = id + ':' + paint; const e = edition(id), B = BRANDS[e.brand]; const d = { colour: opt.wall || B.colour, ink: opt.wall ? '#f3efe6' : B.ink, title: opt.title || B.short || B.name, sub: opt.sub || `${B.city}, ${B.country}. Established ${B.founded}` }; const dk = JSON.stringify(d); if (this.dk !== dk) { this.dk = dk; this.dressed = d; this.m.dress(d) }
-    if (this.key === k) return; this.key = k; const kit = await loadKit(e.model); if (this.key !== k) return; const old = this.view; const v = new CarView(kit, lookOf(id, paint, kit.meta), {}); v.lights({ drl: 1.4, head: this.m.T.dark ? 1.2 : 0, tail: this.m.T.dark ? .6 : .1 }); v.popups(this.m.T.dark ? 1 : 0); this.view = v; this.m.show(v); if (old) old.dispose(); this.fade = old && old.kit === kit ? .8 : 0; this.r = Math.max(9.4, kit.meta.len * 1.42 + 3.4); this.h = kit.meta.h
+    if (this.key === k) return; this.key = k; const kit = await loadKit(e.model); if (this.key !== k) return; const old = this.view; const v = new CarView(kit, lookOf(id, paint, kit.meta), {}); v.top(this.roof); v.lights({ drl: 1.4, head: this.m.T.dark ? 1.2 : 0, tail: this.m.T.dark ? .6 : .1 }); v.popups(this.m.T.dark ? 1 : 0); this.view = v; this.m.show(v); if (old) old.dispose(); this.fade = old && old.kit === kit ? .8 : 0; this.r = Math.max(9.4, kit.meta.len * 1.42 + 3.4); this.h = kit.meta.h
   }
+  top(up) { this.roof = up; this.view?.top(up) }
   look(dx, dy) { this.spin += dx; this.pitch = Math.min(.42, Math.max(-.03, this.pitch + dy)); this.drag = 2.5 }
   update(dt) {
     if (this.mapOn && this.world) { this.world.grade(); this.world.update(dt); return }

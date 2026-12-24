@@ -84,7 +84,9 @@ class Car:
         return sum(len(p.T) for _, p in self.assembled())
 
 
-def review(car, outdir, name, views, **kw):
+def review(car, outdir, name, views, roof="", **kw):
+    if roof:  # show a folding roof one way
+        car.nodes.pop("roof_down" if roof == "up" else "roof_up", None)
     st.setup_materials(car.look); st.studio(**kw.pop("studio", {}))
     parts = [p for _, p in car.assembled()]
     st.build_object("car", parts)
@@ -93,8 +95,9 @@ def review(car, outdir, name, views, **kw):
 
 def export(car, path, ao_rays=26):
     """One glTF: nodes body, wheel_F, ... in game axes (x left, y up, z forward)."""
-    allp = [p for _, p in car.assembled()]
-    ao = st.AO(allp, rays=ao_rays)
+    every = car.assembled(); up = any(n == "roof_up" for n, _ in every)
+    ao = st.AO([p for n, p in every if n != "roof_up"], rays=ao_rays)
+    ao_up = st.AO([p for n, p in every if n != "roof_down"], rays=ao_rays) if up else None  # a folding roof shades the car only while it is raised
     for o in list(bpy.context.scene.objects):
         bpy.data.objects.remove(o)
     st.setup_materials(car.look)
@@ -105,7 +108,7 @@ def export(car, path, ao_rays=26):
             off = np.array([a["x"], a["y"], a["r"]])
         else:
             off = np.zeros(3)
-        fn = lambda V, T, N, off=off: ao(V + off, T, N)
+        fn = lambda V, T, N, off=off, f=ao_up if name == "roof_up" else ao: f(V + off, T, N)
         ob = st.build_object(name, n["parts"], car.uv, fn)
         pv = np.array(n["pivot"], float)
         me = ob.data

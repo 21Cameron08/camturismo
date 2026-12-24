@@ -2,7 +2,7 @@
 const base = {
   idle: 900, launch: 3600, shift: .22, shiftAt: .965, cgh: .5, peakF: .135, peakR: .145, fall: .16, rearGrip: 1.05, down: .2, aeroF: .42,
   lock: .62, brake: 11.5, bias: .62, awd: 0, engBrake: 1.1, selfSteer: .8, iz: .25, stab: 2.6, under: .0004, powerOver: .8, offroad: .58, offDrag: .11,
-  susK: 90, susC: 11, pitchG: .0055, rollG: .0062, turbo: 0, hybrid: 0, vector: 0, steam: 0, spring: 0,
+  susK: 90, susC: 11, pitchG: .0055, rollG: .0062, turbo: 0, hybrid: 0, vector: 0, steam: 0, spring: 0, wade: 0, // wade: share of the grip lost to rain that a car gets back
 }
 const mk = o => ({ ...base, ...o })
 export const SPECS = {
@@ -63,6 +63,12 @@ export const SPECS = {
   // An armchair with a yacht engine. Arrives in the corner a moment after you do, and leaves it with great purpose.
   follower: mk({ mass: 1740, wb: 2.87, front: .54, width: 1.82, len: 5.06, r: .338, torque: 462, redline: 5700, idle: 620, launch: 2000, curve: [.76, .92, 1, 1, .99, .96, .92, .86, .78, .66],
     gears: [2.45, 1.45, 1.0], final: 3.2, grip: 1.065, drag: .53, brake: 10.6, cgh: .56, peakF: .150, peakR: .165, fall: .06, rearGrip: 1.06, stab: 3.0, under: .0006, powerOver: .84, selfSteer: 1.0, lock: .66, iz: .26, rollG: .0140, pitchG: .0125, susK: 34, susC: 4.6, shift: .36, offroad: .60, hp: 245 }),
+  // Sits high and rocks like a boat at its mooring. Slow everywhere, and exactly as slow on grass, gravel and water as on the road.
+  bache: mk({ mass: 910, wb: 2.04, front: .47, width: 1.56, len: 3.80, r: .345, torque: 149, redline: 5200, idle: 780, launch: 2800, curve: [.66, .84, .95, 1, 1, .98, .94, .88, .80, .68],
+    gears: [3.70, 2.20, 1.46, 1.05], final: 4.45, grip: 1.07, drag: .50, brake: 10.0, cgh: .74, awd: .50, peakF: .155, peakR: .175, fall: .05, rearGrip: 1.05, stab: 2.0, under: .0002, powerOver: .7, selfSteer: .92, lock: .80, iz: .20, rollG: .0175, pitchG: .0165, susK: 34, susC: 3.0, shift: .28, offroad: .96, offDrag: .012, wade: .65, open: true, hp: 88 }),
+  // Nothing to say below 4,500. After that it never stops talking, and neither does the tail.
+  cicada: mk({ mass: 1390, wb: 2.70, front: .555, width: 1.88, len: 4.62, r: .338, torque: 368, redline: 7700, idle: 980, launch: 5000, curve: [.40, .47, .55, .66, .82, .97, 1, .99, .96, .88],
+    gears: [2.78, 1.93, 1.40, 1.0], final: 3.9, grip: 1.015, drag: .58, brake: 10.6, cgh: .52, peakF: .150, peakR: .165, fall: .08, rearGrip: .99, stab: 1.55, under: .0003, powerOver: 1.0, selfSteer: .94, lock: .70, iz: .235, rollG: .0076, pitchG: .0070, susK: 78, susC: 8.6, shift: .22, offroad: .56, hp: 302 }),
   // The engine presses the tail down, all four wheels pull, and it is home before anybody has noticed.
   orbita: mk({ mass: 1390, wb: 2.63, front: .42, width: 1.78, len: 4.46, r: .322, torque: 338, redline: 6900, idle: 800, launch: 3200, curve: [.52, .74, .94, 1, 1, 1, .97, .92, .84, .70],
     gears: [3.45, 2.12, 1.50, 1.15, .92, .76], final: 3.75, grip: 1.15, drag: .46, brake: 12.4, cgh: .50, turbo: .22, turboUp: 4.2, awd: .40, vector: .35, down: .3, peakF: .135, peakR: .145, fall: .10, rearGrip: 1.06, stab: 3.1, under: .0004, powerOver: .74, selfSteer: .90, lock: .62, iz: .26, rollG: .0062, pitchG: .0052, susK: 92, susC: 11, shift: .16, offroad: .72, offDrag: .06, hp: 225 }),

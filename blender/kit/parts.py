@@ -13,6 +13,9 @@ def tyre(R, W, rim_r, hero=True, sidewall="flat", letters=None, tread="road"):
     pr = pr + [(r, -y) for r, y in pr[::-1]]
     body = curve_loop(pr, 8 if hero else 3)
     n = 72 if hero else 22
+    if tread == "mud":  # a slimmer carcass carrying two rows of blocks that reach over the shoulder
+        body = np.c_[np.minimum(body[:, 0], R - .015), body[:, 1]]
+        return join(lathe(body, n, "y", "Rubber"), mud_blocks(R, hw, b, 21 if hero else 12, hero))
     t = lathe(body, n, "y", "Rubber")
     if hero:
         gs = [-.55, -.18, .18, .55] if tread == "road" else [-.5, 0, .5]
@@ -21,6 +24,25 @@ def tyre(R, W, rim_r, hero=True, sidewall="flat", letters=None, tread="road"):
         if letters:
             t = join(t, arc_text(letters, (rim_r + h * .5), hw + b * .62 + .001, h * .34))
     return t
+
+
+def mud_blocks(R, hw, b, n, hero=True, share=.56, skew=.62):
+    """Cross-country tread: n blocks a side, half a step apart, leaning into a V."""
+    st = 2 * math.pi / n; out = []
+    sec = [(R - .022, .006), (R, .008), (R, hw * .80), (R - .012, hw * .97), (R - .052, hw + b * .55), (R - .058, hw * .86)] if hero else [(R - .022, .006), (R, .008), (R, hw * .86), (R - .045, hw + b * .5)]
+    k = len(sec); I = np.arange(k); J = (I + 1) % k
+    for s in (1, -1):
+        for i in range(n):
+            a = i * st + (st / 2 if s < 0 else 0); V = []
+            for e in (0, 1):
+                for r, y in sec:
+                    q = a + st * (share * e - skew * (min(y, hw) / hw)); V.append((r * math.cos(q), s * y, r * math.sin(q)))
+            T = [(p, q, q + k) for p, q in zip(I, J)] + [(p, q + k, p + k) for p, q in zip(I, J)] + [(0, j + 1, j) for j in range(1, k - 1)] + [(k, k + j, k + j + 1) for j in range(1, k - 1)]
+            m = Part(np.array(V), np.array(T), "Rubber", ang=20); a_, b_, c_ = (m.V[m.T[:, q]] - m.V.mean(0) for q in range(3))
+            if np.sum(np.cross(a_, b_) * c_) < 0:
+                m.T = m.T[:, ::-1]
+            out.append(m)
+    return join(*out)
 
 
 def curve_loop(pts, sub):

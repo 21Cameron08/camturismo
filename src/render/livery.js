@@ -264,6 +264,68 @@ const LIV = {
     S.top((g, X, Y) => { const s = .085; for (let j = 0; j < 2; j++) for (let i = 0; i < 22; i++) { g.fillStyle = (i + j) % 2 ? K : W; g.fillRect(X(-.22 + j * s), Y(.9 - i * s), s * S.kx + 1, s * S.ky + 1) } S.word(g, 'TAXI', X(-.62), Y(0), .30, K, { sy: ty, rot: Math.PI / 2, max: 1 }); moon(g, X(1.50), Y(0), .23 * S.kx, ty) })
     S.rear((g, X, Y, k) => { g.save(); g.translate(X(0), Y(.645)); g.scale(1, S.kz / k); g.fillStyle = K; g.font = `700 ${.060 * k}px ${DATA}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('768 800 km', 0, 0); g.restore() })
   },
+  seepost(S) { // the lake post: horn, waves, and nine houses
+    const sy = S.kz / S.kx, ty = S.ky / S.kx, K = '#1a1a1c', W = '#fbf3d6'
+    const horn = (g, x, y, r, k, c) => { g.save(); g.translate(x, y); g.scale(1, k); g.strokeStyle = g.fillStyle = c; g.lineCap = 'round'; const u = r * S.kx; g.lineWidth = u * .17; g.beginPath(); g.arc(-u * .05, u * .10, u * .52, 0, 6.3); g.stroke(); g.beginPath(); g.moveTo(-u * 1.10, -u * .42); g.lineTo(u * .2, -u * .42); g.stroke(); g.beginPath(); g.moveTo(u * .1, -u * .50); g.quadraticCurveTo(u * .75, -u * .52, u * 1.20, -u * .92); g.lineTo(u * 1.20, u * .08); g.quadraticCurveTo(u * .75, -u * .32, u * .1, -u * .34); g.closePath(); g.fill(); g.lineWidth = u * .30; g.beginPath(); g.moveTo(-u * 1.10, -u * .50); g.lineTo(-u * 1.10, -u * .34); g.stroke(); g.lineWidth = u * .10; for (const a of [-.30, .20]) { g.beginPath(); g.moveTo(u * a, u * .62); g.lineTo(u * (a - .06), u * 1.02); g.stroke(); g.beginPath(); g.arc(u * (a - .06), u * 1.08, u * .10, 0, 7); g.fill() } g.restore() }
+    const wave = (g, X, Y, z, a, c, w) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); for (let x = -2.1; x <= 2.1; x += .02) { const y = Y(z + a * Math.abs(Math.sin(x * 11))); x > -2.1 ? g.lineTo(X(x), y) : g.moveTo(X(x), y) } g.stroke() }
+    S.both((g, X, Y) => { wave(g, X, Y, .478, .020, K, 9); wave(g, X, Y, .440, .016, '#c5bfa9', 5); wave(g, X, Y, .405, .014, '#7d796c', 4); horn(g, X(-.33), Y(.612), .098, sy, K) })
+    S.top((g, X, Y) => { for (const s of [1, -1]) { S.word(g, 'SEEPOST', X(1.02), Y(s * .655), .105, K, { sy: ty, rot: s > 0 ? Math.PI : 0, max: .7 }); horn(g, X(-1.10), Y(s * .60), .085, ty, K) } S.word(g, 'EBERSTAL', X(-1.52), Y(-.36), .062, K, { sy: ty, rot: Math.PI / 2, max: .5 }) })
+    S.front((g, X, Y, k) => { g.save(); g.translate(X(0), Y(.60)); g.scale(1, S.kz / k); g.fillStyle = K; g.font = `800 ${.085 * k}px ${DATA}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('SEEPOST', 0, 0); g.restore() })
+  },
+  glocke(S) { // the tower above the water, and the village as it was below it, with the lamps lit
+    const sy = S.kz / S.kx, ty = S.ky / S.kx, G = '#e6c47a', L = '#ffd98a', H = '#101c38'; let q = 1224; const R = () => (q = (q * 16807) % 2147483647) / 2147483647
+    const hills = (g, X, Y, z, a, p, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(X(2.2), Y(.47)); for (let x = 2.2; x >= -2.2; x -= .04) g.lineTo(X(x), Y(z + a * Math.sin(x * 1.9 + p) + a * .5 * Math.sin(x * 4.3 + p * 2))); g.lineTo(X(-2.2), Y(.47)); g.closePath(); g.fill() }
+    const box = (g, X, Y, x0, x1, z0, z1, c) => { g.fillStyle = c; g.fillRect(Math.min(X(x0), X(x1)), Math.min(Y(z0), Y(z1)), Math.abs(X(x1) - X(x0)), Math.abs(Y(z1) - Y(z0))) }
+    S.both((g, X, Y) => {
+      for (let i = 0; i < 260; i++) { g.globalAlpha = .25 + R() * .75; g.fillStyle = i % 7 ? '#f3ecd6' : G; const r = 1.1 + R() * R() * 3; g.beginPath(); g.ellipse(X(-2.1 + R() * 4.2), Y(.66 + R() * .50), r, r * sy, 0, 0, 7); g.fill() } g.globalAlpha = 1
+      hills(g, X, Y, .600, .035, 1, '#17264a'); hills(g, X, Y, .555, .028, 4, H); for (const x of [.62, .55, .47, .20, .12, .02, -.86, -.95, 1.02, 1.10, -1.04]) box(g, X, Y, x, x - .016, .535, .549, L)
+      box(g, X, Y, -2.2, 2.2, .470, .476, '#c5a76b')
+      for (const [m, G, W] of [[1, '#e6c47a', '#fbf0cf'], [-1, '#6f6a5c', '#8b8b86']]) { const z = h => .473 + m * h * (m > 0 ? 1 : .42); box(g, X, Y, -.345, -.455, z(0), z(.27), G); box(g, X, Y, -.355, -.445, z(0), z(.262), '#22335c'); S.poly(g, [[-.335, z(.27)], [-.465, z(.27)], [-.40, z(.40)]], X, Y, G); g.fillStyle = W; g.beginPath(); g.ellipse(X(-.40), Y(z(.20)), .040 * S.kx, .040 * S.kx * sy * (m > 0 ? 1 : .42), 0, 0, 7); g.fill(); g.strokeStyle = H; g.lineWidth = 4; g.beginPath(); g.moveTo(X(-.40), Y(z(.20))); g.lineTo(X(-.40), Y(z(.232))); g.stroke(); for (const h of [.04, .10]) box(g, X, Y, -.392, -.408, z(h), z(h + .03), L) } g.globalAlpha = 1
+      for (let i = 0; i < 26; i++) { const x = 1.72 - i * .135, w = .040 + R() * .030, h = .030 + R() * .022, z0 = .395 - R() * .015; if (Math.abs(x + .40) < .09) continue; box(g, X, Y, x, x - w, z0, z0 + h, '#2f456e'); S.poly(g, [[x + .008, z0 + h], [x - w - .008, z0 + h], [x - w / 2, z0 + h + .022]], X, Y, '#2f456e'); box(g, X, Y, x - w * .35, x - w * .60, z0 + .010, z0 + .024, L) }
+    })
+    S.top((g, X, Y) => { for (let i = 0; i < 300; i++) { g.globalAlpha = .25 + R() * .75; g.fillStyle = i % 7 ? '#f3ecd6' : G; const r = 1.1 + R() * R() * 3.2; g.beginPath(); g.ellipse(X(-2 + R() * 4), Y(-.85 + R() * 1.7), r, r * ty, 0, 0, 7); g.fill() } g.globalAlpha = 1
+      g.save(); g.translate(X(1.18), Y(0)); g.scale(1, ty); const r = .47 * S.kx; g.strokeStyle = G; g.lineWidth = 5; g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke(); g.fillStyle = G; g.font = `600 ${.105 * S.kx}px ${DISP}`; g.textAlign = 'center'; g.textBaseline = 'middle'; ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'].forEach((n, i) => { g.save(); g.rotate(Math.PI / 2 + i * Math.PI / 6); g.translate(0, -r * 1.16); g.fillText(n, 0, 0); g.restore() }); g.restore() })
+  },
+  brood(S) { // black, with its wings folded: every vein is where it is on the insect
+    const sy = S.kz / S.kx, ty = S.ky / S.kx, O = '#ee7f18', W = '#f3ecd9'
+    // a wing in its own axes: root at 0, tip at 1, v from the leading edge (0) down to the trailing edge (1)
+    const top = u => Math.pow(Math.sin(Math.PI * Math.min(1, .06 + u * .94)), .55) * (1 - .18 * u), at = (u, v) => [u, (.5 - v) * top(u)]
+    const wing = (g, P, w) => { const line = (f, n, c, lw) => { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); for (let i = 0; i <= n; i++) { const [a, b] = P(...at(...f(i / n))); i ? g.lineTo(a, b) : g.moveTo(a, b) } g.stroke() }
+      g.save(); g.lineJoin = g.lineCap = 'round'; g.fillStyle = '#35271a'; g.beginPath(); for (let i = 0; i <= 60; i++) g.lineTo(...P(...at(i / 60, 0))); for (let i = 60; i >= 0; i--) g.lineTo(...P(...at(i / 60, 1))); g.closePath(); g.fill()
+      line(t => [t, 0], 60, O, w * 2.1); line(t => [t, 1], 60, O, w); line(t => [t * .97, .10 + .02 * t], 50, O, w * 1.3)
+      for (const [u0, v0, u1, v1] of [[.02, .45, .52, .32], [.02, .55, .46, .62], [.05, .75, .60, .88]]) line(t => [u0 + (u1 - u0) * t, v0 + (v1 - v0) * t - .05 * Math.sin(Math.PI * t)], 24, O, w * 1.2)
+      for (const [u0, v0, n, a, b] of [[.52, .32, 4, .06, .46], [.46, .62, 4, .52, .96]]) for (let i = 0; i < n; i++) { const v1 = a + (b - a) * (i + .5) / n; line(t => [u0 + (.985 - u0) * t, v0 + (v1 - v0) * Math.min(1, t * 1.7) ** .7], 26, O, w * .9) }
+      for (const [u, a, b] of [[.52, .11, .32], [.50, .33, .61], [.70, .17, .46], [.66, .50, .80], [.84, .10, .44], [.82, .55, .92], [.30, .12, .36], [.28, .62, .80]]) line(t => [u + .004 * Math.sin(Math.PI * t), a + (b - a) * t], 8, O, w * .9)
+      g.restore() }
+    const no = (g, x, y, k) => { S.round(g, x, y, .205, W, '#121214', '17', k) }
+    S.both((g, X, Y) => { wing(g, (u, v) => [X(.78 - u * 2.95), Y(.585 + u * .16 + v * (.44 - u * .06))], 5); no(g, X(.36), Y(.545), sy); S.word(g, 'W. CRABTREE', X(-.28), Y(.375), .055, W, { sy, max: .7 }) })
+    S.top((g, X, Y) => { for (const s of [1, -1]) wing(g, (u, v) => [X(2.12 - u * 1.42), Y(s * (.30 + u * .28) + v * .42)], 4); g.save(); g.translate(X(1.62), Y(0)); g.scale(1, ty); g.rotate(Math.PI / 2); g.translate(-X(1.62), -Y(0)); no(g, X(1.62), Y(0), 1); g.restore(); S.word(g, '17', X(-.30), Y(0), .62, O, { sy: ty }) })
+  },
+  seventeen(S) { // one small picture for every June between the question and the answer
+    const sy = S.kz / S.kx, ty = S.ky / S.kx, T = '#2f6f68', R = '#b8382a', Y1 = '#e0a02e', B = '#33557f', K = '#33302b', N1 = '#6f8f3e', TAU = 6.2832
+    const c = (g, x, y, r, f, ry = r) => { g.fillStyle = f; g.beginPath(); g.ellipse(x, y, r, ry, 0, 0, 7); g.fill() }, p = (g, P, f) => { g.fillStyle = f; g.beginPath(); P.forEach(([a, b]) => g.lineTo(a, b)); g.closePath(); g.fill() }, l = (g, P, f, w = .13) => { g.strokeStyle = f; g.lineWidth = w; g.lineCap = g.lineJoin = 'round'; g.beginPath(); P.forEach(([a, b]) => g.lineTo(a, b)); g.stroke() }
+    const PIC = [
+      g => { c(g, 0, .05, .26, K, .62); for (const s of [1, -1]) { p(g, [[s * .1, -.35], [s * .62, .55], [s * .30, .92], [s * .04, .2]], 'rgba(224,160,46,.85)'); c(g, s * .22, -.55, .12, R) } }, // 1970: them
+      g => { c(g, -.35, -.3, .36, B); c(g, .15, -.42, .46, B); c(g, .55, -.2, .32, B); for (const [x, y] of [[-.5, .4], [-.1, .65], [.3, .35], [.6, .7], [-.65, .85], [.15, .95]]) c(g, x, y, .10, '#8fa9bd') }, // hail
+      g => { c(g, 0, 0, .44, Y1); for (let i = 0; i < 10; i++) { const a = i * TAU / 10; l(g, [[Math.cos(a) * .62, Math.sin(a) * .62], [Math.cos(a) * .92, Math.sin(a) * .92]], Y1) } }, // drought
+      g => { c(g, -.12, 0, .62, B, .34); p(g, [[.40, 0], [.92, -.42], [.92, .42]], B); c(g, -.45, -.08, .07, '#f1e8d2'); l(g, [[-.18, -.2], [-.08, 0], [-.18, .2]], '#f1e8d2', .07) }, // the fish
+      g => { p(g, [[-.62, -.05], [.62, -.05], [.62, .8], [-.62, .8]], '#d9c9a0'); p(g, [[-.88, 0], [0, -.82], [.88, 0]], R); p(g, [[-.16, .25], [.16, .25], [.16, .8], [-.16, .8]], T) }, // a new roof
+      g => { c(g, -.28, .2, .42, R); c(g, .28, .2, .42, R); l(g, [[0, -.12], [.08, -.6]], K, .1); p(g, [[.08, -.45], [.55, -.8], [.5, -.35]], N1) }, // apples
+      g => { l(g, [[0, .9], [0, .1]], K, .16); c(g, 0, -.3, .6, N1, .55); for (const [x, y] of [[-.3, -.4], [.2, -.55], [.3, -.1], [-.15, -.05]]) c(g, x, y, .10, R) }, // the cherry
+      g => { p(g, [[-.7, .1], [.7, .1], [.45, .62], [-.45, .62]], R); l(g, [[0, .1], [0, -.85]], K, .09); p(g, [[.08, -.8], [.08, -.02], [.66, -.02]], '#fbf6e8'); l(g, [[-.9, .8], [-.45, .72], [0, .8], [.45, .72], [.9, .8]], B, .09) }, // a boat, though there is no lake
+      g => { c(g, 0, 0, .62, '#fbf6e8'); g.strokeStyle = K; g.lineWidth = .12; g.stroke(); l(g, [[0, 0], [0, -.42]], K, .1); l(g, [[0, 0], [-.26, -.24]], K, .1) }, // five to
+      g => { for (let i = 0; i < 6; i++) { const a = i * TAU / 6; c(g, Math.cos(a) * .42, Math.sin(a) * .42 - .15, .26, i % 2 ? '#d9728a' : '#e79aa8') } c(g, 0, -.15, .2, Y1); l(g, [[0, .3], [0, .95]], N1, .11) }, // sweet william
+      g => { c(g, -.05, .1, .5, T, .36); c(g, .42, -.28, .24, T); p(g, [[.62, -.32], [.95, -.22], [.62, -.14]], Y1); p(g, [[-.4, .05], [-.98, -.2], [-.75, .3]], T); l(g, [[-.05, .45], [-.05, .85]], K, .07); l(g, [[.15, .45], [.15, .85]], K, .07); c(g, .46, -.32, .05, '#fff') }, // a wren
+      g => { for (let i = 0; i < 3; i++) { const a = i * TAU / 6; l(g, [[Math.cos(a) * .85, Math.sin(a) * .85], [-Math.cos(a) * .85, -Math.sin(a) * .85]], B, .12) } for (let i = 0; i < 6; i++) { const a = i * TAU / 6, x = Math.cos(a) * .55, y = Math.sin(a) * .55; l(g, [[x + Math.cos(a + .9) * .28, y + Math.sin(a + .9) * .28], [x, y], [x + Math.cos(a - .9) * .28, y + Math.sin(a - .9) * .28]], B, .08) } }, // snow, in June, which nobody else saw
+      g => { p(g, [[-.75, .5], [.75, .5], [.75, .66], [-.75, .66]], K); p(g, [[-.42, .5], [-.36, -.5], [.36, -.5], [.42, .5]], K); p(g, [[-.42, .5], [-.40, .28], [.40, .28], [.42, .5]], R) }, // his good hat
+      g => { c(g, -.42, 0, .36, Y1); c(g, -.42, 0, .16, '#f1e8d2'); l(g, [[-.08, 0], [.88, 0], [.88, .3]], Y1, .16); l(g, [[.58, 0], [.58, .26]], Y1, .16) }, // the key to the barn
+      g => { p(g, [[-.8, .05], [-.55, -.42], [0, -.66], [.55, -.42], [.8, .05], [.4, -.08], [0, .05], [-.4, -.08]], T); l(g, [[0, -.8], [0, .72], [-.12, .86], [-.28, .76]], K, .09) }, // rain
+      g => { l(g, [[-.5, -.7], [-.3, .5]], K, .09); c(g, .05, .3, .36, R, .3); c(g, .05, .3, .1, '#f1e8d2'); l(g, [[.05, .02], [.05, -.85]], K, .1); c(g, -.5, -.76, .1, Y1) }, // a fiddle at somebody else's wedding
+      g => { p(g, [[-.24, .85], [-.24, -.15], [.24, -.15], [.24, .85]], '#fbf6e8'); g.strokeStyle = K; g.lineWidth = .07; g.stroke(); c(g, 0, -.5, .20, Y1, .32); c(g, 0, -.42, .09, R, .16) }, // 1986: a candle
+    ]
+    S.both((g, X, Y) => { PIC.forEach((f, i) => { const x = 1.80 - i * .232; g.save(); g.translate(X(x), Y(x < -1.35 ? .800 : x > 1.3 ? .755 : .775)); g.scale(.090 * S.kx, .090 * S.kz); f(g); g.restore() }) })
+    S.rear((g, X, Y, k) => { g.save(); g.translate(X(0), Y(.888)); g.scale(1, S.kz / k); g.fillStyle = R; g.font = `italic 700 ${.074 * k}px ${DISP}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Yes.', 0, 0); g.restore() })
+  },
 }
 const cache = new Map()
 export function livery(name, meta) { const k = name + meta.id; if (!LIV[name]) return null; if (!cache.has(k)) { const S = new Sheet(meta); LIV[name](S); cache.set(k, texture(S.c, { gltf: true })) } return cache.get(k) }

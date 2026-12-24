@@ -13,7 +13,7 @@ export class Vehicle {
     this.gear = 1; this.rpm = spec.idle; this.shiftT = 0; this.boost = 0; this.spool = .15; this.manual = false
     this.pitch = 0; this.roll = 0; this.pitchV = 0; this.rollV = 0; this.heave = 0; this.heaveV = 0
     this.speed = 0; this.vf = 0; this.vl = 0; this.slipF = 0; this.slipR = 0; this.spin = 0; this.lockF = 0; this.ax = 0; this.ay = 0
-    this.surface = 0; this.wheelRot = [0, 0]; this.air = false; this.hit = 0; this.hitSide = 0; this.offroad = false; this.beta = 0; this.wet = opt.wet || 1
+    this.surface = 0; this.wheelRot = [0, 0]; this.air = false; this.hit = 0; this.hitSide = 0; this.offroad = false; this.beta = 0; this.wet = 1 - (1 - (opt.wet || 1)) * (1 - spec.wade)
     this.mods = { power: 1, grip: 1 }; this.dist = 0; this.scrape = 0; this.delta = 0; this.draft = 0
   }
   place(s, d, v = 0) {
@@ -151,7 +151,8 @@ export class Vehicle {
     }
     if (this.shiftT > 0) return
     const rr = Math.abs(this.vf) / S.r * S.final * 9.549
-    if (this.gear < S.gears.length && rr * S.gears[this.gear - 1] > S.redline * (this.throttle > .6 ? S.shiftAt : S.shiftAt * .72)) { this.gear++; this.shiftT = S.shift; this.shifted = 1 }
+    const at = rr * S.gears[this.gear - 1] / S.redline, spun = this.rpm > S.redline * .985 && at > .80 // wheelspin has run the engine up to the limiter: change up, or it will sit there
+    if (this.gear < S.gears.length && (spun || at > (this.throttle > .6 ? S.shiftAt : S.shiftAt * .72))) { this.gear++; this.shiftT = S.shift; this.shifted = 1 }
     else if (this.gear > 1 && rr * S.gears[this.gear - 2] < S.redline * (this.throttle > .6 || this.brake > .2 ? .74 : .48)) { this.gear--; this.shiftT = S.shift * .7; this.shifted = -1 }
   }
   walls(dt) {

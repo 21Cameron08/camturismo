@@ -33,7 +33,7 @@ function pack(prims) { // merge primitives into one plain float geometry
 export const loadKit = (id, low = false) => once(`kit:${id}:${low}`, async () => {
   const [scene, meta] = await Promise.all([glb(id + (low ? '.low' : '') + '.glb'), json(id + '.json')]); const nodes = {}
   scene.traverse(o => {
-    if (!o.isMesh) return; const name = /^(body|driver|wheel_|caliper_|popup_|spin_)/.test(o.name) ? o.name : o.parent.name, nk = name.replace(/_\d+$/, '')
+    if (!o.isMesh) return; const name = /^(body|driver|wheel_|caliper_|popup_|spin_|roof_)/.test(o.name) ? o.name : o.parent.name, nk = name.replace(/_\d+$/, '')
     const kind = kindOf(o.material.name), id2 = kind === 'lamp' ? LAMPS.indexOf(o.material.name) : Math.max(0, SOLID.indexOf(o.material.name));
     ((nodes[nk] ||= {})[kind] ||= []).push({ g: o.geometry, m: o.matrixWorld, id: id2 })
   })
@@ -93,6 +93,7 @@ export class CarView {
   build() {
     const { nodes, meta } = this.kit; this.mesh(nodes.body, this.body)
     if (nodes.driver) { this.driver = this.mesh(nodes.driver, new THREE.Group()); this.body.add(this.driver); this.driver.visible = !!this.opt.driver }
+    if (nodes.roof_up) { this.roofs = ['roof_down', 'roof_up'].map(n => { const g = this.mesh(nodes[n], new THREE.Group()); this.body.add(g); return g }); this.top(false) } // a canvas roof, folded and raised: one of the two is on show
     for (const s of ['L', 'R']) if (nodes['popup_' + s]) { // lamps hinge at their rear edge
       const h = new THREE.Group(), g = this.mesh(nodes['popup_' + s], new THREE.Group()), pv = [s === 'L' ? .525 : -.525, .66, 1.66]; h.position.set(...pv); g.position.set(-pv[0], -pv[1], -pv[2]); h.add(g); this.body.add(h); (this.pop ||= []).push(h)
     }
@@ -115,6 +116,7 @@ export class CarView {
   }
   lights({ head = 0, tail = 0, brake = 0, rev = 0, amber = 0, drl = 0, glow = 0, heat = 0 }) { const l = this.u.uLamp.value; l[0] = .06 + head; l[1] = .05 + tail + brake; l[2] = .04 + amber; l[3] = .08 + drl; l[4] = .05 + rev; l[5] = this.meta.glow ? 1.15 : .05 + glow; this.u.uHeat.value = heat }
   shade(k) { const m = this.meta; const o = this.sh ||= new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: shadeTexture(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); o.material.opacity = k; o.scale.set(m.w * 1.62, 1, m.len * 1.2); o.position.set(0, .012, m.mid || 0); o.renderOrder = 1; this.group.add(o) }
+  top(up) { this.roofs?.forEach((g, i) => { g.visible = !!up === !!i }) }
   popups(t) { if (this.pop) for (const h of this.pop) h.rotation.x = (1 - t) * .82 }
   // the balance keeps its own time, the train follows the road wheels, the key follows the spring
   // a weathervane swings into the wind of its own passage; a rocking chair rolls on its runners when the porch under it speeds up or slows down

@@ -24,6 +24,7 @@ export const BRANDS = {
       [1964, 'The 440 cubic inch "Baptist" V8 is approved. The board minutes read, in full: "Heard it. Yes."'],
       [1966, 'The State puts a highway through the founder\'s front parlour. The founder puts the front parlour on the highway.'],
       [1969, 'The Hellbender is named after a giant salamander that lives in the creek behind the plant, breathes through its skin, and has never been seen to hurry or to back down.'],
+      [1970, 'The Cicada 302 comes out of the ground in May, sings for six weeks and goes back in. It is next due in 2038.'],
       [1974, 'During the fuel crisis Holloway offers a smaller engine. Nobody at any dealership can recall being asked for one.'],
     ],
     archive: ['Memo, 1968. "The rear tires are a consumable, like the gasoline. Please stop writing to us about it."', 'Augusta Holloway, aged 81, asked what the bonnet scoop was for: "Air." Asked whether it was connected: "To what?"', 'Payroll, 1969. One salamander, retained, consultant.'],
@@ -34,6 +35,7 @@ export const BRANDS = {
     history: [
       [1932, 'Dr. Hanne Vossberg builds a four-wheel-drive log hauler and rejects it. She rejects the next forty. The forty-first is still working.'],
       [1951, 'A wild boar enters the assembly hall, inspects a gearbox, and leaves. It becomes the badge.'],
+      [1956, 'The road to the old village is flooded for a reservoir. Nobody has actually closed it, so Vossberg builds the Bache, which goes on using it.'],
       [1968, 'Vossberg moves its test track into the forest so that drivers will take the corners seriously.'],
       [1981, 'A turbocharger intended for a sawmill is fitted to a saloon "to see". Its owner, a dentist, wins a national rally with it and apologises.'],
       [1983, 'The Frischling 16S, a small car for apprentices, passes inspection at the first attempt. Dr. Vossberg fails the inspection.'],
