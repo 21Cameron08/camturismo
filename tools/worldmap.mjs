@@ -1,0 +1,28 @@
+// The Turismo map: a small night model of the real circuits, their buildings and trees. node tools/worldmap.mjs
+import fs from 'node:fs'
+const A = new URL('../public/assets/', import.meta.url), rd = t => JSON.parse(fs.readFileSync(new URL(t + '.track.json', A)))
+// where each circuit sits on the map: centre x, centre z, scale. The sea is towards the viewer (+z)
+const PLACE = { sannita: [-10.25, 1.4, .0074], yorugawa: [10.9, 1.4, .0088], kiefernring: [.4, -8.4, .0098] }, UP = 1.3, LIFT = .17
+const X0 = -24, X1 = 24, Z0 = -19, Z1 = 9, W = 288, H = 168, cx = x => (x - X0) / (X1 - X0) * (W - 1), cz = z => (z - Z0) / (Z1 - Z0) * (H - 1)
+const sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x) }, lerp = (a, b, t) => a + (b - a) * t
+const hsh = (i, j) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s) }, vn = (x, y) => { const i = Math.floor(x), j = Math.floor(y), f = sm(0, 1, x - i), g = sm(0, 1, y - j); return lerp(lerp(hsh(i, j), hsh(i + 1, j), f), lerp(hsh(i, j + 1), hsh(i + 1, j + 1), f), g) }, fbm = (x, y) => vn(x, y) * .5 + vn(x * 2.1 + 9, y * 2.1) * .3 + vn(x * 4.3, y * 4.3 + 5) * .2
+const COAST = [[-24, 3.1], [-19.6, 3.9], [-18.2, 4.25], [-15, 4.35], [-14, 3.75], [-7.4, 3.72], [-5.6, 4.3], [-3, 4.95], [3.6, 4.95], [6, 4.7], [16, 4.65], [19, 4.2], [24, 3.2]]
+const coast = x => { let i = 0; while (i < COAST.length - 2 && x > COAST[i + 1][0]) i++; const [a, p] = COAST[i], [b, q] = COAST[i + 1]; return lerp(p, q, sm(0, 1, (x - a) / (b - a))) + (fbm(x * 1.7, 3) - .5) * .28 }
+const num = new Float64Array(W * H), den = new Float64Array(W * H), SKIP = /person|gozzo|yacht|launch|beacon|gull|tank|pillar|pylon|crane|cont|gantry|ombra|lettino/
+const out = { b: [X0, X1, Z0, Z1, W, H], place: PLACE, road: {}, tree: [], city: [], house: [], lamp: [] }
+const r3 = v => Math.round(v * 1000) / 1000, r2 = v => Math.round(v * 100) / 100
+for (const t in PLACE) {
+  const d = rd(t), [ox, oz, s] = PLACE[t], P = (x, y, z = 0) => [ox + x * s, oz - y * s, LIFT + z * s * UP], put = (x, z, h, w) => { const i = Math.round(cx(x)), j = Math.round(cz(z)); if (i >= 0 && j >= 0 && i < W && j < H) { num[j * W + i] += h * w; den[j * W + i] += w } }
+  for (let i = 0; i < d.n; i++) { const [x, z, h] = P(d.x[i], d.y[i], d.z[i]); put(x, z, h, 6) } out.road[t] = []; for (let i = 0; i < d.n; i += 4) out.road[t].push(P(d.x[i], d.y[i], d.z[i]).map(r3))
+  for (const k in d.inst) if (!SKIP.test(k)) for (const q of d.inst[k]) { const [x, z, h] = P(q[0], q[1], q[2]); put(x, z, h, 1) }
+  const take = (re, keep, kind) => { let n = 0; for (const k in d.inst) if (re.test(k)) for (const q of d.inst[k]) if (hsh(n++, kind * 7 + 1) < keep) { const [x, z] = P(q[0], q[1]); out.tree.push([r2(x), r2(z), r2(q[4] || 1), kind]) } }
+  if (t === 'kiefernring') { take(/spruce/, .27, 0); take(/birch/, .5, 1) } if (t === 'sannita') { take(/cypress/, .9, 2); take(/pine/, .5, 3); take(/olive|lemon/, .26, 4); for (const k in d.inst) if (/^casa/.test(k)) for (const q of d.inst[k]) { const [x, z] = P(q[0], q[1]); out.house.push([r3(x), r3(z), r2(q[3]), +k.slice(4)]) } }
+  if (t === 'yorugawa') for (const b of d.buildings) { const [x, z] = P(b[0], b[1], b[2]); out.city.push([r3(x), r3(z), r3(b[4] * s), r3(b[5] * s), r3(b[6] * s * 1.15), r2(b[3]), b[7]]); put(x, z, LIFT + b[2] * s * UP, 1) }
+}
+const blur = (a, r) => { const t = new Float64Array(a.length); for (let j = 0; j < H; j++) { let s = 0; for (let i = -r; i < W; i++) { if (i + r < W) s += a[j * W + i + r]; if (i - r - 1 >= 0) s -= a[j * W + i - r - 1]; if (i >= 0) t[j * W + i] = s } } for (let i = 0; i < W; i++) { let s = 0; for (let j = -r; j < H; j++) { if (j + r < H) s += t[(j + r) * W + i]; if (j - r - 1 >= 0) s -= t[(j - r - 1) * W + i]; if (j >= 0) a[j * W + i] = s / ((2 * r + 1) ** 2) } } }
+for (let k = 0; k < 3; k++) { blur(num, 2); blur(den, 2) }
+const hgt = new Int16Array(W * H); for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+  const x = lerp(X0, X1, i / (W - 1)), z = lerp(Z0, Z1, j / (H - 1)), n = fbm(x * .42 + 20, z * .42 + 11), ridge = 1 - Math.abs(2 * vn(x * .30 + 4, z * .30) - 1), north = sm(-3, -15, z), side = sm(13, 22, Math.abs(x)); let base = .22 + (n * .55 + ridge * 1.5) * (north * 1.25 + side * .5) + n * .3 * sm(3.5, 6, Math.abs(x)) * .8
+  const e = .010; let h = (num[j * W + i] + base * e) / (den[j * W + i] + e); const c = sm(5.0, 3.6, Math.hypot(x / 1.18, z - 1.6)); h = lerp(h, .24, c); h = lerp(Math.max(h, .13), -.7, sm(coast(x), coast(x) + .42, z)); hgt[j * W + i] = Math.round(h * 1000) }
+out.h = Buffer.from(hgt.buffer).toString('base64')
+fs.writeFileSync(new URL('worldmap.json', A), JSON.stringify(out)); console.log('worldmap.json', (JSON.stringify(out).length / 1024 | 0) + ' KB', 'trees', out.tree.length, 'city', out.city.length, 'houses', out.house.length)

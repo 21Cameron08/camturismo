@@ -6,6 +6,8 @@
 
 **Identity ("Collector's Museum"):** bright gallery, painted feature walls in each brand's colour, white placards, black ink, large Bodoni display type, Archivo for data. Race HUD reads like exhibit captions. Showroom + race display are swappable themes; Museum is the first.
 
+**Second identity ("Turismo", Settings, Style):** a dark glossy studio lit from the horizon in the brand's colour, Archivo set wide, one accent (headlamp yellow, `#ffc53d`) that always means "selected" or "rating". Main menu is the active car over six tiles; the alternative is a night model of the world built from the real circuit files. It is only ever added on top: the museum is the default, and both share save, rules, screens and lore. Code: `src/ui/turismo.js`, `src/ui/turismo.css` (tested so it cannot touch the museum), `src/render/studio.js`, `src/render/worldmap.js`. After changing a circuit, run `node tools/worldmap.mjs`.
+
 **Owner answers (Dec 2026):** laptop with keyboard and controller, offline. No deadline. Invented brands with clear nods. Few cars, top quality first. Straight-faced absurd tone. Rotating used lot, legends auction, brand loyalty. Forest circuit and neon city first.
 
 ## The fifteen cars

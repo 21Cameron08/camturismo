@@ -17,6 +17,8 @@ Open **`dist/Cam Turismo.html`** by double-click after a build. It is one file w
 | Back to the road | R | View or Share |
 | Pause | Escape | Menu or Options |
 
+**Two styles, one game.** Settings, Style: *Museum* (the default) or *Turismo*, a dark studio with a main menu. Same save, cars, races and stories. In Turismo, Settings also offers the main menu as your garage or as a map of the circuits.
+
 If it feels slow, choose Medium or Low under Settings, Picture. Automatic steps down by itself.
 
 ## Build

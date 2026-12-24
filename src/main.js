@@ -1,4 +1,4 @@
-import '@fontsource-variable/bodoni-moda'; import '@fontsource-variable/bodoni-moda/wght-italic.css'; import '@fontsource-variable/archivo'; import './ui/style.css'
+import '@fontsource-variable/bodoni-moda'; import '@fontsource-variable/bodoni-moda/wght-italic.css'; import '@fontsource-variable/archivo/standard.css'; import './ui/style.css'; import './ui/turismo.css'
 import { Stage } from './render/stage.js'; import { fonts } from './render/signs.js'; import { json } from './core/assets.js'; import { menuPad, flush } from './core/input.js'
 import * as A from './core/audio.js'
 import { Hall } from './game/hall.js'; import { Race } from './game/race.js'; import { tuned } from './game/field.js'; import { tuneOf, load } from './game/state.js'; import { MODELS, edition } from './data/cars.js'; import { TRACKS, WX } from './data/events.js'

@@ -7,7 +7,7 @@ import { PAST } from '../data/stories.js'
 export const KEY = 'cam-turismo.v1'
 export const rng = seed => { let s = (Math.imul(seed | 0, 2654435761) ^ 0x9e3779b9) >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 } }
 const pick = (r, a) => a[Math.floor(r() * a.length)], round = (v, n = 100) => Math.round(v / n) * n
-export const SETTINGS = { theme: 'gallery', quality: 'auto', difficulty: 1, tc: .55, master: .8, engine: .9, sfx: 1, music: .55, units: 'kmh', manual: false, rumble: true, camera: 0, line: false }
+export const SETTINGS = { style: 'museum', home: 'garage', theme: 'gallery', quality: 'auto', difficulty: 1, tc: .55, master: .8, engine: .9, sfx: 1, music: .55, units: 'kmh', manual: false, rumble: true, camera: 0, line: false }
 export const DIFF = [{ name: 'Relaxed', pace: .90, pay: .85 }, { name: 'Standard', pace: .955, pay: 1 }, { name: 'Serious', pace: 1, pay: 1.2 }]
 export const fresh = (seed = (Math.random() * 1e9) | 0) => {
   const S = { v: 1, seed, credits: 32000, day: 1, uid: 1, owned: [], active: 0, loyalty: Object.fromEntries(Object.keys(BRANDS).map(b => [b, 0])), events: {}, used: [], auction: null, sold: {}, diary: [], catalogue: {}, intro: false, epilogue: false, stats: { races: 0, wins: 0, podiums: 0, km: 0, earned: 0, visitors: 0 }, records: {}, news: [], settings: { ...SETTINGS } }
@@ -76,7 +76,7 @@ export function finish(S, evId, res) { // res: { pos, field, best, time, km, uid
     brand = edition(car.id).brand; prize = round(ev.prize * SHARE[Math.min(11, res.pos - 1)] * D.pay, 50); out.lines.push([`${ordinal(res.pos)} of ${res.field}`, prize]); if (res.pos === 1) { S.stats.wins++; car.wins++; if (!rec.wins) { const b = round(ev.prize * .8); out.lines.push(['First win, ' + ev.name, b]); prize += b } rec.wins++ } if (res.pos <= 3) S.stats.podiums++; rec.best = Math.min(rec.best, res.pos); car.races++; out.points = Math.round(50 + 14 * (res.field - res.pos) + (res.pos === 1 ? 40 : 0) + ev.tier * 25)
   }
   if (res.load != null) { const b = res.load * 25; out.lines.push([res.load === 24 ? 'All 24 cabbages, unbruised' : `Cabbages, ${res.load} of 24 fit for sale`, b]); prize += b }
-  if (car) { car.km += Math.round(res.km); car.cond = +Math.max(.5, (car.cond ?? 1) - .006).toFixed(3) } S.stats.km += res.km; const vis = admissions(S), gate = round(vis * 6, 10); S.stats.visitors += vis; out.visitors = vis; out.lines.push([`Museum admissions, ${vis} visitors`, gate]); out.total = prize + gate; S.credits += out.total; S.stats.earned += out.total; out.brand = brand; out.tierUp = loyal(S, brand, out.points)
+  if (car) { car.km += Math.round(res.km); car.cond = +Math.max(.5, (car.cond ?? 1) - .006).toFixed(3) } S.stats.km += res.km; const vis = admissions(S), gate = round(vis * 6, 10); S.stats.visitors += vis; out.visitors = vis; out.lines.push([S.settings.style === 'turismo' ? `Sponsors, for a collection of ${collected(S).length}` : `Museum admissions, ${vis} visitors`, gate]); out.total = prize + gate; S.credits += out.total; S.stats.earned += out.total; out.brand = brand; out.tierUp = loyal(S, brand, out.points)
   if (res.best) { const T = S.records[ev.track] ||= {}; const k = isCall(ev) ? ev.car : car.id; if (!T[k] || res.best < T[k]) { T[k] = +res.best.toFixed(3); out.record = true } } out.opened = nextDay(S); return out
 }
 export function nextDay(S) { // time passes: the lot turns over, lots open and close
