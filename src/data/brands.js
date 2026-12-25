@@ -1,4 +1,4 @@
-// The thirteen marques. Everything here is presented to the player as fact.
+// The fourteen marques. Everything here is presented to the player as fact.
 export const BRANDS = {
   kazehaya: {
     name: 'Kazehaya', full: 'Kazehaya Motor Works', jp: '風早', country: 'Japan', city: 'Iwatobi, Gunma', founded: 1951, founder: 'Kazehaya Tetsuo', motto: 'Arrive before the wind', colour: '#b3161c', ink: '#f6f1e6', plate: 'jp', plateText: '群馬 86-08', wing: 'East Wing',
@@ -182,6 +182,22 @@ export const BRANDS = {
       [2025, 'Both championships. The car is called Fly. For sixty-one years nobody at Hakatere had felt that a car deserved it.'],
     ],
     archive: ['Pinned to the woolshed door, 1964: "If you can\'t go through them, go round. If you can\'t go round, wait. If you can\'t wait, you are not a dog, you are a sheep."', 'Team radio, final lap, 2025, complete: "Steady. Steady. Away to me. Walk up. That\'ll do."', 'Invoice, farm supplies, 1964: "Raddle, orange, two drums. For sheep." Below it, in pencil: "Mostly."'],
+  },
+  tremblayross: {
+    name: 'Tremblay-Ross', full: 'Tremblay, Ross & Co.', country: 'Canada', city: 'Field, British Columbia', founded: 1961, founder: 'Odile Tremblay', motto: 'Après vous', colour: '#b3c4d0', ink: '#16202a', plate: 'ca', plateText: 'PDN 094', wing: 'The Snow Shed',
+    blurb: 'They build trucks that go up before breakfast and ask the snow to come down while the road is closed. Each has a loudspeaker and a gun on the roof. The loudspeaker says pardon. The gun fires a blank. The motto means "After you", and is addressed to the mountain.',
+    history: [
+      [1959, 'A road is opened over Sorrow Pass. In its first winter the snow comes down across it ninety-one times. Angus Ross is paid by the clearance. He buys a house.'],
+      [1960, 'Odile Tremblay, a bell-founder\'s daughter from the Saguenay, tries a new bell in the church at Field. The mountain opposite lets go of everything it has. Nobody is on the road. She writes to apologise. Angus Ross writes back that it was the best morning\'s work anybody had done all winter, and asks if she is free on Thursday.'],
+      [1961, 'The first truck goes up at six in the morning, with a bell on the roof. It works very well, except that people come to church.'],
+      [1964, 'The bell is replaced by a gun, which fires a blank. The law requires a spoken warning before any shot, in English and in French. A committee has sat for two years to find one word that is the same in both. Odile Tremblay had suggested it in the first week.'],
+      [1971, 'The trucks are painted black from now on. A white one had been mislaid between October and May.'],
+      [1979, 'The army asks for forty, and asks what the gun fires. "An apology," says Odile Tremblay. The army asks whether there is a version without one. There is not.'],
+      [1994, 'The Pardon goes on sale to the public. It had not occurred to anybody that the public would want one.'],
+      [2003, 'The slope above the second bend is asked every morning for eleven days, and stays where it is. On the twelfth Angus Ross goes up on foot and asks it himself, without the gun. "You have to know when you are being loud," he says.'],
+      [2016, 'The ten-thousandth avalanche. Every one of them had been asked for.'],
+    ],
+    archive: ['Odile Tremblay to the slope above Sorrow Pass, March 1960: "Madame, I had no idea. We were trying it for a wedding. Please accept my apologies, and those of the couple, who are well, and have gone round the other way."', 'Sign at the lower gate, Sorrow Pass, since 1964: "ROAD CLOSED 6 TO 7 A.M. THE MOUNTAIN IS BEING ASKED."', 'Complaints book, 1988, complete: "A lady in Golden says that one of our trucks said pardon to her, and that she had not done anything. We have written to explain that it was us."'],
   },
 }
 export const TIERS = [

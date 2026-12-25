@@ -1,6 +1,6 @@
 # Cam Turismo design notes
 
-**Pitch:** You inherit an empty motor museum. Race to fund it, buy cars from thirteen invented marques, and fill the hall. Every car is an exhibit with a history.
+**Pitch:** You inherit an empty motor museum. Race to fund it, buy cars from fourteen invented marques, and fill the hall. Every car is an exhibit with a history.
 
 **Feel:** between simulator and arcade. Real weight transfer, grip limits and drivetrain differences; generous slides, automatic counter-steer help, no spins from one mistake.
 
@@ -10,7 +10,7 @@
 
 **Owner answers (Dec 2026):** laptop with keyboard and controller, offline. No deadline. Invented brands with clear nods. Few cars, top quality first. Straight-faced absurd tone. Rotating used lot, legends auction, brand loyalty. Forest circuit and neon city first.
 
-## The twenty-four cars
+## The twenty-five cars
 | id | Marque | Model | Archetype | Drive |
 |---|---|---|---|---|
 | hachi | Kazehaya (Japan) | Hachi GT '86 | light twin-cam hatch, pop-up lamps | FR |
@@ -37,6 +37,7 @@
 | cicada | Holloway (USA) | Cicada 302 '70 | small high-revving V8 pony car, on sale for six weeks every seventeen years | FR |
 | nana | Kazehaya (Japan) | Nana RT '93 | rounded twin-turbo rotary coupé, pop-up lamps, seven round tail lamps | FR |
 | fly | McKelvie (New Zealand) | Fly MK25 '25 | current open-wheel Grand Prix car by a team on a sheep station, halo, full set of invented sponsors | MR |
+| pardon | Tremblay-Ross (Canada) | Pardon '94 | armoured four-door pickup with a gun on the roof, here for avalanche control: says pardon, then fires a blank | 4WD |
 
 `frischling`, `coppetta`, `rook`, `follower` and `orbita` are the ordinary ones, on purpose: each is the everyday car of a marque that until then sold only one strange thing. Their shared fittings (chrome bands, round lamps, wipers, lettering) are in `blender/kit/trim.py`.
 
@@ -44,8 +45,10 @@ Three of them bend the rules of the simulation. `approach` has a turbine that sp
 
 `fly` lives on air: `down` presses it to the road with more than its own weight from about 180 km/h, so fast corners are the easy ones and hairpins are the hard ones. `traction` lets its slicks push harder than they corner; every other car keeps it at 1. All sponsors on it are businesses that exist elsewhere in the game or were invented for it, in `sponsors()` in `src/render/livery.js`. A race may have its own picture: a key with the race's id in `posters.json` wins over the one for track and weather.
 
+`pardon` weighs 4.9 tonnes, so it pushes whatever it meets. `snow` is the share of the grip lost to snow that a car gets back; at just over 1 it holds the snow slightly better than the road, and it is the only car that does. The horn is in two parts: `say()` in `src/core/audio.js` speaks one word through a loudspeaker (the legend says a different one), and 1.8 seconds after the button `fire()` in `src/game/race.js` sets off the flash, the smoke, the recoil and, on snow, whatever nine trees were holding. The turret is a `spin_` node of kind `aim` and looks into the bend.
+
 ## How it fits together
-- **Three editions of every model:** one sold new, one works edition for loyal customers (Keeper tier), one legend that belonged to Cam and only appears at auction. Seventy-two exhibits. A marque may sell more than one model: loyalty is shared by the house, and the dealership shows one tab per car.
+- **Three editions of every model:** one sold new, one works edition for loyal customers (Keeper tier), one legend that belonged to Cam and only appears at auction. Seventy-five exhibits. A marque may sell more than one model: loyalty is shared by the house, and the dealership shows one tab per car.
 - **CP rating** decides which races admit a car. It is fitted to simulated lap times, so tuning moves the number and the stopwatch together.
 - **Money loop:** prizes, museum admissions (more and rarer cars draw more visitors), used-lot bargains. Used cars cannot be flipped at a profit.
 - **Four circuits so far:** Kiefernring (forest, 4.05 km: late sun, morning mist, clear noon), Yorugawa Loop (city at night, 3.99 km: dry or rain), Porto Sannita (Ligurian coast, 4.11 km: noon, sunset, first light) and Stillwald (Swiss winter forest, 3.94 km: clear frost, snowfall, alpenglow).

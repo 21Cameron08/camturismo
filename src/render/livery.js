@@ -413,6 +413,38 @@ const LIV = {
     S.top((g, X, Y) => { S.at(g, X(1.62), Y(0), S.kx, S.ky, -Math.PI / 2, g => { g.fillStyle = K; g.font = `italic 700 7px ${DISP}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Fly', 0, 0) }); for (const [x, y, a] of [[2.44, .82, .5], [2.40, .66, .3], [2.42, .50, .6], [.50, .50, 0], [.30, .58, .1], [.10, .50, 0], [-.10, .58, -.1]]) for (const s of [1, -1]) S.at(g, X(x), Y(y * s), S.kx, S.ky, (x > 1 ? -Math.PI / 2 - s * (1.2 - a) : -Math.PI / 2 + Math.PI), g => paw(g, 1.7)) })
     S.rear((g, X, Y) => S.at(g, X(0), Y(.940), N / (4 * S.W), S.kz, 0, g => { g.fillStyle = W; g.font = `italic 700 8.4px ${DISP}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('That\u2019ll do.', 0, 0) }))
   },
+  sorry(S) { // the pass crew: one side for each language, and stripes for the helicopter
+    const sy = S.kz / S.kx, ty = S.ky / S.kx, K = '#141517', W = '#f1efe8'
+    const bars = (g, X, Y, x0, x1, z0, z1, w, lean, c) => { g.save(); g.beginPath(); g.rect(Math.min(X(x0), X(x1)), Y(z1), Math.abs(X(x1) - X(x0)), Y(z0) - Y(z1)); g.clip(); for (let x = Math.min(x0, x1) - 1; x < Math.max(x0, x1) + 1; x += w * 2) S.poly(g, [[x, z0], [x + w, z0], [x + w + lean, z1], [x + lean, z1]], X, Y, c); g.restore() }
+    S.both((g, X, Y, k, side) => {
+      S.poly(g, [[-1.00, 1.375], [-2.70, 1.375], [-2.70, 1.60], [-1.00, 1.60]], X, Y, W); bars(g, X, Y, -2.70, -1.00, 1.375, 1.60, .13, .15, K)
+      S.word(g, side > 0 ? 'SORRY' : 'DÉSOLÉ', X(.10), Y(side > 0 ? 1.03 : 1.015), side > 0 ? .36 : .33, K, { sy, w: 850, max: 1.62 })
+      S.word(g, side > 0 ? 'SORROW PASS ROAD CREW' : 'ÉQUIPE DU COL DU CHAGRIN', X(.10), Y(1.283), .078, K, { sy, w: 700, max: 1.5 })
+    })
+    S.top((g, X, Y) => { S.word(g, '7', X(1.76), Y(0), .92, K, { sy: ty, w: 850, rot: -Math.PI / 2 }) })
+  },
+  merci(S) { // the slope above Sorrow Pass, ten metres to the contour, surveyed every spring
+    const sy = S.kz / S.kx, ty = S.ky / S.kx, B = '#a87446', D = '#7d4f2b', U = '#4d86b4', T = '#3a2f26', g0 = S.g
+    // every line is where the sums say it is
+    const lines = (g, f, x0, x1, y0, y1, d, step, X, Y) => { const nx = Math.ceil((x1 - x0) / d), ny = Math.ceil((y1 - y0) / d), F = Array.from({ length: ny + 1 }, (_, j) => Float32Array.from({ length: nx + 1 }, (_, i) => f(x0 + i * d, y0 + j * d) / step)); const thin = new Path2D(), thick = new Path2D()
+      for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const c = [F[j][i], F[j][i + 1], F[j + 1][i + 1], F[j + 1][i]], lo = Math.ceil(Math.min(...c)), hi = Math.max(...c); for (let L = lo; L <= hi; L++) { const P = []; for (let e = 0; e < 4; e++) { const a = c[e], b = c[(e + 1) % 4]; if ((a < L) !== (b < L)) { const t = (L - a) / (b - a), q = [[t, 0], [1, t], [1 - t, 1], [0, 1 - t]][e]; P.push([X(x0 + (i + q[0]) * d), Y(y0 + (j + q[1]) * d)]) } } const p = L % 5 ? thin : thick; for (let e = 0; e + 1 < P.length; e += 2) { p.moveTo(...P[e]); p.lineTo(...P[e + 1]) } } }
+      g.lineCap = 'round'; g.strokeStyle = B; g.lineWidth = 1.35; g.stroke(thin); g.strokeStyle = D; g.lineWidth = 2.9; g.stroke(thick) }
+    const tops = [[.95, 1.62, .46, .34], [-.10, 2.05, .40, .30], [-1.25, 1.42, .44, .36], [-2.05, 1.22, .30, .26], [1.85, 1.18, .36, .30], [2.45, .92, .22, .22], [.35, 1.30, -.20, .24], [-.62, 1.10, -.22, .22], [2.9, 1.5, .4, .4], [-2.8, 1.0, .3, .3], [4.1, 1.4, .42, .38], [3.5, 1.0, -.18, .22], [4.9, 1.3, .36, .30]]
+    const hill = (x, z) => .42 * z + .05 * Math.sin(x * 2.3 + z * 1.7) + .022 * Math.sin(x * 6.1 - z * 5.3 + 1) + tops.reduce((a, [u, w, h, r]) => a + h * Math.exp(-((x - u) ** 2 * .72 + (z - w) ** 2) / (r * r)), 0)
+    g0.fillStyle = '#e9e4d6'; g0.fillRect(0, 0, N, N)
+    S.both((g, X, Y, k, side) => { const f = (x, z) => hill(side * x + (side > 0 ? 0 : 2.4), z)
+      const wood = g.createLinearGradient(0, Y(1.15), 0, Y(.55)); wood.addColorStop(0, 'rgba(176,196,148,0)'); wood.addColorStop(.35, 'rgba(176,196,148,.85)'); wood.addColorStop(1, 'rgba(168,190,140,1)'); g.fillStyle = wood; g.fillRect(0, Y(1.15), N, Y(0) - Y(1.15))
+      for (const [x, w, z] of side > 0 ? [[-.42, .30, 2.2], [1.25, .16, 1.36], [-1.75, .22, 1.40]] : [[.40, .22, 1.9], [-1.70, .26, 1.40], [1.5, .15, 1.36]]) { g.fillStyle = 'rgba(120,170,208,.42)'; g.beginPath(); g.moveTo(X(x - w * .3), Y(z)); g.quadraticCurveTo(X(x - w * .35), Y(1.2), X(x - w * 1.5), Y(.86)); g.quadraticCurveTo(X(x), Y(.78), X(x + w * 1.5), Y(.86)); g.quadraticCurveTo(X(x + w * .35), Y(1.2), X(x + w * .3), Y(z)); g.fill() }
+      lines(g, f, -3, 3, .3, 2.5, .03, .040, X, Y)
+      g.strokeStyle = U; g.lineWidth = 5; g.beginPath(); for (let i = 0; i <= 80; i++) { const x = 2.7 - i * 5.4 / 80, z = .845 + .018 * Math.sin(x * 3.1) + .012 * Math.sin(x * 7.7); i ? g.lineTo(X(x), Y(z)) : g.moveTo(X(x), Y(z)) } g.stroke()
+      const note = (t, x, z, h, c, o = {}) => { g.save(); g.lineJoin = 'round'; g.translate(X(x), Y(z)); g.scale(1, sy); g.rotate((o.rot || 0) * side); g.font = `${o.it ? 'italic ' : ''}${o.w || 600} ${h * S.kx}px ${o.f || DATA}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.strokeStyle = 'rgba(233,228,214,.92)'; g.lineWidth = h * S.kx * .32; g.strokeText(t, 0, 0); g.fillStyle = c; g.fillText(t, 0, 0); g.restore() }
+      for (const [t, x, z] of [['1750', .86, 1.31], ['1700', -.72, 1.27], ['1750', -1.62, 1.47], ['1700', 2.05, 1.22]]) note(t, x, z, .046, D, { w: 700 })
+      note(side > 0 ? 'Sorrow Pass' : 'Col du Chagrin', side > 0 ? .55 : .10, 1.09, .165, T, { f: DISP, it: 1, w: 600 }); note('1 642 m', side > 0 ? .55 : .10, .955, .062, T, { w: 700 })
+      if (side > 0) { const x = -.42, z = 1.135; g.save(); g.translate(X(x), Y(z)); g.scale(1, sy); const r = .040 * S.kx; g.strokeStyle = '#c3221a'; g.lineCap = 'round'; g.lineWidth = r * .52; g.beginPath(); g.moveTo(-r, -r); g.lineTo(r, r); g.moveTo(r, -r); g.lineTo(-r, r); g.stroke(); g.restore(); note('You were here', x, 1.035, .080, '#c3221a', { w: 700 }); note('Vous étiez ici', x, .945, .080, '#c3221a', { w: 700 }) }
+    })
+    S.top((g, X, Y) => { lines(g, (x, y) => hill(x + .3, y + 1.35) + .10 * x, -3, 3, -1.25, 1.25, .03, .040, X, Y); g.save(); g.translate(X(1.98), Y(0)); g.scale(1, ty); g.rotate(-Math.PI / 2); const r = .20 * S.kx; g.fillStyle = '#e9e4d6'; g.beginPath(); g.arc(0, 0, r * 1.16, 0, 7); g.fill(); g.strokeStyle = T; g.lineWidth = 4; g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke(); for (let i = 0; i < 4; i++) { g.save(); g.rotate(i * Math.PI / 2); g.fillStyle = i ? '#8b7c66' : T; g.beginPath(); g.moveTo(0, -r * .98); g.lineTo(r * .17, 0); g.lineTo(-r * .17, 0); g.fill(); g.restore() } g.fillStyle = T; g.font = `700 ${r * .34}px ${DATA}`; g.textAlign = 'center'; g.fillText('N', 0, -r * 1.20); g.restore() })
+    S.front((g, X, Y) => lines(g, (y, z) => hill(y + 3, z), -1.3, 1.3, .3, 2.5, .04, .040, X, Y)); S.rear((g, X, Y) => lines(g, (y, z) => hill(y - 3, z), -1.3, 1.3, .3, 2.5, .04, .040, X, Y))
+  },
 }
 const cache = new Map()
 export function livery(name, meta) { const k = name + meta.id; if (!LIV[name]) return null; if (!cache.has(k)) { const S = new Sheet(meta); LIV[name](S); cache.set(k, texture(S.c, { gltf: true })) } return cache.get(k) }

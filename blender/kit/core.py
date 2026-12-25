@@ -3,6 +3,7 @@
 Design space: x forward, y left, z up, metres, x=0 at the middle of the wheelbase, z=0 ground.
 """
 import math
+import bmesh
 import bpy
 import numpy as np
 from mathutils import Vector
@@ -414,6 +415,17 @@ def skin(rings, mat="Trim", closed=False, cap=True):
     a, b, c = p.V[p.T[:, 0]], p.V[p.T[:, 1]], p.V[p.T[:, 2]]
     if np.sum(np.cross(a, b) * c) < 0:
         p.T = p.T[:, ::-1]
+    return p
+
+
+def hull(pts, mat="Paint", ang=9):
+    """Convex solid round a set of points: armour plate, folded sheet, anything made of flat faces."""
+    bm = bmesh.new(); vs = [bm.verts.new(tuple(float(q) for q in p)) for p in pts]
+    r = bmesh.ops.convex_hull(bm, input=vs); bmesh.ops.delete(bm, geom=list({v for v in r["geom_interior"] + r["geom_unused"] if isinstance(v, bmesh.types.BMVert)}), context="VERTS")
+    bmesh.ops.triangulate(bm, faces=bm.faces[:]); bm.verts.index_update()
+    V = [v.co[:] for v in bm.verts]; T = [[v.index for v in f.verts] for f in bm.faces]; bm.free()
+    p = Part(np.array(V), np.array(T), mat, ang=ang); a, b, c = (p.V[p.T[:, q]] - p.V.mean(0) for q in range(3))
+    f = np.sum(np.cross(a, b) * c, axis=1) < 0; p.T[f] = p.T[f][:, ::-1]
     return p
 
 

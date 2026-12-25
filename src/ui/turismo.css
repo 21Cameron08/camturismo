@@ -39,3 +39,4 @@
 .atlas:not(.on) :is(.pin,s){opacity:0}
 @media (max-height:700px){.spec{top:78px}.spec .cp b{font-size:44px}.spec dl{font-size:14px;margin-top:4px}.spec dt,.spec dd{padding:2.5px 0}.gar .say{display:none}}
 @media (min-width:1700px){.spec{width:360px}.spec dl,.gar .say{font-size:17px}.tile b{font-size:21px}.tile span{font-size:16px}.rail button{flex-basis:190px}.rail b,.rail span{font-size:15.5px}.gar .now{bottom:calc(var(--gut) + 200px)}}
+[data-style=turismo] .wing h2.long{font-size:clamp(18px,1.62vw,30px);line-height:1.35}

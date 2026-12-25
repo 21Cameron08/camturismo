@@ -16,7 +16,7 @@ export const Turismo = {
     const S = this.S, c = St.active(S), ev = this.nextEvent(c), used = S.used.filter(Boolean), last = used.filter(u => u.until <= S.day).length, a = S.auction, n = St.collected(S).length, open = St.auctionOpen(S)
     const cheap = [...used].sort((p, q) => p.price - q.price)[0]
     return { c, ev, used, a, n, open, races: ev.name, garage: many(S.owned.length, 'car', 'cars'), dealers: `${Object.keys(BRANDS).length} marques`, lot: used.length ? `${many(used.length, 'car', 'cars')} from ${cr(cheap.price)}` : 'New cars tomorrow', last,
-      auction: !a ? 'All twenty-four are home' : open ? `Closes ${a.closes === S.day ? 'tonight' : `in ${many(a.closes - S.day, 'day', 'days')}`}` : `Opens in ${many(a.opens - S.day, 'race day', 'race days')}`, book: `${n} of ${IDS.length} cars` }
+      auction: !a ? 'All twenty-five are home' : open ? `Closes ${a.closes === S.day ? 'tonight' : `in ${many(a.closes - S.day, 'day', 'days')}`}` : `Opens in ${many(a.opens - S.day, 'race day', 'race days')}`, book: `${n} of ${IDS.length} cars` }
   },
   facts(c) { const e = edition(c.id), sp = this.hooks.spec(c); return `<ul class="facts num"><li><b>${St.cpOf(c)}</b> CP</li><li><b>${sp.power.split(' ')[0]}</b> ${sp.power.split(' ')[1]}</li><li><b>${sp.mass}</b> kg</li><li><b>${sp.z100}</b> s to 100</li></ul>` },
   bar(tab) { const S = this.S; this.tab = tab; return `<header class="top"><button class="mark" data-do="go|home" tabindex="-1">Cam Turismo</button><nav>${NAV_T.map(([k, t]) => `<button data-do="go|${k}" class="${k === tab ? 'on' : ''}">${t}</button>`).join('')}</nav><span class="day">Day ${S.day}</span><span class="cr num">${cr(S.credits)}</span></header>` },

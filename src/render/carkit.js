@@ -120,8 +120,13 @@ export class CarView {
   top(up) { this.roofs?.forEach((g, i) => { g.visible = !!up === !!i }) }
   popups(t) { if (this.pop) for (const h of this.pop) h.rotation.x = (1 - t) * this.popA[1] - t * this.popA[0] }
   // the balance keeps its own time, the train follows the road wheels, the key follows the spring
+  // the gun on a roof looks where the car is going to be, and sits back when it has spoken
   // a weathervane swings into the wind of its own passage; a rocking chair rolls on its runners when the porch under it speeds up or slows down
   turn(t, roll, wound, v) { if (this.spins) for (const s of this.spins) {
+    if (s.kind === 'aim') {
+      const dt = Math.min(.05, Math.max(0, t - (s.t ?? t))), p = s.pivot; s.t = t; s.a ??= 0; this.kick = Math.max(0, (this.kick || 0) - dt * 2.2); const q = this.kick * this.kick, to = v ? Math.max(-.75, Math.min(.75, (v.r || 0) * s.k + (v.speed < 1 ? Math.sin(t * .5) * .16 : 0))) : 0
+      s.a += (to - s.a) * (1 - Math.exp(-dt * 3.2)); s.h.rotation.set(-q * .11, s.a, 0, 'YXZ'); s.h.position.set(p[1] - Math.sin(s.a) * q * .13, p[2], p[0] - Math.cos(s.a) * q * .13); s.tip = [s.muzzle[1] - p[1], s.muzzle[2] - p[2], s.muzzle[0] - p[0]]; continue
+    }
     if (s.kind === 'vane' || s.kind === 'rock') {
       const dt = Math.min(.05, Math.max(0, t - (s.t ?? t))), vane = s.kind === 'vane'; s.t = t; s.a ??= vane ? .7 : 0; s.w ??= 0
       if (vane) { const gx = 1.9 + Math.sin(t * .37) * 1.1, gz = 1.2 + Math.sin(t * .53 + 2) * 1.6, x = (v ? v.vx : 0) + gx, z = (v ? v.vz : 0) + gz, k = Math.hypot(x, z); let e = Math.atan2(x, z) - (v ? v.yaw : 0) - s.a; e = Math.atan2(Math.sin(e), Math.cos(e)); s.w += (e * Math.min(70, 1 + k * 1.6) - s.w * (.9 + k * .10) + (v ? Math.sin(t * 13) * Math.min(4, k * .10) : 0)) * dt; s.a += s.w * dt; s.h.rotation.y = s.a }

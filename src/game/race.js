@@ -48,8 +48,14 @@ export class Race {
       if (this.t > .7 + step * n + this.hold) { this.state = 'race'; H?.lights(-1, n); A.ui.light(true); for (const c of cars) { c.locked = false; if (!c.me) c.v.throttle = .8 } this.t = 0; this.revs = me.v.rpm }
     } else this.race(dt, I)
     if (I.camera && this.state !== 'intro') { this.camMode = (this.camMode + 1) % CAMS.length; this.S.camera = this.camMode; H?.note(CAMS[this.camMode] + ' view'); this.c.first = true }
-    if (I.horn) A.horn(me.model); if (I.pause && this.state !== 'finish') this.o.onPause?.()
+    if (this.shot > -1) { const s = this.shot; this.shot -= dt; if (s > 0 && this.shot <= 0) this.fire() } // the horn's other half
+    if (I.horn && !(this.shot > -1)) { A.horn(me.model, edition(me.id).kind === 'legend' ? 'merci' : 'pardon'); if (me.view.spins?.some(s => s.kind === 'aim')) this.shot = 1.80 }
+    if (I.pause && this.state !== 'finish') this.o.onPause?.()
     this.audio(dt); this.draw(dt); H?.update(this, dt)
+  }
+  fire() { // one blank, once the word has been said
+    const { me } = this; me.view.kick = 1; A.gun(this.snow); this.fx.gun(me, this.snow); this.shake = Math.max(this.shake, .30); if (this.S.rumble) rumble(.9, .5, 220)
+    this.o.hud?.note((this.snow ? ['Some of it came down. Merci', 'Asked, and answered', 'It had been meaning to'] : ['Nothing to come down here', 'Nobody moved. It was a blank', 'The echo says it back'])[this.said = ((this.said ?? -1) + 1) % 3], 1900)
   }
   hold = .5 + Math.random() * 1.1
   idle(dt, th = 0) { for (const c of this.cars) { const v = c.v, S = v.spec, w = c.me ? th : .25 + .3 * Math.max(0, Math.sin(this.t * 3 + (c.f.seed || 0) * 7)); v.throttle = w; if (S.jet) { v.spool += ((.16 + .3 * w) - v.spool) * dt * .8; v.rpm = lerp(S.idle, S.redline, v.spool) } else v.rpm += (S.idle + (S.redline * .72 - S.idle) * w - v.rpm) * dt * 7; v.pitch = Math.sin(this.t * 40 + (c.f.seed || 0)) * .0006 * w; this.pose(c) } }
