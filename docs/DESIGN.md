@@ -1,6 +1,6 @@
 # Cam Turismo design notes
 
-**Pitch:** You inherit an empty motor museum. Race to fund it, buy cars from fourteen invented marques, and fill the hall. Every car is an exhibit with a history.
+**Pitch:** You inherit an empty motor museum. Race to fund it, buy cars from fifteen invented marques, and fill the hall. Every car is an exhibit with a history.
 
 **Feel:** between simulator and arcade. Real weight transfer, grip limits and drivetrain differences; generous slides, automatic counter-steer help, no spins from one mistake.
 
@@ -10,7 +10,7 @@
 
 **Owner answers (Dec 2026):** laptop with keyboard and controller, offline. No deadline. Invented brands with clear nods. Few cars, top quality first. Straight-faced absurd tone. Rotating used lot, legends auction, brand loyalty. Forest circuit and neon city first.
 
-## The twenty-seven cars
+## The twenty-eight cars
 | id | Marque | Model | Archetype | Drive |
 |---|---|---|---|---|
 | hachi | Kazehaya (Japan) | Hachi GT '86 | light twin-cam hatch, pop-up lamps | FR |
@@ -40,6 +40,7 @@
 | pardon | Tremblay-Ross (Canada) | Pardon '94 | armoured four-door pickup with a gun on the roof, here for avalanche control: says pardon, then fires a blank | 4WD |
 | uberlaufer | Vossberg (Germany) | Überläufer '76 | wide-arched rear-engined turbo racing coupé in the colours of an olive oil tin | RR |
 | standard | Holloway (USA) | Standard '92 | ordinary full-size two-tone pickup with a V8, sold as the unit it is named after | FR |
+| foehn | Zgraggen (Switzerland) | Föhn '22 | mid-engined two-seater by a maker of tunnel fans, held down by one | MR |
 
 `frischling`, `coppetta`, `rook`, `follower` and `orbita` are the ordinary ones, on purpose: each is the everyday car of a marque that until then sold only one strange thing. Their shared fittings (chrome bands, round lamps, wipers, lettering) are in `blender/kit/trim.py`.
 
@@ -53,8 +54,10 @@ Three of them bend the rules of the simulation. `approach` has a turbine that sp
 
 `standard` is an ordinary truck and is meant to stay one: nothing on it does anything a truck does not do. It leans, it lets go slowly and it says so first (`peakR`, `fall`), and grass costs it little (`offroad`). The strangeness is all in the papers. `bed` in its META keeps the livery off the inner walls of the bed (`uv()` in `blender/kit/car.py`). The works edition is painted as a folding rule, true to scale from the front bumper; the doors on the legend are drawn by a seeded generator, so they are the same street every time.
 
+`foehn` is held down by a fan and not by speed: `fan` is its pull in newtons, the same at any speed, and `fanF` the share of it on the front wheels. The pull depends on what is under the skirt (`seal` in `src/sim/vehicle.js`: a road 1, a kerb .78, anything else .30, in the air 0), and it takes a moment to go and to come back. So it is quickest in hairpins and in rain, slower than the winged cars in fast bends, and it leaves on grass. The pitch of the fan follows `seal`, so the driver can hear it. `spin_` kind `fan` turns the blades slowly enough to be seen and lets a disc of streaks do the rest. `lid` in its META paints the canopy from above, and `src/render/hull.js` holds the skin of the body, so that a livery can be drawn flat and laid over the shoulder without a step.
+
 ## How it fits together
-- **Three editions of every model:** one sold new, one works edition for loyal customers (Keeper tier), one legend that belonged to Cam and only appears at auction. Eighty-one exhibits. A marque may sell more than one model: loyalty is shared by the house, and the dealership shows one tab per car.
+- **Three editions of every model:** one sold new, one works edition for loyal customers (Keeper tier), one legend that belonged to Cam and only appears at auction. Eighty-four exhibits. A marque may sell more than one model: loyalty is shared by the house, and the dealership shows one tab per car.
 - **CP rating** decides which races admit a car. It is fitted to simulated lap times, so tuning moves the number and the stopwatch together.
 - **Money loop:** prizes, museum admissions (more and rarer cars draw more visitors), used-lot bargains. Used cars cannot be flipped at a profit.
 - **Six circuits so far:** Kiefernring (forest, 4.05 km: late sun, morning mist, clear noon), Yorugawa Loop (city at night, 3.99 km: dry or rain), Porto Sannita (Ligurian coast, 4.11 km: noon, sunset, first light) Stillwald (Swiss winter forest, 3.94 km: clear frost, snowfall, alpenglow), Bir Tharwan (one enormous room in the Saudi desert, 5.03 km on four levels: midday, afternoon with the doors open, evening) and Vaufagne (the Belgian Ardennes, 5.08 km with 105 metres of climb: between showers, rain on the moor only, fog in the valley).

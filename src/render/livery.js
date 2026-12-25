@@ -1,5 +1,6 @@
 // Paint schemes drawn on the body atlas in car metres: both(), top(), front(), rear() hand you X() and Y() in pixels.
 import { texture } from './signs.js'
+import { SPAN, sheetX, wrap } from './hull.js'
 const DISP = '"Bodoni Moda Variable", Didot, serif', DATA = '"Archivo Variable", Helvetica, sans-serif', N = 2048
 class Sheet {
   constructor(meta) { this.c = document.createElement('canvas'); const q = meta.h > 2.4 || meta.fine ? 2 : 1; this.c.width = this.c.height = N * q; this.g = this.c.getContext('2d'); this.g.scale(q, q) /* a house needs a bigger sheet */; this.L = meta.len / 2 + .05; this.W = meta.w / 2 + .05; this.H = meta.h + .02; this.mid = meta.mid; this.kx = N / (2 * this.L); this.kz = N * .25 / this.H; this.ky = N * .25 / (2 * this.W) }
@@ -557,6 +558,35 @@ const LIV = {
     })
     S.top((g, X, Y) => { lines(g, (x, y) => hill(x + .3, y + 1.35) + .10 * x, -3, 3, -1.25, 1.25, .03, .040, X, Y); g.save(); g.translate(X(1.98), Y(0)); g.scale(1, ty); g.rotate(-Math.PI / 2); const r = .20 * S.kx; g.fillStyle = '#e9e4d6'; g.beginPath(); g.arc(0, 0, r * 1.16, 0, 7); g.fill(); g.strokeStyle = T; g.lineWidth = 4; g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke(); for (let i = 0; i < 4; i++) { g.save(); g.rotate(i * Math.PI / 2); g.fillStyle = i ? '#8b7c66' : T; g.beginPath(); g.moveTo(0, -r * .98); g.lineTo(r * .17, 0); g.lineTo(-r * .17, 0); g.fill(); g.restore() } g.fillStyle = T; g.font = `700 ${r * .34}px ${DATA}`; g.textAlign = 'center'; g.fillText('N', 0, -r * 1.20); g.restore() })
     S.front((g, X, Y) => lines(g, (y, z) => hill(y + 3, z), -1.3, 1.3, .3, 2.5, .04, .040, X, Y)); S.rear((g, X, Y) => lines(g, (y, z) => hill(y - 3, z), -1.3, 1.3, .3, 2.5, .04, .040, X, Y))
+  },
+  wacht(S) { // Göschwand föhn watch: set as large as it would go, and then a little larger
+    const sy = S.kz / S.kx, ty = S.ky / S.kx, W = '#f6f4ee', PI = Math.PI
+    wrap(S, .262, (g, side) => { // letters built from one stroke and one circle, like everything else at Zgraggen, in metres
+      const h = .385, t = .118, a = h / 2, r = a - t / 2, w = 1.62, m = 1024 / SPAN, x0 = side > 0 ? 1.80 : -1.84; g.translate(sheetX(x0), 1024); g.scale(side * 2048 / 4.4 * w, -m * 1.16)
+      g.strokeStyle = g.fillStyle = W; g.lineWidth = t; g.lineJoin = 'round'; const st = f => { g.beginPath(); f(); g.stroke() }; let x = 0
+      st(() => { g.moveTo(x + .135, -.3); g.lineTo(x + .135, h * 1.12); g.arc(x + .235, h * 1.12, .10, PI, PI * .42, true) }); st(() => { g.moveTo(x, h * .86); g.lineTo(x + .30, h * .86) }); x += .335
+      st(() => g.ellipse(x + a * 1.06, a, r * 1.06, r, 0, 0, 2 * PI)); for (const s of [-1, 1]) { g.beginPath(); g.arc(x + a * 1.06 + s * .098, h + .108, .066, 0, 7); g.fill() } x += 2.12 * a + .062
+      for (const up of [h * 1.42, h]) { st(() => { g.moveTo(x + t / 2, -.3); g.lineTo(x + t / 2, up) }); st(() => { g.moveTo(x + t / 2, h - t / 2 - .125); g.arc(x + t / 2 + .125, h - t / 2 - .125, .125, PI, 0, true); g.lineTo(x + t / 2 + .25, -.3) }); x += t + .25 + .068 }
+    })
+    S.both((g, X, Y, k, side) => { const t = (s, x, z, h, w = 600) => S.word(g, s, X(x), Y(z), h, W, { sy, w, align: 'left' }), l = side > 0 ? .66 : -.30; g.fillStyle = '#cf1d14'; g.fillRect(0, Y(.236), N, Y(0) - Y(.236)); t('föhnwacht göschwand', l, .205, .034, 750); t('22.00   24.00   03.00', l, .165, .030, 500) })
+    S.top((g, X, Y) => { S.at(g, X(1.60), Y(0), S.kx, S.ky, 0, g => { g.lineWidth = 15; g.strokeStyle = W; g.beginPath(); g.arc(0, 0, 32, 0, 7); g.stroke(); g.fillStyle = W; for (const s of [-1, 1]) { g.beginPath(); g.arc(-55, s * 17, 8.6, 0, 7); g.fill() } })
+      S.word(g, 'bitte löschen', X(-.55), Y(0), .105, W, { sy: ty, w: 750, rot: -PI / 2 }) })
+  },
+  friseur(S) { // Salon Vreni: the hair starts at the badge and is blown back as far as the fan
+    let q = 1971; const rnd = () => (q = (q * 16807) % 2147483647) / 2147483647, sy = S.kz / S.kx, C = ['#6f2a12', '#8a3617', '#a4461d', '#b95526', '#c96a35', '#dc8a50'], PI = Math.PI, ease = t => t * t * (3 - 2 * t), cl = t => Math.min(1, Math.max(0, t))
+    // how far round the skin the hair hangs, from 0 in the middle of the lid to 1 at the sill: it stays above the doors, and goes over the back wheel
+    const low = x => .595 - .555 * (1 - ease(cl((2.10 - x) / 1.25))) + .032 * Math.sin(x * 2.1 + .4) + .055 * ease(cl((-.2 - x) / .8)) - .05 * ease(cl((-1.3 - x) / .8))
+    const lane = (l, x) => l.v * low(x) + (l.a * Math.sin(x * l.f + l.p) + .012 * Math.sin(x * 7.3 + l.p * 2)) * cl((2.05 - x) / .8) * (.35 + .65 * l.v)
+    const wide = (l, t, x) => l.w * Math.pow(Math.sin(PI * Math.min(.985, .02 + t * .97)), .55) * (.30 + .70 * cl((2.1 - x) / 1.1))
+    const lock = (g, l) => { const n = 60, E = [-1, 1].map(e => Array.from({ length: n + 1 }, (_, i) => { const t = i / n, x = l.x0 + (l.x1 - l.x0) * t; return [sheetX(x), 1024 * Math.max(-.01, lane(l, x) + e * wide(l, t, x))] })); g.fillStyle = l.c; g.beginPath(); [...E[0], ...E[1].reverse()].forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.closePath(); g.fill() }
+    wrap(S, 'round', (g, side) => { const off = side > 0 ? 0 : .8, L = []
+      for (let i = 0; i < 250; i++) { const big = i < 60, v = big ? (i % 30 + rnd()) / 30 : rnd(), out = v > .78; L.push({ v, w: big ? .030 + rnd() * .012 : .003 + rnd() * .011, a: .018 + rnd() * .012, f: 2.5 + rnd() * .5, p: v * 2.6 + rnd() * .35 + off, x0: big ? 2.10 - rnd() * .06 : 2.06 - rnd() * rnd() * 3, x1: out ? .1 - rnd() * 2.1 : -2.2, c: big ? C[(rnd() * 3) | 0] : C[1 + ((rnd() * 5) | 0)] }) }
+      for (let i = 0; i < 22; i++) { const x0 = 1.2 - rnd() * 2.3; L.push({ v: .95 + rnd() * .13, w: .0028 + rnd() * .0045, a: .016 + rnd() * .020, f: 2.2 + rnd() * 1.2, p: rnd() * 6, x0, x1: x0 - .8 - rnd() * 1.0, c: C[2 + ((rnd() * 3) | 0)] }) } // a few that got away
+      for (const l of L) lock(g, l) })
+    S.both((g, X, Y, k, side) => { const T = '#5b2110', a = side > 0 ? .60 : -.36, b = side > 0 ? -.36 : .60, t = (s, x, z, h, o) => S.word(g, s, X(x), Y(z), h, T, { sy, font: DISP, w: 600, ...o })
+      t('Salon Vreni', (a + b) / 2, .548, .062, { w: 700 }); [['Waschen', '3.\u2013'], ['Schneiden', '7.\u2013'], ['F\u00f6hnen', '4.\u2013']].forEach(([s, p], i) => { const z = .468 - i * .084; t(s, a, z, .088, { align: 'left', w: 600 }); t('Fr. ' + p, b, z, .060, { align: 'right', w: 600 }); g.fillStyle = T; for (let x = .175; x > -.135; x -= .030) { const u = side > 0 ? x : .24 - x; g.beginPath(); g.ellipse(X(u), Y(z - .024), 2.1, 2.1 * sy, 0, 0, 7); g.fill() } })
+    })
+    S.rear((g, X, Y, k) => { g.save(); g.translate(X(0), Y(.575)); g.scale(1, S.kz / k); g.fillStyle = '#5b2110'; g.font = `500 ${.040 * k}px ${DISP}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Kopf bitte zurücklehnen', -.60 * k, 0); g.fillText('4 Minuten', .60 * k, 0); g.restore() })
   },
 }
 const cache = new Map()

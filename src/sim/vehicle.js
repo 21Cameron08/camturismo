@@ -13,7 +13,7 @@ export class Vehicle {
     this.gear = 1; this.rpm = spec.idle; this.shiftT = 0; this.boost = 0; this.spool = .15; this.manual = false
     this.pitch = 0; this.roll = 0; this.pitchV = 0; this.rollV = 0; this.heave = 0; this.heaveV = 0
     this.speed = 0; this.vf = 0; this.vl = 0; this.slipF = 0; this.slipR = 0; this.spin = 0; this.lockF = 0; this.ax = 0; this.ay = 0
-    this.surface = 0; this.wheelRot = [0, 0]; this.air = false; this.hit = 0; this.hitSide = 0; this.offroad = false; this.beta = 0; this.wet = 1 - (1 - (opt.wet || 1)) * (1 - Math.max(spec.wade, opt.snow ? spec.snow ?? (spec.awd ? .4 : 0) : 0)); this.local = opt.local && track.rainK ? opt.local * (1 - spec.wade) : 0 // driven front wheels win back part of what snow takes; local: a shower over one part of the lap
+    this.seal = spec.fan ? 1 : 0; this.surface = 0; this.wheelRot = [0, 0]; this.air = false; this.hit = 0; this.hitSide = 0; this.offroad = false; this.beta = 0; this.wet = 1 - (1 - (opt.wet || 1)) * (1 - Math.max(spec.wade, opt.snow ? spec.snow ?? (spec.awd ? .4 : 0) : 0)); this.local = opt.local && track.rainK ? opt.local * (1 - spec.wade) : 0 // driven front wheels win back part of what snow takes; local: a shower over one part of the lap
     this.mods = { power: 1, grip: 1 }; this.dist = 0; this.scrape = 0; this.delta = 0; this.draft = 0
   }
   place(s, d, v = 0) {
@@ -47,12 +47,15 @@ export class Vehicle {
     // ---- loads
     const v2 = vf * vf, down = S.down * v2
     const W = m * G * load, tr = clamp(m * this.ax * S.cgh / L, -W * .32, W * .32)
-    const Nf = Math.max(W * S.front - tr + down * S.aeroF, m * .4), Nr = Math.max(W * (1 - S.front) + tr + down * (1 - S.aeroF), m * .4)
+    const surfs = surf === 0 ? 1 : surf === 1 ? .78 : .30
+    if (S.fan) { const to = this.air ? 0 : surfs; this.seal += (to - this.seal) * Math.min(1, dt * (to > this.seal ? 3.6 : 4.2)) } // a fan holds the car down at any speed, as long as there is a road under the skirt
+    const pull = S.fan * this.seal, held = 1 + pull / (m * G)
+    const Nf = Math.max(W * S.front - tr + down * S.aeroF + pull * S.fanF, m * .4), Nr = Math.max(W * (1 - S.front) + tr + down * (1 - S.aeroF) + pull * (1 - S.fanF), m * .4)
     const surfMu = surf === 0 ? 1 : surf === 1 ? .96 : T.env === 'city' ? .8 : T.env === 'hall' ? .88 : S.offroad
     const mu = S.grip * this.mods.grip * this.wet * surfMu * (this.local ? 1 - this.local * T.rainK[this.q.i] : 1)
     // ---- steering: limited to what the front tyres can use at this speed, eased by countersteer assist
     const beta = sp > 4 ? Math.atan2(vl, Math.abs(vf)) : 0; this.beta = beta
-    const need = Math.atan(L * mu * G * 1.12 / Math.max(v2, 30)), dmax = Math.min(S.lock, need + S.peakF * .92)
+    const need = Math.atan(L * mu * held * G * 1.12 / Math.max(v2, 30)), dmax = Math.min(S.lock, need + S.peakF * .92)
     const drift = clamp((Math.abs(beta) - .07) / .22, 0, 1), assist = this.opt.ai ? 1 : S.selfSteer
     let delta = -this.steer * dmax + 0
     // positive delta = steer left (yaw +). front wheels trail toward the direction of travel in a slide
@@ -123,7 +126,7 @@ export class Vehicle {
     const Iz = m * S.iz * L * L
     let Mz = a * (FyF * cosD + lF * sinD) - b * FyR
     if (S.vector && thr > .1) Mz += -this.steer * S.vector * m * clamp(sp / 15, 0, 1) // torque vectoring cars rotate on power
-    const rDes = clamp(vf * delta / L / (1 + S.under * v2), -mu * G / Math.max(sp, 6) * 1.15, mu * G / Math.max(sp, 6) * 1.15)
+    const rDes = clamp(vf * delta / L / (1 + S.under * v2), -mu * held * G / Math.max(sp, 6) * 1.15, mu * held * G / Math.max(sp, 6) * 1.15)
     if (!this.air) Mz += (rDes - this.r) * Iz * S.stab * (this.hand ? .25 : 1)
     const axF = Ff / m, ayL = Fl / m
     this.ax += (axF - this.ax) * Math.min(1, dt * 12); this.ay += (ayL - this.ay) * Math.min(1, dt * 12)

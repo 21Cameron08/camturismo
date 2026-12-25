@@ -8,8 +8,8 @@ export class Driver {
   }
   refresh() {
     const S = this.car.spec, T = this.car.track, m = this.car.mods
-    const g = S.grip * m.grip * this.car.wet * (T.env === 'city' ? 1 : 1)
-    const accel = S.exit || 8; this.v = T.profile(g * (.80 + .155 * this.skill), S.down, S.mass, Math.min(S.brake, g * 9.81) * (.58 + .22 * this.skill), accel, 110, T.env === 'alpine' ? 1.2 : T.env === 'ardenne' ? 1.6 : 0, this.car.local || 0)
+    const h = this.held = 1 + S.fan / (S.mass * 9.81), g = S.grip * m.grip * this.car.wet * h
+    const accel = S.exit || 8; this.v = T.profile(g * (.80 + .155 * this.skill), S.down / h, S.mass, Math.min(S.brake, g * 9.81) * (.58 + .22 * this.skill), accel, 110, T.env === 'alpine' ? 1.2 : T.env === 'ardenne' ? 1.6 : 0, this.car.local || 0)
   }
   step(dt, others = []) {
     const c = this.car, T = c.track, q = c.q, S = c.spec, v = Math.max(c.speed, 1), o = this.out; this.t += dt
@@ -36,7 +36,7 @@ export class Driver {
     const td = clamp(T.lineAt(q.s + look) + this.off + wob, -lim, lim), p = T.at(q.s + look, td, this.p)
     const dx = p.x - c.x, dz = p.z - c.z, sy = Math.sin(c.yaw), cy = Math.cos(c.yaw), lf = dx * sy + dz * cy, ll = dx * cy - dz * sy, L2 = lf * lf + ll * ll
     const kap = 2 * ll / Math.max(L2, 4); let delta = Math.atan(S.wb * kap) + (kap * v - c.r) * .10
-    const need = Math.atan(S.wb * S.grip * 9.81 * 1.12 / Math.max(v * v, 30)), dmax = Math.min(S.lock, need + S.peakF * .92)
+    const need = Math.atan(S.wb * S.grip * this.held * 9.81 * 1.12 / Math.max(v * v, 30)), dmax = Math.min(S.lock, need + S.peakF * .92)
     o.steer = clamp(-delta / dmax, -1, 1)
     // ---- speed
     const i = Math.floor(q.s / T.ds), a = this.v[i % T.n], ahead = this.v[(i + Math.floor(2 + v * .12 / T.ds)) % T.n]

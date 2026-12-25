@@ -47,6 +47,8 @@ class Car:
         mid = self.meta.get("mid", 0.0)
         P = V[T]; fn = N.mean(1); fn /= np.maximum(np.linalg.norm(fn, axis=1, keepdims=True), 1e-9)
         ax = np.argmax(np.abs(fn) * np.array([.8, 1.0, 1.05]), axis=1)
+        if self.meta.get("lid"):  # the canopy, and walls that face inwards, are painted from above: they share their height with the flanks
+            ax[(ax == 1) & ((M == MI["Paint2"]) | (P[..., 1].mean(1) * fn[:, 1] < 0))] = 2
         x = (P[..., 0] - mid) / (2 * L) + .5; y = P[..., 1] / (2 * W) + .5; z = P[..., 2] / H
         uv = np.zeros(P.shape[:2] + (2,))
         s = fn[:, 1] > 0

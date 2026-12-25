@@ -2,7 +2,7 @@
 const base = {
   idle: 900, launch: 3600, shift: .22, shiftAt: .965, cgh: .5, peakF: .135, peakR: .145, fall: .16, rearGrip: 1.05, down: .2, aeroF: .42,
   lock: .62, brake: 11.5, bias: .62, awd: 0, engBrake: 1.1, selfSteer: .8, iz: .25, stab: 2.6, under: .0004, powerOver: .8, offroad: .58, offDrag: .11,
-  susK: 90, susC: 11, pitchG: .0055, rollG: .0062, turbo: 0, hybrid: 0, vector: 0, steam: 0, spring: 0, wade: 0, traction: 1, // wade: share of the grip lost to rain that a car gets back; traction: grip along the car against grip across it
+  susK: 90, susC: 11, pitchG: .0055, rollG: .0062, turbo: 0, hybrid: 0, vector: 0, steam: 0, spring: 0, wade: 0, traction: 1, fan: 0, fanF: .45, // fan: newtons of pull towards the road at any speed; wade: share of the grip lost to rain that a car gets back; traction: grip along the car against grip across it
 }
 const mk = o => ({ ...base, ...o })
 export const SPECS = {
@@ -84,6 +84,9 @@ export const SPECS = {
   // A thousand horsepower and nothing to carry. The air does the holding: brave in the fast corners, careful in the slow ones.
   fly: mk({ mass: 800, wb: 3.56, front: .455, width: 2.0, len: 5.58, r: .360, torque: 530, redline: 12500, idle: 3200, launch: 8200, curve: [.40, .52, .66, .80, .91, .98, 1, 1, .97, .90],
     gears: [3.15, 2.42, 1.96, 1.64, 1.41, 1.24, 1.10, 1.0], final: 5.3, grip: 1.24, traction: 1.45, drag: .98, brake: 21, bias: .58, cgh: .27, hybrid: 120, turbo: .16, turboUp: 5, down: 3.5, aeroF: .45, peakF: .100, peakR: .108, fall: .24, rearGrip: 1.06, stab: 3.6, powerOver: .80, engBrake: 2.2, selfSteer: .62, iz: .23, lock: .42, rollG: .0009, pitchG: .0012, susK: 300, susC: 26, shift: .035, offroad: .34, offDrag: .16, exit: 11, hp: 1004 }),
+  // Held down by a fan, so a hairpin is worth the same to it as a bend at speed. Quick where the others are slow, only good where they are quick, and lost without a road under it.
+  foehn: mk({ mass: 1050, wb: 2.66, front: .425, width: 1.99, len: 4.50, r: .358, torque: 556, redline: 10800, idle: 1300, launch: 6200, curve: [.40, .52, .64, .76, .86, .94, .99, 1, .98, .92],
+    gears: [3.25, 2.42, 1.90, 1.55, 1.30, 1.11, .96], final: 4.55, grip: 1.10, drag: .58, brake: 15.0, cgh: .37, down: 1.0, aeroF: .45, fan: 4200, fanF: .475, peakF: .118, peakR: .130, fall: .14, rearGrip: 1.06, stab: 3.0, powerOver: .80, selfSteer: .78, lock: .58, rollG: .0018, pitchG: .0022, susK: 185, susC: 18, shift: .06, offroad: .52, offDrag: .13, engBrake: 1.6, hp: 755 }),
   // Four point nine tonnes with somewhere to be. Slow to turn, slower to stop, and snow is what it was built to stand on. Whatever it leans on will move.
   pardon: mk({ mass: 4900, wb: 3.30, front: .52, width: 2.36, len: 5.86, r: .490, torque: 3050, redline: 3200, idle: 620, launch: 1500, curve: [.62, .86, 1, 1, .99, .96, .92, .86, .78, .66],
     gears: [5.00, 3.35, 2.32, 1.68, 1.27, 1.0], final: 3.12, grip: 1.105, drag: 2.4, brake: 11.0, cgh: .98, turbo: .46, turboUp: 1.7, awd: .46, vector: .5, peakF: .160, peakR: .175, fall: .05, rearGrip: 1.05, stab: 2.9, under: .0003, powerOver: .80, selfSteer: .95, lock: .72, engBrake: 1.6, iz: .20, rollG: .0165, pitchG: .0118, susK: 28, susC: 4.4, shift: .30, offroad: .94, offDrag: .018, wade: .45, snow: 1.08, hp: 850 }),

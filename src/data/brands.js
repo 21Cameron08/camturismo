@@ -1,4 +1,4 @@
-// The fourteen marques. Everything here is presented to the player as fact.
+// The fifteen marques. Everything here is presented to the player as fact.
 export const BRANDS = {
   kazehaya: {
     name: 'Kazehaya', full: 'Kazehaya Motor Works', jp: '風早', country: 'Japan', city: 'Iwatobi, Gunma', founded: 1951, founder: 'Kazehaya Tetsuo', motto: 'Arrive before the wind', colour: '#b3161c', ink: '#f6f1e6', plate: 'jp', plateText: '群馬 86-08', wing: 'East Wing',
@@ -200,6 +200,21 @@ export const BRANDS = {
       [2016, 'The ten-thousandth avalanche. Every one of them had been asked for.'],
     ],
     archive: ['Odile Tremblay to the slope above Sorrow Pass, March 1960: "Madame, I had no idea. We were trying it for a wedding. Please accept my apologies, and those of the couple, who are well, and have gone round the other way."', 'Sign at the lower gate, Sorrow Pass, since 1964: "ROAD CLOSED 6 TO 7 A.M. THE MOUNTAIN IS BEING ASKED."', 'Complaints book, 1988, complete: "A lady in Golden says that one of our trucks said pardon to her, and that she had not done anything. We have written to explain that it was us."'],
+  },
+  zgraggen: {
+    name: 'Zgraggen', full: 'Zgraggen Ventilatoren AG', country: 'Switzerland', city: 'Göschwand, Uri', founded: 1882, founder: 'Alois Zgraggen', motto: 'Es zieht', colour: '#a3a9a6', ink: '#15191a', plate: 'ch', plateText: 'UR 1882', wing: 'The North Portal',
+    blurb: 'Since 1882 they have made the fans for long tunnels, and for a hundred and forty years they made nothing else. When somebody suggested a sports car they built the only thing they know how to build, and put two seats in it. The motto means "There is a draught". It can also mean "It pulls".',
+    history: [
+      [1882, 'The railway tunnel under the mountain is opened. It is fifteen kilometres long, and the smoke stays in it. Alois Zgraggen, whose inn stands at the north door, takes the wheel off the sawmill, sets it up in the tunnel mouth and has the river turn it. By evening they can smell his supper at the other end.'],
+      [1883, 'The canton of Uri has a bull on its flag, with a red ring through its nose. Alois asks whether he may use it. He is told that the bull belongs to the canton. He says that he only wanted the ring.'],
+      [1924, 'The trains become electric, and there is no more smoke. The fan is switched off. It is so quiet in Göschwand that nobody can sleep. On the third night it is switched on again.'],
+      [1951, 'The first fan that can run in either direction. Göschwand sets it to bring the warm air up from the south. The south sends a telegram, asking for it back.'],
+      [1980, 'A road tunnel is opened beside the railway, with twenty-two of their fans in it. On the first morning they are all started at once. A bishop has come to bless them. His hat is returned by post.'],
+      [2009, 'Racing teams rent the service tunnel at night, because it is always dry. Regula Zgraggen, fourth of the name, watches a car go by. It has wings on it. She asks what holds it down when it is going slowly, and is told that nothing does. She goes back to her office and thinks about that for nine years.'],
+      [2022, 'The Föhn goes on sale. In the catalogue it comes between the forty-centimetre fan and the fifty.'],
+      [2024, 'The first fan of all, the wheel from the sawmill, is found to be still running. Nobody had liked to stop it. The sawmill has written again.'],
+    ],
+    archive: ['Alois Zgraggen to the railway company, 1882: "The smoke has now left. I enclose my bill for one wheel, and another from the sawmill, which had been using it."', 'Telephone log, 8 November 1982, complete: "03.10. A gentleman rang to say that there is a draught. Thanked him."', 'Guarantee, 2022: "The fan is guaranteed for one hundred years. The car is guaranteed for as long as it can keep up with the fan."'],
   },
 }
 export const TIERS = [

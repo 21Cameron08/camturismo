@@ -56,7 +56,11 @@ const LAMPS_F = (coat) => `{ vec3 Rw = inverseTransformDirection(reflect(-geomet
 export const FINISH = { gloss: [.42, 0, 1, .03], metal: [.38, .62, 1, .03], pearl: [.34, .45, 1, .02], matte: [.62, .1, 0, .3], satin: [.4, .5, .35, .25], chrome: [.06, 1, 1, .02] }
 const lin = c => new THREE.Color(c)
 // Soft dark patch under a car: a blurred rounded box, computed so every browser draws the same one
-let shadeT; export function shadeTexture() {
+let shadeT, streakT; const streaks = () => { // light smeared round a circle
+  if (streakT) return streakT; const N = 256, d = new Uint8Array(N * N * 4), h = i => { const x = Math.sin(i * 127.1) * 43758.5; return x - Math.floor(x) }; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const a = Math.atan2(y - N / 2 + .5, x - N / 2 + .5), r = Math.hypot(x - N / 2 + .5, y - N / 2 + .5) / (N / 2), u = (a / (2 * Math.PI) + .5 + r * .06) * 11, k = Math.floor(u), f = u - k, m = (.5 + .5 * Math.cos(f * 2 * Math.PI)) ** 2, i = (y * N + x) * 4, c = 60 + 150 * m * (.6 + .4 * h(k)); d[i] = d[i + 1] = d[i + 2] = c; d[i + 3] = 40 + 120 * m }
+  streakT = new THREE.DataTexture(d, N, N); streakT.colorSpace = THREE.SRGBColorSpace; streakT.magFilter = streakT.minFilter = THREE.LinearFilter; streakT.needsUpdate = true; return streakT
+}
+export function shadeTexture() {
   if (shadeT) return shadeT; const W = 64, H = 128, d = new Uint8Array(W * H * 4); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const px = Math.abs(x + .5 - W / 2) - 7, py = Math.abs(y + .5 - H / 2) - 39, q = Math.hypot(Math.max(px, 0), Math.max(py, 0)) + Math.min(Math.max(px, py), 0), t = Math.min(1, Math.max(0, 1 - q / 23)); d[(y * W + x) * 4 + 3] = 255 * t * t * (3 - 2 * t) }
   shadeT = new THREE.DataTexture(d, W, H, THREE.RGBAFormat); shadeT.magFilter = shadeT.minFilter = THREE.LinearFilter; shadeT.needsUpdate = true; return shadeT
 }
@@ -122,7 +126,13 @@ export class CarView {
   // the balance keeps its own time, the train follows the road wheels, the key follows the spring
   // the gun on a roof looks where the car is going to be, and sits back when it has spoken
   // a weathervane swings into the wind of its own passage; a rocking chair rolls on its runners when the porch under it speeds up or slows down
+  // a fan at speed is a blur with blades in it: the blades turn slowly enough to be seen, a disc of streaks does the rest
   turn(t, roll, wound, v) { if (this.spins) for (const s of this.spins) {
+    if (s.kind === 'fan') {
+      const dt = Math.min(.05, Math.max(0, t - (s.t ?? t))), on = v ? 1 : .22; s.t = t; s.w ??= on; s.w += (on - s.w) * Math.min(1, dt * 1.4); s.h.rotation.z += s.w * 9 * dt
+      if (v && !s.blur) { s.blur = new THREE.Mesh(new THREE.RingGeometry(s.r[0], s.r[1], 64), new THREE.MeshStandardMaterial({ map: streaks(), transparent: true, depthWrite: false, roughness: .45, metalness: .5 })); s.blur.position.set(s.pivot[1], s.pivot[2], s.pivot[0] - .060); s.blur.rotation.y = Math.PI; this.body.add(s.blur) }
+      if (s.blur) { s.blur.rotation.z += (13 + 6 * (1 - (v?.seal ?? 1))) * dt; s.blur.material.opacity = .62 * s.w } continue
+    }
     if (s.kind === 'aim') {
       const dt = Math.min(.05, Math.max(0, t - (s.t ?? t))), p = s.pivot; s.t = t; s.a ??= 0; this.kick = Math.max(0, (this.kick || 0) - dt * 2.2); const q = this.kick * this.kick, to = v ? Math.max(-.75, Math.min(.75, (v.r || 0) * s.k + (v.speed < 1 ? Math.sin(t * .5) * .16 : 0))) : 0
       s.a += (to - s.a) * (1 - Math.exp(-dt * 3.2)); s.h.rotation.set(-q * .11, s.a, 0, 'YXZ'); s.h.position.set(p[1] - Math.sin(s.a) * q * .13, p[2], p[0] - Math.cos(s.a) * q * .13); s.tip = [s.muzzle[1] - p[1], s.muzzle[2] - p[2], s.muzzle[0] - p[0]]; continue
