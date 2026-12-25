@@ -54,7 +54,7 @@ Three of them bend the rules of the simulation. `approach` has a turbine that sp
 - **Three editions of every model:** one sold new, one works edition for loyal customers (Keeper tier), one legend that belonged to Cam and only appears at auction. Seventy-eight exhibits. A marque may sell more than one model: loyalty is shared by the house, and the dealership shows one tab per car.
 - **CP rating** decides which races admit a car. It is fitted to simulated lap times, so tuning moves the number and the stopwatch together.
 - **Money loop:** prizes, museum admissions (more and rarer cars draw more visitors), used-lot bargains. Used cars cannot be flipped at a profit.
-- **Four circuits so far:** Kiefernring (forest, 4.05 km: late sun, morning mist, clear noon), Yorugawa Loop (city at night, 3.99 km: dry or rain), Porto Sannita (Ligurian coast, 4.11 km: noon, sunset, first light) and Stillwald (Swiss winter forest, 3.94 km: clear frost, snowfall, alpenglow).
+- **Five circuits so far:** Kiefernring (forest, 4.05 km: late sun, morning mist, clear noon), Yorugawa Loop (city at night, 3.99 km: dry or rain), Porto Sannita (Ligurian coast, 4.11 km: noon, sunset, first light) Stillwald (Swiss winter forest, 3.94 km: clear frost, snowfall, alpenglow) and Bir Tharwan (one enormous room in the Saudi desert, 5.03 km on four levels: midday, afternoon with the doors open, evening).
 - **Picture:** Automatic starts High and steps down if frames stay slow.
 
 ## Small rules that belong to one car
@@ -83,10 +83,23 @@ A village in the Bernese Oberland with a law against noise. Fresh snow absorbs i
 - Mountains are part of the track model and stand up to 7 km away, so the camera sees further here than elsewhere.
 - Sound: snow under the tyres, a hard hiss on ice, planks on the bridge, cowbells where people stand, one church bell, the train.
 
+## Bir Tharwan
+A racing hall 856 metres long in the Eastern Province of Saudi Arabia, and the property of one family. The Tharwans (and Tharwan Petroleum) are invented, like every company in the game. They drilled for water in 1951, 1953 and 1958 and found oil each time; in 1961 they found water, and named the place after that. *Bir* is a well. The lake in the middle is the fourth one. The dhow on it is 31 metres long and the doors are 14, and nobody on the staff will discuss it. The tone is hospitality without limit, never a joke about anybody's country.
+
+One lap, in order: start straight between the stands; Al-Bab, the gate; down to Al-Khazzan, the cistern under the lake, nine metres below the floor; up past the glass front (Al-Zujaj) and along the balcony over it all; Al-Lawlab, a full turn and a half round the family's car tower, dropping from the fourth level; the flowing middle sector on bridges over the garden and the lake; down off Ash-Shurfa, round the garden, up over the start straight on Al-Qantara, and home.
+
+- **It crosses itself twelve times.** Anything that asks "which bit of road is this?" must use the car's own place on the track (`q.i`), never the nearest point on the plan: cameras, mirror, sound, car lighting and `Land.at` all do. Decks clear the road below by at least 8.3 metres. The map in the corner draws the levels in order, lowest and palest first.
+- **Light** is baked twice in Blender (`blender/tracks/tharwan.py`, `bake`): how much of the roof each point can see, and how much lamplight reaches it. `src/render/plex.js` mixes the two for the hour (`HOURS`), so one model serves midday, afternoon and evening. Sunlight comes through the roof lattice as a pattern worked out in the shader; in the afternoon it comes through the west front instead. Eyes take a second to get used to the cistern.
+- The building is cut into cells, and the hall and the cistern are separate groups: deep in the cistern the hall is not drawn at all, and each way out has its light painted on.
+- The big screens show the running order and the cars on the map, once a second (`liveBoard` in `signs.js`).
+- The floor is polished and grips like a dry road. The green verge costs a little speed and nothing else.
+- `props_plex.glb` is only loaded here. Arabic lettering is Reem Kufi, cut down to the letters used (`src/fonts/kufi-signs.woff2`, licence beside it).
+- Sound: a long echo on every engine, fountains, a full house by the stands, a four-note chime, falcons, and drips and a closer echo in the cistern.
+
 ## Wheels and the ground
 The driving model treats a car as one point on a smooth road; what is drawn is stricter. `src/sim/stance.js` puts every wheel on the ground as it is modelled (`Track.touch`: road, kerbs, and through `Land` the terrain beside them), then lets the body lean inside its suspension travel without reaching the road. It never feeds back into the driving, so lap times do not depend on it. Ground must reach the barrier everywhere: `test/ground.test.mjs` drives every car on every track and fails on a sunken tyre, a body in the road or a hole in the verge.
 
 ## Next, in rough order
 1. More cars, one new marque at a time.
-2. More circuits: desert oval, something indoors.
+2. More circuits: a desert oval, a hill climb.
 3. More halls and race displays: `THEMES` in `src/render/museum.js` and the `data-hall` rules in `src/ui/style.css`.

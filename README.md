@@ -35,7 +35,7 @@ npm run build    # dist/ and the single offline file
 Every car, prop and track is a Python script for Blender 5.3.
 
 ```bash
-pip install bpy==5.3.1
+pip install bpy==5.3.1 shapely scipy
 python blender/build.py hachi --export            # one car from blender/cars
 (cd blender && python -m tracks.stillwald)        # one track from blender/tracks
 (cd blender && python -m tracks.props)            # trees, houses, boats, crowds

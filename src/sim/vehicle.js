@@ -48,7 +48,7 @@ export class Vehicle {
     const v2 = vf * vf, down = S.down * v2
     const W = m * G * load, tr = clamp(m * this.ax * S.cgh / L, -W * .32, W * .32)
     const Nf = Math.max(W * S.front - tr + down * S.aeroF, m * .4), Nr = Math.max(W * (1 - S.front) + tr + down * (1 - S.aeroF), m * .4)
-    const surfMu = surf === 0 ? 1 : surf === 1 ? .96 : T.env === 'city' ? .8 : S.offroad
+    const surfMu = surf === 0 ? 1 : surf === 1 ? .96 : T.env === 'city' ? .8 : T.env === 'hall' ? .88 : S.offroad
     const mu = S.grip * this.mods.grip * this.wet * surfMu
     // ---- steering: limited to what the front tyres can use at this speed, eased by countersteer assist
     const beta = sp > 4 ? Math.atan2(vl, Math.abs(vf)) : 0; this.beta = beta
@@ -112,7 +112,7 @@ export class Vehicle {
     let FyR = -Math.sign(alR) * maxR * slipCurve(this.slipR, S.fall * .8) * useR * S.rearGrip
     if (this.air) { FyF = FyR = 0; FxF = FxR = 0; BF = BR = 0 }
     // ---- resistances
-    const dragC = S.drag * (1 - this.draft), roll = m * G * (.012 + (surf === 2 ? (T.env === 'city' ? .02 : S.offDrag) : 0))
+    const dragC = S.drag * (1 - this.draft), roll = m * G * (.012 + (surf === 2 ? (T.env === 'city' ? .02 : T.env === 'hall' ? .015 : S.offDrag) : 0))
     const cosD = Math.cos(delta), sinD = Math.sin(delta), lF = this.air ? 0 : longF, lR = this.air ? 0 : longR
     let Ff = Fx + lF * cosD - FyF * sinD + lR - dragC * vf * Math.abs(vf) - (Math.abs(vf) > .2 ? Math.sign(vf) * roll : vf * roll)
     let Fl = FyF * cosD + lF * sinD + FyR

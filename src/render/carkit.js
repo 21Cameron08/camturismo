@@ -41,9 +41,9 @@ export const loadKit = (id, low = false) => once(`kit:${id}:${low}`, async () =>
   return { id, meta, nodes: out, low }
 })
 
-const AO_F = `float cAO = mix(vInfo.y, 1., uCab); reflectedLight.indirectDiffuse *= cAO; reflectedLight.indirectSpecular *= mix(cAO * cAO, 1., .15); reflectedLight.directDiffuse *= mix(cAO, 1., .55);
+const AO_F = `float cAO = mix(vInfo.y, 1., uCab); reflectedLight.indirectDiffuse *= cAO * uAmb; reflectedLight.indirectSpecular *= mix(cAO * cAO, 1., .15) * mix(uAmb, 1., .4); reflectedLight.directDiffuse *= mix(cAO, 1., .55) * uSunK; reflectedLight.directSpecular *= uSunK;
 #ifdef USE_CLEARCOAT
-clearcoatSpecularIndirect *= mix(cAO * cAO, 1., .12);
+clearcoatSpecularIndirect *= mix(cAO * cAO, 1., .12) * mix(uAmb, 1., .4); clearcoatSpecularDirect *= uSunK;
 #endif
 `
 const INFO_V = `attribute vec2 info; varying vec2 vInfo;`, INFO_F = `varying vec2 vInfo; uniform float uCab;`
@@ -65,11 +65,11 @@ const fitOf = kit => kit.fit ||= (() => { const T = []; for (const g of Object.v
 export class CarView {
   constructor(kit, look = {}, opt = {}) {
     this.kit = kit; this.meta = kit.meta; this.group = new THREE.Group(); this.body = new THREE.Group(); this.group.add(this.body); this.wheels = []; this.opt = opt
-    this.u = { uCab: { value: 0 }, uPal: { value: SOLID.map(n => new THREE.Vector4(...PAL[n].slice(0, 4))) }, uMet: { value: SOLID.map(n => PAL[n][4]) }, uLamp: { value: new Float32Array(6).fill(.08) }, uGlowC: { value: new THREE.Vector3(...(kit.meta.glow || LAMP_COL[5])) }, uTop: { value: new THREE.Color(0, 0, 0) }, uLampP: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uLampC: { value: Array.from({ length: 6 }, () => new THREE.Color(0, 0, 0)) }, uHeat: { value: 0 } }
+    this.u = { uCab: { value: 0 }, uPal: { value: SOLID.map(n => new THREE.Vector4(...PAL[n].slice(0, 4))) }, uMet: { value: SOLID.map(n => PAL[n][4]) }, uLamp: { value: new Float32Array(6).fill(.08) }, uGlowC: { value: new THREE.Vector3(...(kit.meta.glow || LAMP_COL[5])) }, uTop: { value: new THREE.Color(0, 0, 0) }, uAmb: { value: 1 }, uSunK: { value: 1 }, uLampP: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uLampC: { value: Array.from({ length: 6 }, () => new THREE.Color(0, 0, 0)) }, uHeat: { value: 0 } }
     this.makeMaterials(); this.build(); this.setLook(look)
   }
   makeMaterials() {
-    const U = this.u, lamps = 'uniform vec4 uLampP[6]; uniform vec3 uLampC[6]; uniform vec3 uTop;'
+    const U = this.u, lamps = 'uniform vec4 uLampP[6]; uniform vec3 uLampC[6]; uniform vec3 uTop; uniform float uAmb, uSunK;' // uAmb and uSunK: how much of the room's light, and of the sun, reaches this car
     const mk = () => { const u = { ...U, uLiv: { value: null }, uLivOn: { value: 0 }, uFlop: { value: new THREE.Color(0, 0, 0) }, uFlopA: { value: 0 } }; const m = mat(THREE.MeshPhysicalMaterial, { roughness: .4, metalness: 0, clearcoat: 1, clearcoatRoughness: .03 }, {
       key: 'paint', noise: false, uniforms: u, vHead: INFO_V + 'varying vec2 vLuv;', vMain: 'vInfo = info; vLuv = uv;', fHead: INFO_F + lamps + 'varying vec2 vLuv; uniform sampler2D uLiv; uniform float uLivOn; uniform vec3 uFlop; uniform float uFlopA; float livA;',
       fColor: `livA = 0.; if (uLivOn > .5) { vec4 lv = texture2D(uLiv, vLuv); livA = lv.a; } diffuseColor.rgb = mix(diffuseColor.rgb, uLivOn > .5 ? texture2D(uLiv, vLuv).rgb / max(livA, .001) : diffuseColor.rgb, livA);`,

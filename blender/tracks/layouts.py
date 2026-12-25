@@ -56,6 +56,45 @@ STILLWALD = [
 ]
 
 
+def corners(P, step=9.):
+    """Straights joined by arcs: P = (x, y, radius) per corner, or ("arc", cx, cy, r, from, to) in degrees. Evenly spaced points, a corner point for every bend."""
+    from math import atan2, cos, sin, tan, radians, hypot, pi, ceil
+    seg = []; n = len(P)
+    pt = lambda k, end: P[k % n][:2] if P[k % n][0] != "arc" else tuple(P[k % n][1 + i] + P[k % n][3] * f(radians(P[k % n][4 + end])) for i, f in enumerate((cos, sin)))
+    for k in range(n):
+        c = P[k]
+        if c[0] == "arc":
+            _, cx, cy, r, a, b = c; m = max(2, ceil(abs(radians(b - a)) * r / step)); seg.append([(cx + r * cos(radians(a + (b - a) * i / m)), cy + r * sin(radians(a + (b - a) * i / m))) for i in range(m + 1)]); continue
+        x, y, r = c; a, b = pt(k - 1, 1), pt(k + 1, 0); u = (a[0] - x, a[1] - y); v = (b[0] - x, b[1] - y); lu, lv = hypot(*u), hypot(*v); u = (u[0] / lu, u[1] / lu); v = (v[0] / lv, v[1] / lv)
+        th = atan2(u[0] * v[1] - u[1] * v[0], u[0] * v[0] + u[1] * v[1]); t = r / tan(abs(th) / 2); h = r / sin(abs(th) / 2); w = (u[0] + v[0], u[1] + v[1]); lw = hypot(*w); o = (x + w[0] / lw * h, y + w[1] / lw * h)
+        if P[k - 1][0] != "arc": assert t < lu + 1e-6, ("corner too close to the one before", c)
+        s0 = (x + u[0] * t, y + u[1] * t); a0 = atan2(s0[1] - o[1], s0[0] - o[0]); sw = (pi - abs(th)) * (1 if th < 0 else -1); m = max(2, ceil(abs(sw) * r / step)); seg.append([(o[0] + r * cos(a0 + sw * i / m), o[1] + r * sin(a0 + sw * i / m)) for i in range(m + 1)])
+    out = []
+    for k in range(n):
+        out += seg[k]; a, b = seg[k][-1], seg[(k + 1) % n][0]; e = seg[k][-2]; assert (b[0] - a[0]) * (a[0] - e[0]) + (b[1] - a[1]) * (a[1] - e[1]) > 0, ("corners overlap after", P[k])
+        d = hypot(b[0] - a[0], b[1] - a[1]); m = max(1, round(d / step)); out += [(a[0] + (b[0] - a[0]) * i / m, a[1] + (b[1] - a[1]) * i / m) for i in range(1, m)]
+    return out
+
+
+# Bir Tharwan, under one roof. Floors: cistern -9, ground 0, gallery +9, high road +18.
+THARWAN = [
+    (372, -205, 46),                                   # 1 Al-Bab: hard left at the end of the straight
+    (376, -34, 54),                                    # 2 and left again, down under the lake
+    (150, -26, 180), (20, -70, 210), (-120, -28, 210), (-240, -50, 170),   # Al-Khazzan: the cistern, flat out between the columns
+    (-356, -14, 48),                                   # 3 right, and up
+    (-350, 196, 60),                                   # 4 right again, banked, along the glass
+    (-188, 218, 190), (-92, 182, 104), (8, 218, 104), (110, 196, 210),     # 5, 6 As-Sarab: a kink nobody sees until it is there
+    ("arc", 240, 122, 60, 96, -352),                   # 7 Al-Lawlab: the spiral, once round and a quarter, banked
+    (304, 10, 50),                                     # 8 out of the spiral, right, over the way down
+    (172, -56, 66), (62, 66, 60), (-66, -120, 66), (-166, 70, 60),         # 9 to 12 the arabesque: over the lake, over the garden
+    (-290, 62, 42), (-280, -126, 40),                  # 13, 14 the balcony: left, left, and down
+    (-180, -124, 60), (-112, -36, 60), (-12, -50, 74), (46, -134, 52), (116, -90, 52),     # 15, 16 the garden, underneath it all
+    (196, -90, 27.5), (188, -148, 27.5),               # 17 the well: right, all the way round
+    (50, -148, 120), (-80, -258, 100),                 # 18 up and over the start
+    (-366, -258, 26), (-362, -205, 26),                # 19 the last right
+]
+
+
 def stillwald():
     t = Track(STILLWALD, start=165, bank_max=.06)
     t.barriers(3.0, 7, 65); t.raceline(1.45); t.kerbs(1 / 95, 3)
@@ -77,4 +116,23 @@ def kiefernring():
 def yorugawa():
     t = Track(YORUGAWA, start=330, bank_max=.06)
     t.barriers(1.6, 0); t.raceline(1.6); t.kerbs(1 / 90, 2)
+    return t
+
+
+def tharwan():
+    import numpy as np
+    from scipy.interpolate import PchipInterpolator
+    from tracks.common import psmooth
+    P = [(x, y, 0, 6.6) for x, y in corners(THARWAN)]; t = Track(P); g = np.argmin(np.hypot(t.p[:, 0] + 120, t.p[:, 1] + 205))
+    t = Track(P, start=g * t.ds, bank_max=.085, bank_gain=1.1); s = np.arange(t.n) * t.ds
+    m = lambda x, y, a, b: next(v for v in s[(s > a) & (s < b)][np.argsort(np.hypot(*(t.p[(s > a) & (s < b)] - (x, y)).T))])  # metres along at a place
+    t2, k3, t4, sar = m(372, -80, 480, 700), m(-270, -44, 1150, 1450), m(-352, 120, 1400, 1700), m(-92, 190, 1700, 2100); top, out = m(236, 182, 2000, 2400), m(302, 60, 2450, 2850)
+    bal, dn = m(-285, -60, 3300, 3750), m(-190, -122, 3400, 3850); well, S0, S1 = m(214, -119, 3900, 4400), m(-14, -205, 4100, 4600), m(-290, -258, 4350, 4900)
+    Z = [(0, 0), (t2 + 60, 0), (t2 + 225, -9), (k3 - 50, -9), (k3 + 60, -.6), (k3 + 100, .3), (t4 - 40, 6.0), (t4 + 60, 9.4), (sar - 90, 14.2), (sar + 5, 13), (sar + 95, 13.8), (top - 110, 17.6), (top, 18.6), (top + 372, 9.2), (out - 20, 7.8), (out + 40, 7.8), (out + 160, 9), (out + 300, 10.8), (out + 470, 9), (bal, 9), (dn + 26, 0), (well + 45, 0), (S0 - 30, 9.1), (S0 + 45, 9), (S1, .3), (S1 + 60, 0), (t.L, 0)]
+    a, b = np.array(Z).T; assert (np.diff(a) > 0).all(), Z
+    t.z = psmooth(PchipInterpolator(a, b)(s), 7)
+    for lo, hi, k in ((t4 - 10, t4 + 175, 2.0), (top + 10, out - 30, 1.85), (k3 - 50, k3 + 45, 2.6), (S0 + 50, S0 + 165, 6.)): t.bank = t.bank * (1 + (k - 1) * psmooth(((s > lo) & (s < hi)).astype(float), 8)) # the two bowls, and two crests that would otherwise throw a tall car at the wall
+    t.w[:] = 6.6; st = (s < t2 - 110) | (s > t.L - 240); t.w[st] = 7.6; sp = (s > top - 30) & (s < out); t.w[sp] = 6.9; t.w = psmooth(t.w, 10)
+    t.barriers(2.6, 7, 60, level=5.5); t.raceline(1.45); t.kerbs(1 / 95, 3)
+    t.place = dict(t2=t2, k3=k3, t4=t4, sar=sar, top=top, out=out, bal=bal, dn=dn, well=well, S0=S0, S1=S1)
     return t

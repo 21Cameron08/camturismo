@@ -62,8 +62,8 @@ class Track:
         w = self.w[i]; dc = np.clip(d, -w, w)
         return self.z[i] + self.bank[i] * dc - .035 * np.maximum(np.abs(d) - w, 0)
 
-    def barriers(self, default, wide=None, corner_r=90, minimum=None, taper=14):
-        """Barrier distance each side. Outside of corners gets run-off, inside is limited by radius."""
+    def barriers(self, default, wide=None, corner_r=90, minimum=None, taper=14, level=1e9):
+        """Barrier distance each side. Outside of corners gets run-off, inside is limited by radius. Road more than `level` metres higher or lower is no neighbour."""
         n = self.n; b = np.full((n, 2), default, float) + self.w[:, None]
         if wide:
             sev = np.clip(np.abs(psmooth(self.k, 6)) * corner_r, 0, 1)
@@ -86,7 +86,7 @@ class Track:
             for i in range(n):
                 while b[i, side] > self.w[i] + 1.2:
                     q = self.p[i] + self.nl[i] * sg * b[i, side]
-                    near = [j for j in T.query_ball_point(q, b[i, side] * .98) if min((j - i) % n, (i - j) % n) * self.ds > b[i, side] * 3]
+                    near = [j for j in T.query_ball_point(q, b[i, side] * .98) if min((j - i) % n, (i - j) % n) * self.ds > b[i, side] * 3 and abs(self.z[i] - self.z[j]) < level]
                     if not near:
                         break
                     b[i, side] -= .5

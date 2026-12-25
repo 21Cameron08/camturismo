@@ -1,15 +1,17 @@
 // Everything printed: neon signs, trackside boards, road boards, number plates. Drawn to canvas once.
 import * as THREE from 'three'
 import neonUrl from '../fonts/neon-signs.woff2?url'
+import kufiUrl from '../fonts/kufi-signs.woff2?url'
 
 let ready
 export const fonts = () => ready ||= (async () => {
-  try { const f = new FontFace('CT Neon', `url(${neonUrl})`); document.fonts.add(await f.load()) } catch { /* falls back to a system face */ }
+  for (const [n, u] of [['CT Neon', neonUrl], ['CT Kufi', kufiUrl]]) try { const f = new FontFace(n, `url(${u})`); document.fonts.add(await f.load()) } catch { /* falls back to a system face */ }
   await Promise.all(['500 40px "Bodoni Moda Variable"', '700 40px "Archivo Variable"', '500 40px "Archivo Variable"'].map(f => document.fonts.load(f).catch(() => 0)))
 })()
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')] }
 export const texture = (c, o = {}) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = o.aniso || 8; if (o.repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; if (o.gltf) t.flipY = false; return t }
 const NEON = '"CT Neon", "Hiragino Kaku Gothic StdN", "Yu Gothic", "Noto Sans CJK JP", sans-serif', DISP = '"Bodoni Moda Variable", Didot, serif', DATA = '"Archivo Variable", Helvetica, sans-serif'
+const KUFI = '"CT Kufi", "Geeza Pro", "Segoe UI", "Noto Kufi Arabic", sans-serif'
 const fit = (g, s, font, size, max) => { g.font = font(size); const w = g.measureText(s).width; if (w > max) { size *= max / w; g.font = font(size) } return size }
 
 const BLADES = [['ヤキトリ', '#d81e1e', '#fff3d6'], ['喫茶ネコ', '#d9c39a', '#7a2a12'], ['ラーメン', '#ffd21f', '#c21414'], ['カラオケ', '#e6188c', '#ffffff'], ['ホテル夜川', '#13204a', '#ffe9a8'], ['銭湯', '#0d4fae', '#ffffff'], ['寿司', '#0f1116', '#ff4a2e'], ['麻雀', '#0a5b38', '#ffe36b'],
@@ -55,4 +57,31 @@ export function banner(text) { const [c, g] = canvas(1536, 96); g.fillStyle = '#
 export function plate(text, style = 'eu') {
   const [c, g] = canvas(512, 128), S = { jp: ['#f4f4ef', '#13583a'], eu: ['#f1f1ec', '#101010'], uk: ['#f3c419', '#101010'], ukf: ['#f1f1ec', '#101010'], us: ['#12305c', '#f5d264'], it: ['#101010', '#f1f1ec'], fr: ['#15161a', '#dcdcd6'], cz: ['#f4f4ef', '#101010'], fi: ['#f4f4ef', '#14181f'], ie: ['#101010', '#e9e9e2'], se: ['#f4f4ef', '#14181f'], ch: ['#f4f4ef', '#101010'], nz: ['#f4f4ef', '#101010'], ca: ['#f4f4ef', '#1c3f86'] }[style] || ['#f1f1ec', '#101010']
   g.fillStyle = S[0]; g.fillRect(0, 0, 512, 128); g.strokeStyle = S[1]; g.lineWidth = 6; g.strokeRect(8, 8, 496, 112); g.fillStyle = S[1]; g.textAlign = 'center'; g.textBaseline = 'middle'; fit(g, text, s => `700 ${s}px ${DATA}`, 92, 440); g.fillText(text, 256, 70); const t = texture(c, { gltf: true }); return t
+}
+// Bir Tharwan: everything twice, once from the right and once from the left
+const PLEX = { ink: '#0b2624', pale: '#f3ead6', gold: '#d9a441', teal: '#0f4a45' }
+const khatam = (g, x, y, r, fill) => { g.fillStyle = fill; for (const t of [0, Math.PI / 4]) { g.save(); g.translate(x, y); g.rotate(t); g.fillRect(-r * .7071, -r * .7071, r * 1.4142, r * 1.4142); g.restore() } }
+export function plexAtlas() {
+  const W = 2048, H = 2048, [c, g] = canvas(W, H), uv = {}, R = (k, x, y, w, h) => { uv[k] = [(x + 2) / W, 1 - (y + h - 2) / H, (x + w - 2) / W, 1 - (y + 2) / H] }; g.textBaseline = 'middle'
+  const own = (y, h, bg, ink, ar, en) => { g.fillStyle = bg; g.fillRect(0, y, W, h); for (const x of [90, W - 90]) { khatam(g, x, y + h / 2, 44, ink); khatam(g, x, y + h / 2, 24, bg) } g.fillStyle = ink; g.textAlign = 'right'; g.font = `112px ${KUFI}`; g.direction = 'rtl'; g.fillText(ar, W - 190, y + h / 2 + 2); const room = W - 470 - g.measureText(ar).width; g.direction = 'ltr'; g.textAlign = 'left'; for (let z = 92, k = 0; k < 3; k++) { g.font = `700 ${z}px ${DATA}`; g.fontStretch = 'expanded'; const w = g.measureText(en).width; if (w <= room) break; z *= room / w * .995 } g.fillText(en, 190, y + h / 2 + 5); g.fontStretch = 'normal' }
+  const B = [() => 0, ['kazehaya', 'vossberg', 'holloway'], () => 1, ['valtorre', 'dolcevia', 'cocotte'], () => 2, ['mortimer', 'kometa', 'kiuas'], () => 3, ['holloway', 'valtorre', 'kazehaya']], O = [[PLEX.ink, PLEX.gold, 'بئر ثروان', 'BIR THARWAN'], [PLEX.pale, PLEX.teal, 'ثروان للبترول', 'THARWAN PETROLEUM'], [PLEX.teal, PLEX.pale, 'أهلا وسهلا', 'YOU ARE WELCOME'], ['#b98228', '#1b1206', 'البئر الرابعة', 'THE FOURTH WELL']], h = 170
+  B.forEach((b, i) => { const y = i * h; if (Array.isArray(b)) b.forEach((m, j) => mark(g, m, j * W / 3, y, W / 3, h)); else own(y, h, ...O[b()]); R('ad' + i, 0, y, W, h) })
+  let y = B.length * h; g.fillStyle = '#0a0b0c'; g.fillRect(0, y, W, 290); g.fillStyle = PLEX.gold; g.fillRect(0, y + 278, W, 8); g.fillStyle = '#fff1d2'; g.textAlign = 'left'; fit(g, 'BIR THARWAN', s => `700 ${s}px ${DATA}`, 150, 980); g.fillText('BIR THARWAN', 70, y + 146); g.textAlign = 'right'; g.direction = 'rtl'; g.font = `210px ${KUFI}`; g.fillText('بئر ثروان', W - 70, y + 136); g.direction = 'ltr'; R('start', 0, y, W, 290); y += 292
+  for (const [k, ar, en] of [['lawlab', 'اللولب', 'AL-LAWLAB'], ['sarab', 'السراب', 'AS-SARAB'], ['bab', 'الباب', 'AL-BAB'], ['shurfa', 'الشرفة', 'ASH-SHURFA'], ['bir', 'البئر', 'AL-BIR'], ['well', 'البئر الرابعة', 'THE FOURTH WELL']]) { const w = W / 2, x = ['lawlab', 'bab', 'bir'].includes(k) ? 0 : w; g.fillStyle = '#0d0e0f'; g.fillRect(x, y, w, 90); g.fillStyle = '#ffe2a8'; g.textAlign = 'left'; g.font = `700 54px ${DATA}`; g.fillText(en, x + 40, y + 48); g.textAlign = 'right'; g.direction = 'rtl'; g.font = `70px ${KUFI}`; g.fillText(ar, x + w - 40, y + 44); g.direction = 'ltr'; R(k, x, y, w, 90); if (x) y += 92 }
+  g.fillStyle = '#0d0e0f'; g.fillRect(0, y, 900, 180); g.fillStyle = '#ffe2a8'; g.textAlign = 'center'; g.font = `104px ${KUFI}`; g.direction = 'rtl'; g.fillText('الخزان', 450, y + 62); g.direction = 'ltr'; g.font = `700 50px ${DATA}`; g.fillText('AL-KHAZZAN', 450, y + 146); R('khazzan', 0, y, 900, 180)
+  return { tex: texture(c), uv }
+}
+// the big screens: the circuit from above, and whoever is leading it
+export function liveBoard() {
+  const W = 1344, H = 512, [c, g] = canvas(W, H), tex = texture(c, { aniso: 4 }); let map, X, Y
+  const show = (rows, T, spots = []) => {
+    const bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#0c2f2c'); bg.addColorStop(1, '#071413'); g.fillStyle = bg; g.fillRect(0, 0, W, H); g.fillStyle = PLEX.gold; g.fillRect(0, 0, W, 7); g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillStyle = '#fff1d2'; g.font = `700 46px ${DATA}`; g.fillText('BIR THARWAN', 40, 58); g.textAlign = 'right'; g.direction = 'rtl'; g.font = `66px ${KUFI}`; g.fillText('بئر ثروان', W - 40, 54); g.direction = 'ltr'
+    if (T) { if (!map) { map = document.createElement('canvas'); map.width = W; map.height = H; const g = map.getContext('2d'); let a = 1e9, b = 1e9, d = -1e9, e = -1e9; for (let i = 0; i < T.n; i += 4) { a = Math.min(a, T.x[i]); d = Math.max(d, T.x[i]); b = Math.min(b, T.z[i]); e = Math.max(e, T.z[i]) } const k = Math.min(600 / (d - a), 360 / (e - b)); X = x => W - 50 - (d - x) * k; Y = z => 122 + (z - b) * k; g.lineJoin = 'round'
+      const lv = y => y < -4 ? 0 : y < 4.4 ? 1 : y < 13.4 ? 2 : 3; for (let f = 0; f < 4; f++) for (const w of [17, 9]) { g.lineWidth = w; g.strokeStyle = w === 17 ? '#04100f' : ['#3fc4c0', '#fff1d2', '#e0a94a', '#7fd6a0'][f]; g.beginPath(); for (let i = 0; i < T.n; i += 3) if (lv(T.y[i]) === f) { g.moveTo(X(T.x[i]), Y(T.z[i])); for (const j of [i + 3, i + 5]) g.lineTo(X(T.x[j % T.n]), Y(T.z[j % T.n])) } g.stroke() } }
+      g.drawImage(map, 0, 0); for (const [x, z, me] of spots) { g.fillStyle = me ? '#ff4a2e' : '#ffffff'; g.beginPath(); g.arc(X(x), Y(z), me ? 13 : 8, 0, 7); g.fill(); g.lineWidth = 3; g.strokeStyle = '#04100f'; g.stroke() } }
+    if (rows?.length) rows.slice(0, 6).forEach(([n, me], i) => { const y = 132 + i * 60; g.fillStyle = me ? '#d9a441' : i % 2 ? 'rgba(255,255,255,.05)' : 'rgba(255,255,255,.10)'; g.fillRect(40, y - 26, 560, 52); g.fillStyle = me ? '#160f04' : '#fff1d2'; g.textAlign = 'left'; g.font = `700 34px ${DATA}`; g.fillText(i + 1, 58, y + 2); fit(g, n, s => `500 ${s}px ${DATA}`, 34, 460); g.fillText(n, 114, y + 2) })
+    else { g.fillStyle = '#fff1d2'; g.textAlign = 'left'; g.font = `500 76px ${DISP}`; g.fillText('You are very', 40, 200); g.fillText('welcome', 40, 284); g.direction = 'rtl'; g.textAlign = 'left'; g.font = `86px ${KUFI}`; g.fillText('أهلا وسهلا', 330, 404); g.direction = 'ltr' }
+    tex.needsUpdate = true
+  }
+  show(); return { tex, show }
 }

@@ -5,6 +5,7 @@ import { mat, G, NOISE } from './mat.js'
 import { neonAtlas, adAtlas, shopAtlas, banner, fonts } from './signs.js'
 import { Track, Land } from '../sim/track.js'
 import * as Alp from './alpine.js'
+import { Plex } from './plex.js'
 
 export const loadTrack = id => once('track:' + id, async () => new Track(await json(id + '.track.json')))
 export const WEATHER = {
@@ -20,6 +21,10 @@ export const WEATHER = {
   frost: { el: 19, az: 58, sun: [1, .86, .68], sunI: 4.7, zenith: [.030, .120, .42], horizon: [.44, .61, .84], amb: 1.15, haze: .00008, glow: .35, cloud: .10, exp: .80, night: 0, lamp: .22, bounce: [.40, .46, .56], fly: [.74, .80, .90] },
   flurry: { el: 27, az: 96, sun: [.86, .92, 1], sunI: 1.15, zenith: [.555, .605, .68], horizon: [.60, .65, .72], amb: 1.55, haze: .0021, glow: .04, cloud: 0, exp: .84, night: 0, lamp: .80, bounce: [.42, .46, .53], snow: 1, fly: [.70, .74, .80], lights: 2 },
   alpenglow: { el: 5, az: 12, sun: [1, .52, .42], sunI: .16, zenith: [.020, .066, .22], horizon: [.150, .225, .41], amb: 1.25, haze: .00016, glow: .30, cloud: .22, exp: 1.08, night: 0, lamp: 1, bounce: [.105, .175, .34], alp: [4.4, 1.35, .72], fly: [.26, .32, .50], lights: 3 },
+  // the hall: midday through the roof, late sun through the west front, and the evening meeting. hour = which set of lamps
+  zuhr: { el: 57, az: 212, sun: [1, .92, .78], sunI: 3.5, zenith: [.10, .27, .62], horizon: [.46, .43, .38], amb: .5, haze: .00010, glow: .2, cloud: .06, exp: .92, night: 0, hour: 'zuhr', lights: 1 },
+  asr: { el: 9.5, az: 173, sun: [1, .60, .28], sunI: 5.6, zenith: [.13, .20, .42], horizon: [.62, .36, .19], amb: .4, haze: .00026, glow: .7, cloud: .14, exp: 1.0, night: 0, hour: 'asr', lights: 2 },
+  layl: { el: 68, az: 40, sun: [1, .80, .58], sunI: .42, zenith: [.006, .010, .030], horizon: [.040, .030, .030], amb: .2, haze: .00016, glow: 0, cloud: 0, exp: 1.2, night: 1, hour: 'layl' },
   neon: { el: 62, az: 30, sun: [.42, .52, .85], sunI: .55, zenith: [.006, .009, .024], horizon: [.050, .036, .070], amb: .75, haze: .0016, glow: 0, cloud: .5, exp: 1.12, night: 1, wet: 1 },
   dry_night: { el: 62, az: 30, sun: [.42, .52, .85], sunI: .6, zenith: [.005, .008, .022], horizon: [.036, .034, .062], amb: .75, haze: .0009, glow: 0, cloud: .2, exp: 1.15, night: 1, wet: .15 },
 }
@@ -47,16 +52,16 @@ function fuse(parts) {
   const g = new THREE.BufferGeometry(); for (const a in A) g.setAttribute(a, new THREE.BufferAttribute(A[a], 3)); g.setAttribute('tm', new THREE.BufferAttribute(tm, 1)); g.setIndex(new THREE.BufferAttribute(I, 1)); return [{ geo: g, mat: 'House' }, ...rest]
 }
 
-const EXTRA = { sannita: 'props_coast.glb', stillwald: 'props_alpine.glb' }
+const EXTRA = { sannita: 'props_coast.glb', stillwald: 'props_alpine.glb', tharwan: 'props_plex.glb' }
 export class World {
   static async make(stage, id, weather, onStep = () => {}) {
     onStep(.1, 'Surveying the circuit'); await fonts(); const [track, scene, ...props] = await Promise.all([loadTrack(id), glb(id + '.track.glb'), glb('props.glb'), ...(EXTRA[id] ? [glb(EXTRA[id])] : [])]); const w = new World(stage, id, track, scene, props)
-    onStep(.45, track.env === 'coast' ? 'Hanging out the washing' : track.env === 'alpine' ? 'Ploughing the pass' : 'Planting trees'); await new Promise(r => setTimeout(r)); w.setWeather(weather || (track.env === 'city' ? 'neon' : track.env === 'coast' ? 'riviera' : track.env === 'alpine' ? 'frost' : 'golden')); w.build(); onStep(.8, 'Opening the gates'); await new Promise(r => setTimeout(r)); return w
+    onStep(.45, track.env === 'coast' ? 'Hanging out the washing' : track.env === 'alpine' ? 'Ploughing the pass' : track.env === 'hall' ? 'Polishing the floor' : 'Planting trees'); await new Promise(r => setTimeout(r)); w.setWeather(weather || (track.env === 'city' ? 'neon' : track.env === 'coast' ? 'riviera' : track.env === 'alpine' ? 'frost' : track.env === 'hall' ? 'zuhr' : 'golden')); w.build(); onStep(.8, 'Opening the gates'); await new Promise(r => setTimeout(r)); return w
   }
   constructor(stage, id, track, gltf, props) {
-    this.stage = stage; this.id = id; this.track = track; this.city = track.env === 'city'; this.coast = track.env === 'coast'; this.alpine = track.env === 'alpine'; this.scene = new THREE.Scene(); this.src = {}; gltf.traverse(o => { if (o.isMesh) this.src[o.name] = o.geometry }); if (this.src.Terrain) track.land ||= new Land(track, this.src.Terrain.attributes.position, this.src.Terrain.index)
+    this.stage = stage; this.id = id; this.track = track; this.city = track.env === 'city'; this.coast = track.env === 'coast'; this.alpine = track.env === 'alpine'; this.hall = track.env === 'hall'; this.scene = new THREE.Scene(); this.src = {}; gltf.traverse(o => { if (o.isMesh) this.src[o.name] = o.geometry }); if (this.src.Terrain) track.land ||= new Land(track, this.src.Terrain.attributes.position, this.src.Terrain.index)
     this.props = {}; for (const P of props) P.traverse(o => { if (!o.isMesh) return; const n = Object.keys(track.data.inst).concat(['x']).includes(o.name) || /_lo$/.test(o.name) || !o.parent || !o.parent.name || o.parent.name === 'Scene' ? o.name : o.parent.name; (this.props[n.replace(/_\d$/, m => o.name === n ? m : '')] ||= []).push({ geo: plainGeo(o.geometry, o.matrixWorld), mat: o.material.name }) })
-    if (this.coast || this.alpine) for (const n in this.props) this.props[n] = fuse(this.props[n])
+    if (this.coast || this.alpine || this.hall) for (const n in this.props) this.props[n] = fuse(this.props[n])
     this.cells = []; this.V = new THREE.Vector3()
   }
   setWeather(name) {
@@ -65,10 +70,11 @@ export class World {
   }
   build() {
     const s = this.scene, W = this.W, T = this.track, D = T.data
-    this.sky = new THREE.Mesh(new THREE.SphereGeometry(10, 48, 32), dome(W.cloud)); this.sky.frustumCulled = false; this.sky.renderOrder = -10; s.add(this.sky); s.environment = this.env(); s.environmentIntensity = this.city ? 1 : .9
+    this.sky = new THREE.Mesh(new THREE.SphereGeometry(10, 48, 32), dome(W.cloud)); this.sky.frustumCulled = false; this.sky.renderOrder = -10; s.add(this.sky); if (!this.hall) s.environment = this.env(); s.environmentIntensity = this.city ? 1 : .9
     const sun = this.sun = new THREE.DirectionalLight(col(W.sun), W.sunI); sun.castShadow = true; const R = 58; Object.assign(sun.shadow.camera, { left: -R, right: R, top: R, bottom: -R, near: 1, far: 320 }); sun.shadow.mapSize.setScalar(this.stage.q.shadow); sun.shadow.bias = -.0006; sun.shadow.normalBias = .05; sun.shadow.intensity = this.city ? .8 : 1; s.add(sun, sun.target)
     s.add(new THREE.HemisphereLight(this.city ? new THREE.Color(.13, .12, .24) : col(W.zenith).lerp(col(W.horizon), this.coast ? .72 : .5), this.city ? new THREE.Color(.05, .045, .06) : this.coast ? new THREE.Color(.24, .21, .16) : W.bounce ? col(W.bounce) : new THREE.Color(.16, .17, .09), W.amb * (this.city ? 1.3 : .75)))
     this.uShade = { value: null }; this.uB = { value: new THREE.Vector4() }; this.uSC = { value: new THREE.Vector3() }
+    if (this.hall) { this.skid = new Skids(this, 2400, [.012, .011, .010]); s.add(this.skid.mesh); this.plex = new Plex(this); return }
     if (this.city) { this.lampGrid(); this.buildCity() } else { this.bakeShade(); this.buildForest() }
     this.instances(); this.skid = new Skids(this, 2400, this.alpine ? W.fly.map(v => v * .30) : undefined); s.add(this.skid.mesh); if (this.alpine) { this.moving = new Alp.Moving(this); this.moving.update(0); if (W.lamp > .5) { const L = this.track.data.inst.laterne.map(([x, y, z]) => [x, z + 3.76, -y]), g = this.halo = new Glows(L.length); L.forEach((l, i) => g.set(i, ...l, [1, .58, .24], 2.3, .42 * W.lamp)); g.done(); s.add(g.mesh) } }
   }
@@ -244,16 +250,16 @@ export class World {
     const fw = cam.getWorldDirection(this.V).setY(0).normalize(), cx = f.x + fw.x * 26, cz = f.z + fw.z * 26, sx = Math.round(cx / (tex * 8)) * tex * 8, sz = Math.round(cz / (tex * 8)) * tex * 8, cy = Math.round(f.y / 2) * 2
     this.sun.target.position.set(sx, cy, sz); this.sun.position.set(sx + dir.x * 160, cy + dir.y * 160, sz + dir.z * 160); this.uSC.value.set(sx, cy, sz)
     for (const c of this.cells) { const d = Math.hypot(c.x - cp.x, c.z - cp.z) - c.r, on = d < c.sp.far, hi = !c.lo || d < c.sp.hi; for (const h of c.hi) h.visible = on && hi; if (c.lo) for (const l of c.lo) l.visible = on && !hi }
-    if (this.halo) this.halo.face(cam); this.moving?.update(G.uTime.value)
-    if (this.city && this.stage.q.mirror) { const q = this.mq ||= { i: -1 }; const T = this.track; T.locate(f.x, f.z, q); const y = T.height(q); G.uMirrorY.value = y; const n = new THREE.Vector3(-q.tx * q.dy - q.tz * q.bank, 1, -q.tz * q.dy + q.tx * q.bank).normalize(); this.stage.mp = new THREE.Vector3(f.x, y, f.z); this.stage.mirror(this.scene, cam, y, n, [this.road, this.skid.mesh, ...(this.noMirror || [])]) }
+    if (this.halo) this.halo.face(cam); this.moving?.update(G.uTime.value); this.plex?.update(dt, cam, f)
+    if ((this.city || this.hall) && this.stage.q.mirror) { const q = this.mq ||= { i: -1 }; const T = this.track; if (f.i != null) q.i = f.i; T.locate(f.x, f.z, q); const y = T.height(q); G.uMirrorY.value = y; const n = new THREE.Vector3(-q.tx * q.dy - q.tz * q.bank, 1, -q.tz * q.dy + q.tx * q.bank).normalize(); this.stage.mp = new THREE.Vector3(f.x, y, f.z); this.stage.mirror(this.scene, cam, y, n, this.plex ? this.plex.mirrorHide : [this.road, this.skid.mesh, ...(this.noMirror || [])]) }
     else G.uMirrorOn.value = 0
   }
   // light for one car: general wash plus the six nearest fittings for moving highlights
-  lightCar(view, x, y, z) {
-    if (!this.city) return; const u = view.u; let r = 0, g = 0, b = 0; const best = []; this.near(x, z, (l, k) => { const d2 = (l.x - x) ** 2 + (l.z - z) ** 2 + (l.y - y) ** 2, f = Math.exp(-d2 / (l.r * l.r) * 1.8); r += l.c[0] * f; g += l.c[1] * f; b += l.c[2] * f; best.push([d2, l]) }); u.uTop.value.setRGB(r, g, b); best.sort((a, c) => a[0] - c[0])
+  lightCar(view, x, y, z, i) {
+    if (this.hall) return this.plex.lightCar(view, x, y, z, i); if (!this.city) return; const u = view.u; let r = 0, g = 0, b = 0; const best = []; this.near(x, z, (l, k) => { const d2 = (l.x - x) ** 2 + (l.z - z) ** 2 + (l.y - y) ** 2, f = Math.exp(-d2 / (l.r * l.r) * 1.8); r += l.c[0] * f; g += l.c[1] * f; b += l.c[2] * f; best.push([d2, l]) }); u.uTop.value.setRGB(r, g, b); best.sort((a, c) => a[0] - c[0])
     for (let i = 0; i < 6; i++) { const e = best[i]; if (e) { u.uLampP.value[i].set(e[1].x, e[1].y, e[1].z, Math.exp(-e[0] / 500)); u.uLampC.value[i].setRGB(e[1].c[0] * 2.2, e[1].c[1] * 2.2, e[1].c[2] * 2.2) } else u.uLampP.value[i].w = 0 }
   }
-  dispose() { this.scene.traverse(o => { if (o.isInstancedMesh) o.dispose() }); this.scene.environment?.dispose() }
+  dispose() { this.scene.traverse(o => { if (o.isInstancedMesh) o.dispose() }); this.plex ? this.plex.dispose() : this.scene.environment?.dispose() }
 }
 
 // Camera-facing additive glows (lamps, brake lights, headlights)
