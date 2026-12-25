@@ -2,7 +2,7 @@
 const base = {
   idle: 900, launch: 3600, shift: .22, shiftAt: .965, cgh: .5, peakF: .135, peakR: .145, fall: .16, rearGrip: 1.05, down: .2, aeroF: .42,
   lock: .62, brake: 11.5, bias: .62, awd: 0, engBrake: 1.1, selfSteer: .8, iz: .25, stab: 2.6, under: .0004, powerOver: .8, offroad: .58, offDrag: .11,
-  susK: 90, susC: 11, pitchG: .0055, rollG: .0062, turbo: 0, hybrid: 0, vector: 0, steam: 0, spring: 0, wade: 0, traction: 1, fan: 0, fanF: .45, // fan: newtons of pull towards the road at any speed; wade: share of the grip lost to rain that a car gets back; traction: grip along the car against grip across it
+  susK: 90, susC: 11, pitchG: .0055, rollG: .0062, turbo: 0, hybrid: 0, vector: 0, steam: 0, spring: 0, volt: 0, wade: 0, traction: 1, fan: 0, fanF: .45, // volt: share of its pull an electric car loses when the battery is hot, knee: how full the reserve has to be for all of it; fan: newtons of pull towards the road at any speed; wade: share of the grip lost to rain that a car gets back; traction: grip along the car against grip across it
 }
 const mk = o => ({ ...base, ...o })
 export const SPECS = {
@@ -93,4 +93,7 @@ export const SPECS = {
   // Four point nine tonnes with somewhere to be. Slow to turn, slower to stop, and snow is what it was built to stand on. Whatever it leans on will move.
   pardon: mk({ mass: 4900, wb: 3.30, front: .52, width: 2.36, len: 5.86, r: .490, torque: 3050, redline: 3200, idle: 620, launch: 1500, curve: [.62, .86, 1, 1, .99, .96, .92, .86, .78, .66],
     gears: [5.00, 3.35, 2.32, 1.68, 1.27, 1.0], final: 3.12, grip: 1.105, drag: 2.4, brake: 11.0, cgh: .98, turbo: .46, turboUp: 1.7, awd: .46, vector: .5, peakF: .160, peakR: .175, fall: .05, rearGrip: 1.05, stab: 2.9, under: .0003, powerOver: .80, selfSteer: .95, lock: .72, engBrake: 1.6, iz: .20, rollG: .0165, pitchG: .0118, susK: 28, susC: 4.4, shift: .30, offroad: .94, offDrag: .018, wade: .45, snow: 1.08, hp: 850 }),
+  // Two motors, one gear, no sound to speak of. Everything at once from the first centimetre, and then a warm battery, which is brought round by lifting early and braking long.
+  boon: mk({ mass: 2020, wb: 2.95, front: .49, width: 1.95, len: 4.90, r: .352, torque: 10400, redline: 2100, idle: 0, launch: 0, curve: [1, 1, 1, .92, .72, .60, .51, .45, .40, .36, .33], gears: [1], final: 1,
+    grip: 1.25, traction: 1.20, drag: .52, brake: 13, cgh: .40, awd: .46, volt: .52, knee: .66, use: .088, cool: .070, regen: .30, base: .30, down: .9, peakF: .130, peakR: .142, fall: .10, rearGrip: 1.05, stab: 2.8, under: .0003, powerOver: .72, vector: .55, selfSteer: .80, lock: .60, iz: .21, engBrake: 3.4, rollG: .0048, pitchG: .0050, susK: 80, susC: 11.5, offroad: .60, hp: 645 }),
 }

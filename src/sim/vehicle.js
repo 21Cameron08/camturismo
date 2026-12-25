@@ -18,7 +18,7 @@ export class Vehicle {
   }
   place(s, d, v = 0) {
     const p = this.track.at(s, d); this.x = p.x; this.z = p.z; this.yaw = Math.atan2(p.tx, p.tz); this.vx = p.tx * v; this.vz = p.tz * v
-    this.q.i = p.i; this.track.locate(this.x, this.z, this.q); this.y = this.track.height(this.q); this.vy = 0; this.r = 0; this.gear = 1; this.speed = v; this.boost = this.spec.steam || this.spec.spring ? 1 : 0
+    this.q.i = p.i; this.track.locate(this.x, this.z, this.q); this.y = this.track.height(this.q); this.vy = 0; this.r = 0; this.gear = 1; this.speed = v; this.boost = this.spec.steam || this.spec.spring || this.spec.volt ? 1 : 0
   }
   torqueAt(n) { // normalised rpm -> normalised torque
     const c = this.spec.curve; const u = clamp(n, 0, 1) * (c.length - 1), i = Math.min(c.length - 2, Math.floor(u)); return lerp(c[i], c[i + 1], u - i)
@@ -86,6 +86,8 @@ export class Vehicle {
         this.boost = clamp(this.boost + (thr > .08 ? S.fill * .3 - S.use / this.mods.power * thr * (.4 + .6 * clamp(this.rpm / S.redline, 0, 1)) : S.fill * (1 + .5 * this.brake)) * dt, 0, 1); tq *= 1 - S.steam * (1 - this.boost) }
       if (S.spring) { // a mainspring pulls hardest when full; using it lets it down, the brakes wind it up again
         this.boost = clamp(this.boost + ((thr < .08 ? S.coast : 0) + S.wind * this.brake * clamp(sp / 24, 0, 1.4) - S.use / Math.sqrt(this.mods.power) * thr * (.4 + .6 * clamp(this.rpm / S.redline, 0, 1))) * dt, 0, 1); tq *= 1 - S.spring * (1 - this.boost) }
+      if (S.volt) { // a battery gives everything it has while it is cool; work warms it, a pause cools it, and the brakes pay back what they take
+        this.boost = clamp(this.boost + ((thr < .08 ? S.cool : 0) + S.regen * this.brake * clamp(sp / 28, 0, 1.3) - S.use / Math.sqrt(this.mods.power) * thr * (.3 + .7 * clamp(this.rpm / S.redline / S.base, 0, 1))) * dt, 0, 1); tq *= 1 - S.volt * clamp(1 - this.boost / S.knee, 0, 1) }
       if (S.hybrid) tq += S.hybrid * clamp(1.25 - this.rpm / S.redline, .1, 1) * thr
       const cut = this.rpm > S.redline ? .0 : 1, eng = this.shiftT > 0 ? 0 : 1
       let Fd = tq * thr * ratio / wR * .9 * cut * eng

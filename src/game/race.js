@@ -38,12 +38,12 @@ export class Race {
     const v = c.v; stand(this.T, v, c.view.meta.axles, c.stance ||= {}, force ? 0 : this.dt || .016); c.view.pose(v, c.stance); c.view.turn(this.t, v.wheelRot[1], v.boost, v)
   }
   get speedK() { return this.S.units === 'mph' ? 2.23694 : 3.6 }
-  begin() { this.state = 'grid'; this.t = 0; this.lit = 0; flush(); this.c.first = true }
+  begin() { this.state = 'grid'; this.t = 0; this.lit = 0; if (this.me.v.spec.volt && !this.sung) A.cooked(); flush(); this.c.first = true }
   reset(c = this.me) { const v = c.v, q = v.q, d = this.T.lineAt(q.s), s = v.speed; v.place(q.s, d, Math.min(12, s * .4)); this.o.hud?.note('Returned to the road') }
   update(dt) {
     dt = Math.min(dt, .05); this.dt = dt; this.t += dt; const { me, cars, T } = this, H = this.o.hud, I = this.paused ? null : drive()
     if (this.paused) return this.draw(0)
-    if (this.state === 'intro') { this.idle(dt); this.introCam(); if (this.t > (this.call ? 3.6 : 8.2)) this.begin() }
+    if (this.state === 'intro') { this.idle(dt); this.introCam(); const end = this.call ? 3.6 : 8.2; if (me.v.spec.volt && !this.sung && this.t > end - 2.3) { this.sung = 1; A.cooked() } /* it is ready */ if (this.t > end) this.begin() }
     else if (this.state === 'grid') {
       this.idle(dt, I.throttle); this.camera(dt); const n = this.call ? 3 : 5, step = this.call ? .7 : .85, k = Math.floor((this.t - .7) / step); if (k > this.lit - 1 && k < n) { this.lit = k + 1; H?.lights(this.lit, n); A.ui.light(false) }
       if (this.t > .7 + step * n + this.hold) { this.state = 'race'; H?.lights(-1, n); A.ui.light(true); for (const c of cars) { c.locked = false; if (!c.me) c.v.throttle = .8 } this.t = 0; this.revs = me.v.rpm }
@@ -72,14 +72,15 @@ export class Race {
       const ev = R.step(h); if (ev === 'lap') { this.o.hud?.lap(me, this); if (isCall(this.ev) || this.o.free) A.ui.ok() } if (ev === 'finish') this.finish(); inp.up = inp.down = false
     }
     if (v.newHit > 1.2 && this.t - (this.hitT || -1) > .16) { this.hitT = this.t; const k = clamp(v.newHit / 11, .08, 1); A.thump(k); this.shake = Math.max(this.shake, k); rumble(k, k, 90 + 120 * k); if (me.load && !me.done && v.newHit > 2.2) { const n = Math.min(me.load, 1 + Math.floor(v.newHit * .45)); me.load -= n; this.o.hud?.spill(n, me.load) } } v.newHit = 0
-    if (v.shifted) { A.shift(v.shifted > 0); if (['keiler', 'hellbender', 'homestead', 'cicada', 'nana', 'uberlaufer'].includes(me.model)) { me.fire = 1; if (Math.random() < .7) A.pop() } v.shifted = 0; if (this.S.rumble) rumble(.12, .3, 50) } if (this.lastTh > .7 && v.throttle < .2 && v.rpm > v.spec.redline * .6 && !v.spec.jet && !v.spec.spring) { me.fire = 1; if (v.spec.steam) A.hiss(.5, 4200, .30); else if (!['hachi', 'poules', 'wren', 'lagom', 'yon', 'notturno', 'coppetta', 'rook', 'follower', 'orbita', 'standard'].includes(me.model) && Math.random() < .8) A.pop() } this.lastTh = v.throttle > .7 ? 1 : v.throttle < .2 ? 0 : this.lastTh
+    if (v.shifted) { A.shift(v.shifted > 0); if (['keiler', 'hellbender', 'homestead', 'cicada', 'nana', 'uberlaufer'].includes(me.model)) { me.fire = 1; if (Math.random() < .7) A.pop() } v.shifted = 0; if (this.S.rumble) rumble(.12, .3, 50) } if (this.lastTh > .7 && v.throttle < .2 && v.rpm > v.spec.redline * .6 && !v.spec.jet && !v.spec.spring && !v.spec.volt) { me.fire = 1; if (v.spec.steam) A.hiss(.5, 4200, .30); else if (!['hachi', 'poules', 'wren', 'lagom', 'yon', 'notturno', 'coppetta', 'rook', 'follower', 'orbita', 'standard'].includes(me.model) && Math.random() < .8) A.pop() } this.lastTh = v.throttle > .7 ? 1 : v.throttle < .2 ? 0 : this.lastTh
+    if (v.spec.volt && !me.done) { if (v.boost < .12 && !this.warm) { this.warm = 1; if (!this.told) { this.told = 1; this.o.hud?.note('Keep Warm. Lift early, brake long, and it will be ready again', 3000) } } else if (this.warm && v.boost > .92) { this.warm = 0; A.cooked(false) } } // ready again: the last three notes
     if (v.spec.fan && !this.lost && v.seal < .5 && v.speed > 12 && !v.air) { this.lost = 1; this.o.hud?.note('Nothing here for the fan to hold on to', 2200) }
     if (v.surface === 1 && v.speed > 8) rumble(.10, .45, 60); else if (v.surface === 2 && v.speed > 6) rumble(.35, .25, 60); else if (Math.abs(v.slipR) > 1.2 && v.speed > 8) rumble(.05, .25, 60)
     for (const c of cars) { c.heat = clamp((c.heat || 0) + (c.v.brake * c.v.speed * .012 - .22) * dt, 0, .8); if (!c.me && c.v.shifted) { if (Math.random() < .25) c.fire = 1; c.v.shifted = 0 } this.pose(c) }
     const back = Math.sin(v.yaw) * v.q.tx + Math.cos(v.yaw) * v.q.tz < -.35; this.wrong = back && v.speed > 4 && v.vf > 0 ? (this.wrong || 0) + dt : 0
     if (me.done && this.state !== 'finish') this.finish(); if (this.state === 'finish') { this.ft += dt; if (this.ft > 5 && !this.sent) { this.sent = true; this.o.onEnd?.(this.result()) } } if (this.state === 'finish') this.finishCam(dt); else this.camera(dt, false, I.look)
   }
-  finish() { if (this.state === 'finish') return; this.state = 'finish'; this.ft = 0; this.rules.order(); const me = this.me; me.v.opt.ai = true; me.d.refresh(); me.d.pace = .72; me.v.manual = false; this.o.hud?.finish(me, this); const pos = me.pos; if (pos <= 3 || this.call) A.ui.cash() }
+  finish() { if (this.state === 'finish') return; this.state = 'finish'; this.ft = 0; this.rules.order(); const me = this.me; me.v.opt.ai = true; me.d.refresh(); me.d.pace = .72; me.v.manual = false; this.o.hud?.finish(me, this); const pos = me.pos; if (this.me.v.spec.volt) A.cooked(); else if (pos <= 3 || this.call) A.ui.cash() }
   result() { const R = this.rules, me = this.me; R.order(); const total = this.ev.laps * this.T.L; let prev = 0; const est = c => { const t = c.done || Math.max(prev + .2, R.t + Math.max(5, total - c.prog) / Math.max(15, Math.max(200, c.prog) / Math.max(1, R.t))); prev = Math.max(prev, t); return t }; return { pos: me.pos, field: this.cars.length, best: me.best, time: me.done, times: me.times, load: me.load, km: me.v.dist / 1000, uid: this.o.car.uid ?? null, table: R.rank.map(c => ({ name: c.name, me: !!c.me, id: c.id, model: c.model, time: this.o.free || this.call ? c.done || null : est(c), best: c.best, laps: c.lap })) } }
   // ---- cameras
   introCam() {

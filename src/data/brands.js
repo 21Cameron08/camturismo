@@ -1,4 +1,4 @@
-// The sixteen marques. Everything here is presented to the player as fact.
+// The seventeen marques. Everything here is presented to the player as fact.
 export const BRANDS = {
   kazehaya: {
     name: 'Kazehaya', full: 'Kazehaya Motor Works', jp: '風早', country: 'Japan', city: 'Iwatobi, Gunma', founded: 1951, founder: 'Kazehaya Tetsuo', motto: 'Arrive before the wind', colour: '#b3161c', ink: '#f6f1e6', plate: 'jp', plateText: '群馬 86-08', wing: 'East Wing',
@@ -231,6 +231,22 @@ export const BRANDS = {
       [2023, 'The province sends a lorry to take the bump away. It turns out to have been listed, as a viewpoint.'],
     ],
     archive: ['Price list, 1692: "An angel, forty reales. An angel with wings, sixty. The back of an angel, nothing. That is not for you."', 'Card left on the windscreen of the van, January 2003, complete: "Twenty-seven." On the other side, in another hand, dated February: "Twenty-nine."', 'Guarantee, 2021: "The gold is guaranteed for three hundred years. We have some out that is older. On Sundays we go and look at it."'],
+  },
+  achim: {
+    name: 'Achim', full: 'Achim Electric Co., Ltd.', country: 'South Korea', city: 'Ssalgol, Gyeonggi', founded: 1965, founder: 'Min Bok-sun', motto: 'Still warm', colour: '#8c4526', ink: '#f6efe2', plate: 'kr', plateText: '65바 0615', wing: 'The Breakfast Room',
+    blurb: 'They make rice cookers. Since 2018 they have also made a car, by the same method. It is set the evening before, it is ready in the morning, and then it waits. In Korean the word achim means morning, and it also means breakfast. The company gets letters from Germany that begin "Dear Mr Achim". They are answered, and signed Achim.',
+    history: [
+      [1961, 'Min Bok-sun mends radios in Ssalgol, which means the valley of rice. Her husband drives the last bus and comes in at ten to midnight. She keeps his bowl hot under a quilt on the warm end of the floor, as everybody does. One night she finds that the cat has had the same idea.'],
+      [1965, 'She builds a box to do the work of the quilt. It is a pot with the inside of a radio underneath, and it has one switch. The switch says COOK. When it has finished it does not go off, because she cannot think of a reason why it should.'],
+      [1973, 'The lamp is added, in amber, and the word under it is boon: keep warm. The first cooker to have one is switched on in the test kitchen on the third of March. It is still on.'],
+      [1988, 'The pressure model, with a weight on top that rattles when the steam is up. It can be heard through the walls of a flat. People begin to set their clocks by the neighbours\' rice.'],
+      [1997, 'A bad winter. Half of Ssalgol is out of work. Every cooker has to be tested before it is sold, and nobody has ever laid down how much rice that takes. The factory tests four hundred a day until April, and leaves the gate open.'],
+      [2004, 'The first cooker that speaks. It says: "Steam release will now begin. Please step back." In the first year, eleven customers write in to thank it.'],
+      [2013, 'Mrs Min, who is seventy-eight, takes an electric taxi one morning in January. It is cold inside, and it is not quite charged. She says nothing until they arrive. Then she asks the driver what time he had told it to be ready.'],
+      [2018, 'The Boon goes on sale. It has four doors, two motors and one lamp. There is no way to switch it off.'],
+      [2023, 'A competitor asks how Achim makes a battery last the night. It is sent a quilt.'],
+    ],
+    archive: ['Instructions, 1965, complete: "Rice. Water to the first knuckle. Press. Go and do something else."', 'Service department, telephone log, 14 February 2006: "Customer in Daegu says that it told her to step back and she was already back. Advised her that it cannot see. She will tell it."', 'Internal memorandum, 2016: "It has been asked why the car needs a steam valve, as it makes very little steam. Mrs Min has replied. How will they know?"'],
   },
 }
 export const TIERS = [

@@ -60,6 +60,10 @@ export class Fx {
         const cut = v.surface === 2 && !W.city && !W.hall && !snow; if ((snow || soak > .3 || cut) && v.speed > 2 && !v.air) c.fn = (c.fn || 0) + dt * (c === me ? 30 : 12)
         if (c.fn > 1) { c.fn = 0; const j = () => Math.random() - .5, p = at(m.fan[0], j() * .24, m.fan[2] + j() * .2); this.smoke.add(...p, v.vx * .60 - s * 4 + j() * 1.4, 1.5 + Math.random() * 1.3, v.vz * .60 - k * 4 + j() * 1.4, cut ? .10 : .20, cut ? 1.1 : 2.4, cut ? .7 : .8, ...(cut ? (night ? [.08, .10, .04] : [.26, .33, .13]) : snow || (night ? [.34, .34, .44] : [.62, .64, .67])), cut ? .60 : snow ? .32 : .24) }
       }
+      if (S.volt && near) { // a warm battery lets off a little steam at the back; the brakes, taking hold, let off some more
+        const k = Math.max(0, (.62 - v.boost) / .62), p0 = m.spins?.[0]?.pivot; c.vp = Math.min(2, (c.vp || 0) + dt * k * (c === me ? 15 : 8))
+        if (c.vp > 1 && p0) { c.vp -= 1; const j = () => Math.random() - .5, p = at(p0[0], p0[1], p0[2] + .08), g = night ? .34 : .92; this.smoke.add(p[0] + j() * .04, p[1], p[2] + j() * .04, v.vx * .84 + j() * .4, 1.7 + Math.random() * .7, v.vz * .84 + j() * .4, .06, 1.0, .40, g, g, g, .10 + .16 * k) }
+      }
       if (m.chimney && near) { // wood smoke from the stack, white steam from the cylinders
         const w = v.throttle, mine = c === me, j = () => Math.random() - .5; c.ch = Math.min(2, (c.ch || 0) + dt * (mine ? 9 : 5) * (.5 + w) * (1 + Math.min(40, v.speed) / (mine ? 11 : 22))); c.st = (c.st || 0) + dt * w * (4 + v.rpm / S.redline * 16)
         if (c.ch > 1) { c.ch -= 1; const p = at(m.chimney[0], m.chimney[1], m.chimney[2]), g = night ? .22 : .56; this.smoke.add(p[0] + j() * .1, p[1], p[2] + j() * .1, v.vx * .35 + j() * .6, 1.7 + Math.random() * .8, v.vz * .35 + j() * .6, .17, 1.45, mine ? 1.15 : .95, g, g * .98, g * .97, (mine ? .30 : .30) * (.5 + .5 * w)) }

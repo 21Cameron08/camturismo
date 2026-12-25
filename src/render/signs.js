@@ -2,15 +2,17 @@
 import * as THREE from 'three'
 import neonUrl from '../fonts/neon-signs.woff2?url'
 import kufiUrl from '../fonts/kufi-signs.woff2?url'
+import hangulUrl from '../fonts/hangul-signs.woff2?url'
 
 let ready
 export const fonts = () => ready ||= (async () => {
-  for (const [n, u] of [['CT Neon', neonUrl], ['CT Kufi', kufiUrl]]) try { const f = new FontFace(n, `url(${u})`); document.fonts.add(await f.load()) } catch { /* falls back to a system face */ }
+  for (const [n, u] of [['CT Neon', neonUrl], ['CT Kufi', kufiUrl], ['CT Hangul', hangulUrl]]) try { const f = new FontFace(n, `url(${u})`); document.fonts.add(await f.load()) } catch { /* falls back to a system face */ }
   await Promise.all(['500 40px "Bodoni Moda Variable"', '700 40px "Archivo Variable"', '500 40px "Archivo Variable"'].map(f => document.fonts.load(f).catch(() => 0)))
 })()
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')] }
 export const texture = (c, o = {}) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = o.aniso || 8; if (o.repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; if (o.gltf) t.flipY = false; return t }
 const NEON = '"CT Neon", "Hiragino Kaku Gothic StdN", "Yu Gothic", "Noto Sans CJK JP", sans-serif', DISP = '"Bodoni Moda Variable", Didot, serif', DATA = '"Archivo Variable", Helvetica, sans-serif'
+export const HANGUL = '"CT Hangul", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans CJK KR", sans-serif'
 const KUFI = '"CT Kufi", "Geeza Pro", "Segoe UI", "Noto Kufi Arabic", sans-serif'
 const fit = (g, s, font, size, max) => { g.font = font(size); const w = g.measureText(s).width; if (w > max) { size *= max / w; g.font = font(size) } return size }
 
@@ -55,8 +57,8 @@ export function shopAtlas() {
 }
 export function banner(text) { const [c, g] = canvas(1536, 96); g.fillStyle = '#111214'; g.fillRect(0, 0, 1536, 96); g.fillStyle = '#f3f1ea'; g.textAlign = 'center'; g.textBaseline = 'middle'; fit(g, text, s => `500 ${s}px ${DISP}`, 74, 1400); g.fillText(text, 768, 52); return texture(c, { gltf: true }) }
 export function plate(text, style = 'eu') {
-  const [c, g] = canvas(512, 128), S = { jp: ['#f4f4ef', '#13583a'], eu: ['#f1f1ec', '#101010'], uk: ['#f3c419', '#101010'], ukf: ['#f1f1ec', '#101010'], us: ['#12305c', '#f5d264'], it: ['#101010', '#f1f1ec'], fr: ['#15161a', '#dcdcd6'], cz: ['#f4f4ef', '#101010'], fi: ['#f4f4ef', '#14181f'], ie: ['#101010', '#e9e9e2'], se: ['#f4f4ef', '#14181f'], ch: ['#f4f4ef', '#101010'], nz: ['#f4f4ef', '#101010'], ca: ['#f4f4ef', '#1c3f86'], es: ['#f4f4ef', '#101010'] }[style] || ['#f1f1ec', '#101010']
-  g.fillStyle = S[0]; g.fillRect(0, 0, 512, 128); g.strokeStyle = S[1]; g.lineWidth = 6; g.strokeRect(8, 8, 496, 112); g.fillStyle = S[1]; g.textAlign = 'center'; g.textBaseline = 'middle'; fit(g, text, s => `700 ${s}px ${DATA}`, 92, 440); g.fillText(text, 256, 70); const t = texture(c, { gltf: true }); return t
+  const [c, g] = canvas(512, 128), S = { jp: ['#f4f4ef', '#13583a'], eu: ['#f1f1ec', '#101010'], uk: ['#f3c419', '#101010'], ukf: ['#f1f1ec', '#101010'], us: ['#12305c', '#f5d264'], it: ['#101010', '#f1f1ec'], fr: ['#15161a', '#dcdcd6'], cz: ['#f4f4ef', '#101010'], fi: ['#f4f4ef', '#14181f'], ie: ['#101010', '#e9e9e2'], se: ['#f4f4ef', '#14181f'], ch: ['#f4f4ef', '#101010'], nz: ['#f4f4ef', '#101010'], ca: ['#f4f4ef', '#1c3f86'], es: ['#f4f4ef', '#101010'], kr: ['#f4f4ef', '#101010'] }[style] || ['#f1f1ec', '#101010']
+  g.fillStyle = S[0]; g.fillRect(0, 0, 512, 128); g.strokeStyle = S[1]; g.lineWidth = 6; g.strokeRect(8, 8, 496, 112); g.fillStyle = S[1]; g.textAlign = 'center'; g.textBaseline = 'middle'; fit(g, text, s => style === 'kr' ? `${s}px ${HANGUL}` : `700 ${s}px ${DATA}`, style === 'kr' ? 104 : 92, 440); g.fillText(text, 256, 70); const t = texture(c, { gltf: true }); return t
 }
 // Bir Tharwan: everything twice, once from the right and once from the left
 const PLEX = { ink: '#0b2624', pale: '#f3ead6', gold: '#d9a441', teal: '#0f4a45' }

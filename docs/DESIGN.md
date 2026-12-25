@@ -1,6 +1,6 @@
 # Cam Turismo design notes
 
-**Pitch:** You inherit an empty motor museum. Race to fund it, buy cars from sixteen invented marques, and fill the hall. Every car is an exhibit with a history.
+**Pitch:** You inherit an empty motor museum. Race to fund it, buy cars from seventeen invented marques, and fill the hall. Every car is an exhibit with a history.
 
 **Feel:** between simulator and arcade. Real weight transfer, grip limits and drivetrain differences; generous slides, automatic counter-steer help, no spins from one mistake.
 
@@ -10,7 +10,7 @@
 
 **Owner answers (Dec 2026):** laptop with keyboard and controller, offline. No deadline. Invented brands with clear nods. Few cars, top quality first. Straight-faced absurd tone. Rotating used lot, legends auction, brand loyalty. Forest circuit and neon city first.
 
-## The twenty-nine cars
+## The thirty cars
 | id | Marque | Model | Archetype | Drive |
 |---|---|---|---|---|
 | hachi | Kazehaya (Japan) | Hachi GT '86 | light twin-cam hatch, pop-up lamps | FR |
@@ -41,6 +41,7 @@
 | uberlaufer | Vossberg (Germany) | Überläufer '76 | wide-arched rear-engined turbo racing coupé in the colours of an olive oil tin | RR |
 | standard | Holloway (USA) | Standard '92 | ordinary full-size two-tone pickup with a V8, sold as the unit it is named after | FR |
 | foehn | Zgraggen (Switzerland) | Föhn '22 | mid-engined two-seater by a maker of tunnel fans, held down by one | MR |
+| boon | Achim (South Korea) | Boon '18 | electric four-door saloon by a maker of rice cookers, never switched off, only on Keep Warm | 4WD |
 | ciguena | Valdeoro (Spain) | Cigüeña '21 | mid-engined V12 two-seater standing on wheels over a metre high | 4WD |
 
 `frischling`, `coppetta`, `rook`, `follower` and `orbita` are the ordinary ones, on purpose: each is the everyday car of a marque that until then sold only one strange thing. Their shared fittings (chrome bands, round lamps, wipers, lettering) are in `blender/kit/trim.py`.
@@ -59,8 +60,10 @@ Three of them bend the rules of the simulation. `approach` has a turbine that sp
 
 `ciguena` is as tall as it looks: a centre of gravity at .92 m, so it leans, squats and dives further than any other fast car, on soft springs and long travel. In return the 1.14 m wheels roll over what stops the others: `offroad` .95 and `offDrag` .014, so kerbs, grass, snow and standing water cost it little. It is quick on bad ground and in bad weather, and gives time away in fast bends. The spots of the Lunares are painted from a list of places on the body (`SPOT` in `src/render/livery.js`), each kept to a panel that faces one way, so that no spot breaks where two sheets meet.
 
+`boon` is the electric one: one gear, the hardest launch of anything on four wheels here, and almost no sound. `volt` is the share of its pull that it loses when the battery is hot, `knee` how full the reserve has to be for all of it, `use` how fast full throttle warms the battery, `cool` what lifting off gives back and `regen` what the brakes do. So it wins the start, fades on a long straight, and comes back to whoever lifts early and brakes long. The dial says Cook or Warm and a percentage. The valve on the rear deck (`spin_` kind `valve`) sits still when the battery is cool and dances when it is hot, with a rattle and a little steam to match. The tune (`cooked()` in `src/core/audio.js`) is played when it is ready before a start, and its last three notes when the battery has recovered. The lamps marked `glow` in its META are never off. The model was drawn after a moon jar: one line runs round the whole body where lid meets pot, and every lamp lies on it. Korean lettering uses small subsets of two open fonts (`blender/fonts`, `src/fonts/hangul-signs.woff2`).
+
 ## How it fits together
-- **Three editions of every model:** one sold new, one works edition for loyal customers (Keeper tier), one legend that belonged to Cam and only appears at auction. Eighty-seven exhibits. A marque may sell more than one model: loyalty is shared by the house, and the dealership shows one tab per car.
+- **Three editions of every model:** one sold new, one works edition for loyal customers (Keeper tier), one legend that belonged to Cam and only appears at auction. Ninety exhibits. A marque may sell more than one model: loyalty is shared by the house, and the dealership shows one tab per car.
 - **CP rating** decides which races admit a car. It is fitted to simulated lap times, so tuning moves the number and the stopwatch together.
 - **Money loop:** prizes, museum admissions (more and rarer cars draw more visitors), used-lot bargains. Used cars cannot be flipped at a profit.
 - **Six circuits so far:** Kiefernring (forest, 4.05 km: late sun, morning mist, clear noon), Yorugawa Loop (city at night, 3.99 km: dry or rain), Porto Sannita (Ligurian coast, 4.11 km: noon, sunset, first light) Stillwald (Swiss winter forest, 3.94 km: clear frost, snowfall, alpenglow), Bir Tharwan (one enormous room in the Saudi desert, 5.03 km on four levels: midday, afternoon with the doors open, evening) and Vaufagne (the Belgian Ardennes, 5.08 km with 105 metres of climb: between showers, rain on the moor only, fog in the valley).

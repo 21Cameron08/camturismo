@@ -147,6 +147,9 @@ export class CarView {
       const dt = Math.min(.05, Math.max(0, t - (s.t ?? t))), p = s.pivot; s.t = t; s.a ??= 0; this.kick = Math.max(0, (this.kick || 0) - dt * 2.2); const q = this.kick * this.kick, to = v ? Math.max(-.75, Math.min(.75, (v.r || 0) * s.k + (v.speed < 1 ? Math.sin(t * .5) * .16 : 0))) : 0
       s.a += (to - s.a) * (1 - Math.exp(-dt * 3.2)); s.h.rotation.set(-q * .11, s.a, 0, 'YXZ'); s.h.position.set(p[1] - Math.sin(s.a) * q * .13, p[2], p[0] - Math.cos(s.a) * q * .13); s.tip = [s.muzzle[1] - p[1], s.muzzle[2] - p[2], s.muzzle[0] - p[0]]; continue
     }
+    if (s.kind === 'valve') { // the weight on the steam valve: still when cool, restless when warm, dancing when hot
+      const dt = Math.min(.05, Math.max(0, t - (s.t ?? t))), hot = v ? 1 - (v.boost ?? 1) : .30, e = hot * hot, p = s.pivot; s.t = t; s.n = (s.n || 0) + dt * (5 + 26 * hot); s.h.position.y = p[2] + Math.abs(Math.sin(s.n)) * (.0006 + .012 * e); s.h.rotation.set(Math.sin(s.n * 1.31) * .20 * e, (s.a = (s.a || 0) + dt * 7 * e), Math.cos(s.n * .87) * .20 * e); continue
+    }
     if (s.kind === 'vane' || s.kind === 'rock') {
       const dt = Math.min(.05, Math.max(0, t - (s.t ?? t))), vane = s.kind === 'vane'; s.t = t; s.a ??= vane ? .7 : 0; s.w ??= 0
       if (vane) { const gx = 1.9 + Math.sin(t * .37) * 1.1, gz = 1.2 + Math.sin(t * .53 + 2) * 1.6, x = (v ? v.vx : 0) + gx, z = (v ? v.vz : 0) + gz, k = Math.hypot(x, z); let e = Math.atan2(x, z) - (v ? v.yaw : 0) - s.a; e = Math.atan2(Math.sin(e), Math.cos(e)); s.w += (e * Math.min(70, 1 + k * 1.6) - s.w * (.9 + k * .10) + (v ? Math.sin(t * 13) * Math.min(4, k * .10) : 0)) * dt; s.a += s.w * dt; s.h.rotation.y = s.a }

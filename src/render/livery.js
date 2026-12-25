@@ -1,5 +1,5 @@
 // Paint schemes drawn on the body atlas in car metres: both(), top(), front(), rear() hand you X() and Y() in pixels.
-import { texture } from './signs.js'
+import { texture, HANGUL } from './signs.js'
 import { SPAN, sheetX, wrap } from './hull.js'
 const DISP = '"Bodoni Moda Variable", Didot, serif', DATA = '"Archivo Variable", Helvetica, sans-serif', N = 2048
 class Sheet {
@@ -639,6 +639,52 @@ const LIV = {
       t('Salon Vreni', (a + b) / 2, .548, .062, { w: 700 }); [['Waschen', '3.\u2013'], ['Schneiden', '7.\u2013'], ['F\u00f6hnen', '4.\u2013']].forEach(([s, p], i) => { const z = .468 - i * .084; t(s, a, z, .088, { align: 'left', w: 600 }); t('Fr. ' + p, b, z, .060, { align: 'right', w: 600 }); g.fillStyle = T; for (let x = .175; x > -.135; x -= .030) { const u = side > 0 ? x : .24 - x; g.beginPath(); g.ellipse(X(u), Y(z - .024), 2.1, 2.1 * sy, 0, 0, 7); g.fill() } })
     })
     S.rear((g, X, Y, k) => { g.save(); g.translate(X(0), Y(.575)); g.scale(1, S.kz / k); g.fillStyle = '#5b2110'; g.font = `500 ${.040 * k}px ${DISP}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Kopf bitte zurücklehnen', -.60 * k, 0); g.fillText('4 Minuten', .60 * k, 0); g.restore() })
+  },
+  six(S) { // the front of a rice cooker, enlarged. The time on it is when breakfast was
+    const K = N / (4 * S.W), Cr = '#ece6da', Bk = '#141213', Am = '#ff9d2e', Dim = '#33231a', Cu = '#c0703a', Wi = '#6d0f1d'
+    const rr = (g, x, y, w, h, r, c) => { g.fillStyle = c; g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, r); g.fill() }
+    const t = (g, s, h, c, x = 0, y = 0, { f = DATA, w = 700, al = 'center', max = 0 } = {}) => { g.fillStyle = c; g.textAlign = al; g.textBaseline = 'middle'; g.font = f === HANGUL ? `${h}px ${f}` : `${w} ${h}px ${f}`; const m = g.measureText(s).width; if (max && m > max) g.font = f === HANGUL ? `${h * max / m}px ${f}` : `${w} ${h * max / m}px ${f}`; g.fillText(s, x, y) }
+    const SEG = { 0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd', 6: 'afgedc', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg' }
+    const digit = (g, d, x, y, w, h, on = Am, off = Dim) => { const q = h * .115, e = q * .16, H = h / 2, bar = (x0, y0, x1, y1, lit) => { const v = x0 === x1, L = v ? [[x0, y0 + e], [x0 + q / 2, y0 + q / 2 + e], [x0 + q / 2, y1 - q / 2 - e], [x0, y1 - e], [x0 - q / 2, y1 - q / 2 - e], [x0 - q / 2, y0 + q / 2 + e]] : [[x0 + e, y0], [x0 + q / 2 + e, y0 - q / 2], [x1 - q / 2 - e, y0 - q / 2], [x1 - e, y0], [x1 - q / 2 - e, y0 + q / 2], [x0 + q / 2 + e, y0 + q / 2]]; g.fillStyle = lit ? on : off; g.beginPath(); L.forEach(([a, b], i) => i ? g.lineTo(a, b) : g.moveTo(a, b)); g.fill() }
+      g.save(); g.translate(x, y); g.transform(1, 0, -.09, 1, 0, 0); const a = w / 2 - q / 2, b = H - q / 2, P = { a: [-a, -b, a, -b], b: [a, -b, a, 0], c: [a, 0, a, b], d: [-a, b, a, b], e: [-a, 0, -a, b], f: [-a, -b, -a, 0], g: [-a, 0, a, 0] }; for (const k in P) if (d != null || off) bar(...P[k], d != null && SEG[d].includes(k)); g.restore() }
+    const clockAt = (g, x, y, h, on, off) => { const w = h * .56, st = w * 1.28; [0, 6, 1, 5].forEach((d, i) => digit(g, d, x + (i - 1.5) * st + (i > 1 ? 1 : -1) * h * .11, y, w, h, on, off)); g.fillStyle = on || Am; for (const v of [-1, 1]) { g.beginPath(); g.arc(x - v * h * .02 - h * .005, y + v * h * .17, h * .058, 0, 7); g.fill() } }
+    const mark = (g, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(0, -r * .10, r * .74, Math.PI, 0); g.fill(); g.fillRect(-r, r * .06, r * 2, r * .20) }
+    S.both((g, X, Y, k, side) => {
+      // cream below the line, wine above it: a pot and its lid
+      g.fillStyle = Cr; g.beginPath(); [[2.60, .650], [2.25, .668], [2.05, .690], [1.86, .717], [1.50, .768], [.80, .800], [0, .817], [-.90, .838], [-1.45, .855], [-1.86, .866], [-2.25, .875], [-2.60, .878], [-2.60, 0], [2.60, 0]].forEach(([x, z], i) => i ? g.lineTo(X(x), Y(z)) : g.moveTo(X(x), Y(z))); g.fill()
+      g.fillStyle = Wi; g.beginPath(); [[2.6, .300], [1.0, .300], [-1.0, .300], [-2.6, .420], [-2.6, 0], [2.6, 0]].forEach(([x, z], i) => i ? g.lineTo(X(x), Y(z)) : g.moveTo(X(x), Y(z))); g.fill(); g.strokeStyle = Cu; g.lineWidth = .012 * S.kz; g.beginPath(); g.moveTo(X(2.6), Y(.312)); g.lineTo(X(-1.0), Y(.312)); g.lineTo(X(-2.6), Y(.432)); g.stroke()
+      S.at(g, X(.205), Y(.560), S.kx, S.kz, 0, g => { // the panel, on the front door
+        rr(g, 0, 0, 113, 40.5, 9, Cu); rr(g, 0, 0, 111.4, 38.9, 8.2, Bk); clockAt(g, -16, -2.4, 21.5); t(g, 'BREAKFAST', 2.7, Am, -45.5, 14.9, { al: 'left' }); t(g, 'KEEP WARM', 2.7, Am, 13.5, 14.9, { al: 'right' }); g.fillStyle = Am; g.beginPath(); g.arc(-48.6, 14.7, 1.15, 0, 7); g.fill()
+        for (const [s, e, y, on] of [['취사', 'COOK', -11, 0], ['보온', 'WARM', 1.2, 1], ['예약', 'TIMER', 13.4, 0]]) { rr(g, 37.6, y, 31, 10.4, 5.2, on ? Am : '#2a2526'); t(g, s, 6.6, on ? Bk : Cr, 25.4, y + .5, { f: HANGUL, al: 'left' }); t(g, e, 2.7, on ? Bk : Cr, 50.4, y + .3, { al: 'right' }) } })
+      // the back door: who came for breakfast
+      S.at(g, X(-.735), Y(.560), S.kx, S.kz, 0, g => { t(g, 'ACHIM', 9.2, Wi, 0, -9.4, { w: 850, max: 40 }); t(g, 'RICE COOKERS', 3.5, Wi, 0, -2.4, { max: 40 }); g.fillStyle = Cu; g.fillRect(-20, 1.8, 40, .7); t(g, 'KATO DENKI', 3.6, Bk, 0, 6.2); t(g, 'Old Pell', 4.6, Bk, 0, 11.6, { f: DISP, w: 600 }); t(g, 'MUSUBIYA', 3.6, Bk, 0, 17.0, { w: 850 }) })
+      S.at(g, X(-2.05), Y(.690), S.kx, S.kz, 0, g => { t(g, '24', 11, Wi, 0, -.4, { w: 850 }); t(g, 'HOURS', 3.2, Wi, 0, 7.0, {}) })
+      S.at(g, X(1.985), Y(.462), S.kx, S.kz, 0, g => t(g, '밥심', 9.5, Wi, 0, 0, { f: HANGUL }))
+    })
+    S.top((g, X, Y) => { const at = (x, y, fn, r = 0) => S.at(g, X(x), Y(y), S.kx, S.ky, -Math.PI / 2 + r, fn)
+      at(1.62, 0, g => { rr(g, 0, 0, 84, 34, 8, Cu); rr(g, 0, 0, 82.2, 32.2, 7.2, Bk); clockAt(g, 0, 0, 21) }); at(1.265, 0, g => { mark(g, 7.5, Cr) })
+      const half = [[2.402, 0], [2.39, .20], [2.36, .30], [2.30, .42], [2.22, .52], [2.10, .636], [2.0, .728], [1.9, .790], [1.8, .830], [1.7, .853], [1.6, .876], [1.5, .888], [1.35, .904], [1.2, .910], [1.2, 1.01], [2.6, 1.01], [2.6, 0]]; for (const s of [1, -1]) S.poly(g, half.map(([x, y]) => [x, y * s]), X, Y, Cr) }) // what lies in front of the light bar belongs to the pot
+    S.front((g, X, Y) => { S.poly(g, [[-1.1, .25], [-1.1, .770], [-.93, .748], [-.88, .724], [-.80, .704], [-.70, .690], [.70, .690], [.80, .704], [.88, .724], [.93, .748], [1.1, .770], [1.1, .25]], X, Y, Cr); g.fillStyle = Wi; g.fillRect(X(-1.1), Y(.300), 2.2 * K, .30 * S.kz) })
+    S.rear((g, X, Y) => { g.fillStyle = Cr; g.fillRect(X(1.1), Y(.880), 2.2 * K, .45 * S.kz); g.fillStyle = Wi; g.fillRect(X(1.1), Y(.430), 2.2 * K, .40 * S.kz); S.at(g, X(-.56), Y(.560), K, S.kz, 0, g => { t(g, '밥심', 9, Wi, 0, 0, { f: HANGUL }) }) })
+  },
+  nurungji(S) { // rice at the top and toast at the bottom, one grain at a time
+    let q = 2350; const rnd = () => (q = (q * 16807) % 2147483647) / 2147483647, mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), css = c => `rgb(${c.map(v => v | 0)})`
+    const RAMP = [[0, [70, 33, 13]], [.10, [104, 52, 20]], [.26, [160, 92, 36]], [.44, [206, 142, 66]], [.62, [232, 190, 120]], [.80, [243, 224, 184]], [1, [245, 238, 222]]], toast = t => { t = Math.max(0, Math.min(1, t)); let i = 0; while (i < RAMP.length - 2 && t > RAMP[i + 1][0]) i++; const [a, A] = RAMP[i], [b, B] = RAMP[i + 1]; return mix(A, B, (t - a) / (b - a)) }
+    const F = [0, 1, 2, 3].map(() => [rnd() * 6, rnd() * 6]), nz = (x, z) => .5 * Math.sin(x * 3.1 + F[0][0]) * Math.sin(z * 7 + x * 1.3 + F[0][1]) + .3 * Math.sin(x * 7.7 + F[1][0] + z * 9) + .2 * Math.sin(x * 17 + F[2][0]) * Math.sin(z * 23 + F[2][1])
+    const heat = (x, z) => (z - .17) / .72 + nz(x, z) * .13 // 0 where the pot was hottest
+    const grain = (g, x, y, l, a, c, hi) => { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = 'rgba(58,28,10,.30)'; g.beginPath(); g.ellipse(.10 * l, .16 * l, l * .52, l * .23, 0, 0, 7); g.fill(); g.fillStyle = c; g.beginPath(); g.ellipse(0, 0, l * .5, l * .205, 0, 0, 7); g.fill(); g.fillStyle = hi; g.beginPath(); g.ellipse(-l * .06, -l * .065, l * .28, l * .06, 0, 0, 7); g.fill(); g.restore() }
+    const field = (g, X, Y, kx, ky, x0, x1, z0, z1, n, z2h) => { // base colour first, in small cells, then grains from the hottest up
+      const cx = .075, cz = .032; for (let x = x0; x < x1; x += cx) for (let z = z0; z < z1; z += cz) { g.fillStyle = css(mix(toast(z2h(x + cx / 2, z + cz / 2)), [96, 48, 18], .16)); g.fillRect(Math.min(X(x), X(x + cx)) - .6, Y(z + cz) - .6, cx * kx + 1.2, cz * ky + 1.2) }
+      // thirty shades of toast, lying twelve ways: each is painted once and laid down many times
+      const D = 2, sw = Math.ceil(.040 * kx * D), sh = Math.ceil(.040 * ky * D), A = document.createElement('canvas'), G = A.getContext('2d'); A.width = sw * 12; A.height = sh * 30
+      for (let j = 0; j < 30; j++) for (let i = 0; i < 12; i++) { const c = toast((j + .5) / 30), v = .94 + rnd() * .12; S.at(G, (i + .5) * sw, (j + .5) * sh, kx * D, ky * D, 0, g => grain(g, 0, 0, 2.5 + rnd() * .9, (i + rnd()) * .2618, css(c.map(u => Math.min(255, u * v))), css(mix(c, [255, 250, 236], .42)))) }
+      for (let i = 0; i < n; i++) { const x = x0 + rnd() * (x1 - x0), z = z0 + rnd() * (z1 - z0), h = z2h(x, z) + (rnd() - .5) * .16, j = Math.max(0, Math.min(29, h * 30 | 0)); g.drawImage(A, (rnd() * 12 | 0) * sw, j * sh, sw, sh, X(x) - sw / D / 2, Y(z) - sh / D / 2, sw / D, sh / D) } }
+    const crack = (g, X, Y, kx, ky, x, z, a, len, w, z2h, depth = 0) => { let px = x, pz = z; const st = .022; for (let s = 0; s < len; s += st) { a += (rnd() - .5) * .75; const nx = px + Math.cos(a) * st, nz_ = pz + Math.sin(a) * st, h = z2h(nx, nz_); if (h > .60 || nz_ < .12) return; const W = w * (1 - s / len) * (1 - h * .9); for (const [o, c, m] of [[.0022, 'rgba(255,226,170,.42)', 1.5], [0, '#2a1206', 1]]) { g.strokeStyle = c; g.lineWidth = Math.max(.6, W * m * kx); g.lineCap = 'round'; g.beginPath(); g.moveTo(X(px), Y(pz - o)); g.lineTo(X(nx), Y(nz_ - o)); g.stroke() } px = nx; pz = nz_; if (depth < 2 && rnd() < .11) crack(g, X, Y, kx, ky, px, pz, a + (rnd() < .5 ? 1 : -1) * (.7 + rnd() * .6), (len - s) * .7, w * .7, z2h, depth + 1) } }
+    S.both((g, X, Y, k, side) => { if (side > 0) return; field(g, X, Y, S.kx, S.kz, -2.5, 2.5, .10, 1.06, 15500, heat); field(g, X, Y, S.kx, S.kz, -2.2, 1.3, 1.04, 1.42, 4600, heat); for (let i = 0; i < 34; i++) crack(g, X, Y, S.kx, S.kz, -2.4 + i * .145 + rnd() * .08, .16 + rnd() * .22, rnd() * 6.283, .30 + rnd() * .45, .0052, heat) })
+    { const g = S.g, q = S.c.width / N; g.save(); g.translate(N, 0); g.scale(-1, 1); g.drawImage(S.c, 0, N * q / 4, N * q, N * q / 4, 0, 0, N, N / 4); g.restore() } // the other side is the same pot
+    S.top((g, X, Y) => { const W = 1.25, q = S.c.width / N, x = X(-2.5), y = Y(1.02), w = W * S.kx, h = 2.04 * S.ky; field(g, X, Y, S.kx, S.ky, -2.54, -2.5 + W + .04, -1.02, 1.02, 5600, (x, y) => 1.04 + nz(x, y) * .05 - .10 * Math.max(0, Math.abs(y) - .75)); for (let i = 1; i < 4; i++) g.drawImage(S.c, x * q, y * q, w * q, h * q, x + i * w - .5, y, w + 1, h) })
+    for (const [f, k0] of [['front', N / (4 * S.W)], ['rear', N / (4 * S.W)]]) S[f]((g, X, Y) => { const h = (y, z) => heat(f === 'front' ? 2.45 : -2.45, z) + nz(y * 1.4 + (f === 'front' ? 3 : 8), z) * .10; field(g, X, Y, k0, S.kz, -1.02, 1.02, .10, 1.06, 6000, h); for (let i = 0; i < 12; i++) crack(g, X, Y, k0, S.kz, -.9 + i * .16, .17 + rnd() * .16, rnd() * 6.283, .30 + rnd() * .3, .0046, h) })
+    S.both((g, X, Y) => S.at(g, X(-2.07), Y(.700), S.kx, S.kz, 0, g => { g.fillStyle = '#4a220c'; g.font = `9px ${HANGUL}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('막차', 0, 0) })) // the last bus
   },
 }
 const cache = new Map()

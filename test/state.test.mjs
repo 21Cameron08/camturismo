@@ -2,7 +2,7 @@ import test from 'node:test'; import assert from 'node:assert/strict'
 import * as St from '../src/game/state.js'; import { Auction } from '../src/game/auction.js'; import { EDITIONS, IDS, LEGENDS, MODELS, edition } from '../src/data/cars.js'; import { BRANDS } from '../src/data/brands.js'; import { EVENTS, CALLS } from '../src/data/events.js'; import { SPECS } from '../src/data/specs.js'; import fs from 'node:fs'; import { Track } from '../src/sim/track.js'; import { Vehicle } from '../src/sim/vehicle.js'
 const mem = () => { const m = {}; return { getItem: k => m[k] ?? null, setItem: (k, v) => { m[k] = String(v) } } }
 test('catalogue is complete: every car has a marque, a history and handling data', () => {
-  assert.equal(IDS.length, 87); assert.equal(LEGENDS.length, 29)
+  assert.equal(IDS.length, 90); assert.equal(LEGENDS.length, 30)
   for (const m in MODELS) { const M = MODELS[m]; assert.ok(BRANDS[M.brand], m); assert.ok(SPECS[m], m); assert.ok(M.essay.join(' ').split(' ').length > 130, m + ' essay'); assert.ok(M.timeline.length >= 5 && M.look4.length === 3 && M.colours.length >= 5, m) }
   for (const id of IDS) { const e = edition(id); if (e.kind !== 'new') assert.ok(e.story.length === 3 && e.look, id); if (e.kind === 'legend') assert.equal(e.diary.length, 2, id) }
   for (const m in MODELS) assert.deepEqual(['legend', 'new', 'works'], IDS.filter(i => EDITIONS[i].model === m).map(i => EDITIONS[i].kind).sort(), m)
@@ -16,8 +16,8 @@ test('nothing can be bought without the money, and the last car cannot be sold',
 test('used lot rotates, is cheaper than new and never profitable to flip', () => {
   const S = St.fresh(3), seen = new Set(); for (let d = 0; d < 120; d++) { for (const u of S.used) { seen.add(u.id); assert.ok(u.price < edition(u.id).price); assert.ok(St.valueOf({ ...u, paid: u.price, up: {} }) < u.price); assert.ok(u.cond >= .2 && u.cond <= 1) } St.nextDay(S) } assert.ok(seen.size >= 7, [...seen].join())
 })
-test('legends come round again until all twenty-nine are home', () => {
-  const S = St.fresh(4); S.credits = 5e7; let d = 0; while (S.owned.length < 29 && d++ < 800) { if (St.auctionOpen(S)) St.auctionDone(S, S.day % 3 !== 0, 1000); St.nextDay(S) } assert.equal(S.owned.length, 29); assert.equal(S.diary.length, 29); St.nextDay(S); assert.equal(S.auction, null)
+test('legends come round again until all thirty are home', () => {
+  const S = St.fresh(4); S.credits = 5e7; let d = 0; while (S.owned.length < 30 && d++ < 800) { if (St.auctionOpen(S)) St.auctionDone(S, S.day % 3 !== 0, 1000); St.nextDay(S) } assert.equal(S.owned.length, 30); assert.equal(S.diary.length, 30); St.nextDay(S); assert.equal(S.auction, null)
 })
 test('auctions always end, and patience plus money wins', () => {
   for (let s = 1; s < 40; s++) { const a = new Auction(400000, 420000, s); let t = 0, ev; while (!a.over && t < 400) { ev = a.step(.1); t += .1; if (a.leader !== 'You' && a.t > 1.5) a.bid() } assert.ok(a.over); assert.equal(a.leader, 'You'); assert.ok(a.price > 150000 && a.price < 520000, 'price ' + a.price) }
@@ -46,6 +46,13 @@ test('steam: a long straight empties the boiler and a lift fills it', () => {
 test('clockwork: the spring runs down on the throttle, coasting hardly helps, braking winds it', () => {
   const T = new Track(JSON.parse(fs.readFileSync(new URL('../public/assets/yorugawa.track.json', import.meta.url)))), v = new Vehicle(SPECS.huitjours, T), I = { throttle: 1, brake: 0, steer: 0, hand: 0 }, go = (s, o) => { for (let i = 0; i < 120 * s; i++) v.step(1 / 120, { ...I, ...o }) }; v.place(100, 0); assert.equal(v.boost, 1)
   go(6, {}); const low = v.boost; assert.ok(low < .55 && v.speed > 25, `${low} ${v.speed}`); go(.8, { throttle: 0 }); const coast = v.boost - low; go(.8, { throttle: 0, brake: 1 }); assert.ok(v.boost - low - coast > coast * 3, 'braking beats coasting'); assert.equal(v.gear, 1)
+})
+test('electric: first off the line, then it warms and fades, and the brakes bring it back', () => {
+  const T = new Track(JSON.parse(fs.readFileSync(new URL('../public/assets/yorugawa.track.json', import.meta.url)))), I = { throttle: 1, brake: 0, steer: 0, hand: 0 }, run = id => { const v = new Vehicle(SPECS[id], T); v.place(100, 0); for (let i = 0; i < 240; i++) v.step(1 / 120, I); return v.dist }
+  const boon = run('boon'); for (const id in SPECS) if (id !== 'boon') assert.ok(run(id) < boon, `${id} gets away faster`)
+  const v = new Vehicle(SPECS.boon, T), go = (s, o) => { for (let i = 0; i < 120 * s; i++) v.step(1 / 120, { ...I, ...o }) }; v.place(100, 0); assert.equal(v.boost, 1); go(6, {}); const low = v.boost; assert.ok(low < .55 && v.speed > 35, `${low} ${v.speed}`)
+  go(.8, { throttle: 0 }); const coast = v.boost - low; go(.8, { throttle: 0, brake: 1 }); assert.ok(coast > .03 && v.boost - low - coast > coast * 2, 'braking beats coasting'); assert.equal(v.gear, 1)
+  const pull = b => { v.place(100, 0, 30); v.boost = b; const a = v.speed; go(.5, {}); return v.speed - a }; assert.ok(pull(.05) < pull(1) * .7, 'a hot battery pulls less'); go(4, { throttle: 0, brake: 1 }); assert.ok(v.boost > .9)
 })
 test('a save survives being carried as text, and nonsense is refused', () => {
   const S = St.fresh(5); St.buyNew(S, 'hachi', 2); const back = St.parse(JSON.stringify(S))
