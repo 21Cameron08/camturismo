@@ -9,7 +9,7 @@ const soup = (doc, want) => { // triangles of the wanted nodes, nine numbers eac
 }
 const land = (T, tris) => { const V = tris.flat(); return new Land(T, { count: V.length / 3, getX: i => V[i * 3], getY: i => V[i * 3 + 1], getZ: i => V[i * 3 + 2] }, null) }
 const cars = Object.fromEntries(await Promise.all(Object.keys(SPECS).map(async id => { const axles = json(id + '.json').axles; return [id, { axles, fit: measure(soup(await io.readBinary(new Uint8Array(fs.readFileSync(at(id + '.low.glb')))), ['body']).body, axles) }] })))
-for (const id of ['kiefernring', 'yorugawa', 'sannita', 'stillwald', 'tharwan', 'vaufagne']) test('tyres stay on top of the ground at ' + id, async () => {
+for (const id of ['kiefernring', 'yorugawa', 'sannita', 'stillwald', 'tharwan', 'vaufagne', 'presque']) test('tyres stay on top of the ground at ' + id, async () => {
   const T = new Track(json(id + '.track.json')), G = soup(await io.readBinary(new Uint8Array(fs.readFileSync(at(id + '.track.glb')))), ['Road', 'Kerb', 'Terrain', 'Stone', 'Matte', 'Timber', 'Apron']); if (G.Terrain) T.land = land(T, G.Terrain); const drawn = land(T, Object.values(G).flat()), q = { i: -1 }
   // the ground beside the road reaches the wall everywhere: no holes to fall into
   for (let i = 0; i < T.n; i++) for (const sg of [1, -1]) for (let d = T.w[i] + .15, b = sg > 0 ? T.bl[i] : T.br[i]; d < b - .2; d += .5) { const x = T.x[i] + T.tz[i] * d * sg, z = T.z[i] - T.tx[i] * d * sg, y = T.touch(x, z, i), e = y - drawn.at(x, z, y); assert.ok(e < .25, `hole ${e.toFixed(2)} m deep at ${(i * T.ds).toFixed(0)} m, ${(d * sg).toFixed(1)} m off the middle`) }

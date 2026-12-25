@@ -13,6 +13,6 @@ export function lap(T, spec, skill = .97, mods = {}, wet = 1, laps = 1) {
   return { lap: out.at(-1), vmax: vmax * 3.6, off, hits, z100, maxB: maxB * 57.3, x: c.x }
 }
 if (process.argv[1].endsWith('lap.mjs')) {
-  const names = process.argv[2] ? [process.argv[2]] : ['kiefernring', 'yorugawa', 'sannita', 'stillwald', 'tharwan', 'vaufagne']; const cars = process.argv.slice(3).length ? process.argv.slice(3) : Object.keys(SPECS)
+  const names = process.argv[2] ? [process.argv[2]] : ['kiefernring', 'yorugawa', 'sannita', 'stillwald', 'tharwan', 'vaufagne', 'presque']; const cars = process.argv.slice(3).length ? process.argv.slice(3) : Object.keys(SPECS)
   for (const n of names) { const T = load(n); for (const c of cars) { const r = lap(T, SPECS[c]); console.log(n.padEnd(12), c.padEnd(11), 'lap', r.lap?.toFixed(1), 'vmax', r.vmax.toFixed(0), '0-100', r.z100.toFixed(1), 'off', r.off.toFixed(1), 'hits', r.hits, 'slide', r.maxB.toFixed(0)) } }
 }

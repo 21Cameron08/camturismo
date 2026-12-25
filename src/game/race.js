@@ -18,8 +18,8 @@ export class Race {
   }
   static forget() { cached?.world.dispose(); cached = null }
   constructor(stage, o, world) {
-    this.stage = stage; this.o = o; this.ev = o.event; this.world = world; this.T = world.track; this.S = o.settings; this.call = isCall(o.event) || !!o.free; this.cam = new THREE.PerspectiveCamera(56, 1, .12, world.alpine ? 8200 : world.ardenne ? 6500 : world.coast ? 6000 : 3200); world.stageCam = this.cam; this.state = 'intro'; this.t = 0; this.cars = []; this.camMode = this.S.camera || 0; this.shake = 0; this.c = { yaw: 0, p: new THREE.Vector3(), l: new THREE.Vector3(), first: true }
-    const W = world.W; world.setWeather(world.weather); stage.grade({ uTone: 1, uExp: W.exp, uVig: .3, uSat: 1, uLift: [0, 0, 0], uBlur: 0, uC: new THREE.Vector2(.5, .5), uFade: 1, bloom: world.hall ? { strength: W.night ? .22 : .11, radius: .6, threshold: 1.25 } : world.city ? { strength: .30, radius: .65, threshold: 1 } : { strength: .10, radius: .6, threshold: 1.2 } }); this.wet = W.wet > .5; this.snow = world.alpine; this.grip = grips(this.T.env, world.weather)
+    this.stage = stage; this.o = o; this.ev = o.event; this.world = world; this.T = world.track; this.S = o.settings; this.call = isCall(o.event) || !!o.free; this.cam = new THREE.PerspectiveCamera(56, 1, .12, world.alpine ? 8200 : world.ardenne ? 6500 : world.coast ? 6000 : world.town ? 4200 : 3200); world.stageCam = this.cam; this.state = 'intro'; this.t = 0; this.cars = []; this.camMode = this.S.camera || 0; this.shake = 0; this.c = { yaw: 0, p: new THREE.Vector3(), l: new THREE.Vector3(), first: true }
+    const W = world.W; world.setWeather(world.weather); stage.grade({ uTone: 1, uExp: W.exp, uVig: .3, uSat: 1, uLift: [0, 0, 0], uBlur: 0, uC: new THREE.Vector2(.5, .5), uFade: 1, bloom: world.hall ? { strength: W.night ? .22 : .11, radius: .6, threshold: 1.25 } : world.city || (world.town && W.night) ? { strength: .30, radius: .65, threshold: 1 } : { strength: .10, radius: .6, threshold: 1.2 } }); this.wet = W.wet > .5; this.snow = world.alpine; this.grip = grips(this.T.env, world.weather)
   }
   async populate(onStep) {
     const { ev, T, S } = this, my = this.o.car, E = edition(my.id), t = my.loan ? E.tune : tuneOf(my), N = this.call ? 0 : this.stage.quality === 'low' ? 7 : 11; const field = this.call ? [] : makeField(ev, N, (Date.now() / 1000) | 0, cpOf(my)); onStep(.76, this.call ? 'Checking the tyres' : 'Field arriving')
@@ -31,7 +31,7 @@ export class Race {
     this.rules = new Rules(T, cars, this.o.free ? 99 : isCall(ev) ? 3 : ev.laps, this.call); this.vs = cars.map(c => c.v); this.fx = new Fx(this.world, cars, this.wet); for (const c of cars) c.view.shade(this.world.W.night ? .82 : .6); onStep(.95, 'Drivers to their cars'); cars.forEach(c => this.pose(c, true)); this.camera(.016, true); this.draw(.016)
   }
   sound() { // call after the audio context is allowed
-    if (!A.start()) return; this.ears = [{ c: this.me, e: new A.EngineVoice(this.me.model, true) }]; this.road = new A.RoadVoice(); this.near = []; if (this.T.data.shore) this.shore = new A.CoastVoice(this.T, this.world.weather === 'dawn'); if (this.snow) this.shore = new A.AlpineVoice(this.T, this.world); if (this.world.hall) this.shore = new A.PlexVoice(this.T, !!this.world.W.night); if (this.world.ardenne) this.shore = new A.ArdenneVoice(this.T, this.world)
+    if (!A.start()) return; this.ears = [{ c: this.me, e: new A.EngineVoice(this.me.model, true) }]; this.road = new A.RoadVoice(); this.near = []; if (this.T.data.shore) this.shore = new A.CoastVoice(this.T, this.world.weather === 'dawn'); if (this.snow) this.shore = new A.AlpineVoice(this.T, this.world); if (this.world.hall) this.shore = new A.PlexVoice(this.T, !!this.world.W.night); if (this.world.ardenne) this.shore = new A.ArdenneVoice(this.T, this.world); if (this.world.town) this.shore = new A.TownVoice(this.T, this.world)
   }
   lamps(c) { const n = this.world.W.night && !this.world.hall, m = this.world.weather === 'mist' || this.world.W.lights || this.world.hall, b = c.v.brake > .05 && !c.locked ? 1 : 0; c.view.lights({ head: n ? 3 : m ? 2 : 0, tail: n ? .9 : m ? .6 : 0, brake: b * 2.2, rev: c.v.gear < 0 ? 2 : 0, drl: 2, glow: 1.5, heat: c.heat || 0 }) }
   pose(c, force) {
@@ -85,7 +85,7 @@ export class Race {
   // ---- cameras
   introCam() {
     const { me, cars, T, cam } = this, t = this.t, v = me.v, front = cars[0].v; cam.fov = 34; const P = (s, d, h) => { const p = T.at(s, d); return new THREE.Vector3(p.x, p.y + h, p.z) }
-    if (!this.call && t < 4.3) { const k = ease(clamp(t / 4.3, 0, 1)), s0 = front.q.s + 12, s1 = v.q.s + 9; cam.position.copy(P(lerp(s0, s1, k), lerp(-5.2, -.2, k), lerp(1.5, .8, k))); cam.lookAt(P(lerp(s0, s1, k) - 14, lerp(1.5, v.q.d, k), .6)) }
+    if (!this.call && t < 4.3) { const k = ease(clamp(t / 4.3, 0, 1)), s0 = front.q.s + 12, s1 = v.q.s + 9; const sc = lerp(s0, s1, k), over = ease(clamp((s0 - sc) / 17, 0, 1)); /* across before the second car, then down the middle: never through anybody's sitting room */ cam.position.copy(P(sc, lerp(-5.2, 0, over), lerp(1.5, .8, k))); cam.lookAt(P(lerp(s0, s1, k) - 14, lerp(1.5, v.q.d, k), .6)) }
     else { const k = ease(clamp((t - (this.call ? 0 : 4.3)) / 3.6, 0, 1)), a = v.yaw + lerp(.55, 2.6, k), L = me.view.meta.len, r = L * 1.25 + 1.6; const p = new THREE.Vector3(v.x + Math.sin(a) * r, v.y + lerp(.7, 1.7, k), v.z + Math.cos(a) * r); cam.position.copy(p); cam.lookAt(v.x, v.y + me.view.meta.h * .42, v.z) }
     me.view.driver.visible = true; this.stage.final.uniforms.uBlur.value = 0
   }

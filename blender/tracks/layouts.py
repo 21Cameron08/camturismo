@@ -115,6 +115,53 @@ VAUFAGNE = [
 ]
 
 
+# Presque: once round the block. Two street plans that miss each other by twenty-four metres at the river, so both bridges are crooked.
+DIV, MKT, QUAY, BREW, OFF = -432, 315, 105, 262, 24   # Division Avenue, Market Street, Wharf Street, Brewery Street; how far the east side is out
+PRESQUE = [
+    (DIV, 0, 17),                                      # 1 Division: right
+    (DIV, 125.7, 22), ("arc", DIV, 157, 24, -50, 50), (DIV, 188.3, 22),   # 2, 3, 4 the monument: right, left, right
+    (DIV, MKT, 17),                                    # 5 Market: right, and in under the railway
+    (18, MKT, 50), (QUAY - 13, MKT + OFF, 15),         # 6, 7 the crooked bridge: left, and then hard right, down to the water
+    (QUAY, MKT - 40, 60), (QUAY, 178, 12.5),           # 8 the wharf; left into the alley
+    (BREW, 178, 13.5),                                 # 9 Brewery Street: right
+    (BREW, OFF, 17),                                   # 10 Ninth Street: right
+    (112, OFF, 70), (30, 0, 70),                       # 11, 12 the other crooked bridge: left, right, and into the sun
+]
+
+
+def presque():
+    import numpy as np
+    from tracks.common import psmooth
+    t = Track([(x, y, 0, 6.6) for x, y in corners(PRESQUE, 5.)], ds=2.2); g = np.argmin(np.hypot(t.p[:, 0] + 128, t.p[:, 1]))
+    t = Track([(x, y, 0, 6.6) for x, y in corners(PRESQUE, 5.)], ds=2.2, start=g * t.ds, bank_max=.03); x, y = t.p.T; t.z = psmooth(presque_ground(x, y) + presque_deck(x, y), 4)
+    near = lambda a, b: int(np.argmin(np.hypot(x - a, y - b))); w = np.full(t.n, 6.3); i = np.arange(t.n); a0, a1 = near(QUAY + 14, 178), near(BREW - 16, 178)
+    w[near(BREW, 100):] = 7.0; w[:near(-300, 0)] = 7.2; w[a0:a1 + 1] = 5.0; w[near(QUAY, 300):a0] = 5.9; t.w = psmooth(w, 6)
+    t.barriers(1.5, 3.2, 30, taper=5); al = psmooth(((i >= a0) & (i <= a1)).astype(float), 3)[:, None]; br = psmooth(np.array([presque_deck(a, b) > .25 for a, b in t.p]).astype(float), 2)[:, None]
+    t.b = np.maximum(t.b * (1 - al) + (t.w[:, None] + 1.0) * al, t.w[:, None] + 1.0); t.b = t.b * (1 - br) + (t.w[:, None] + 1.15) * br
+    t.raceline(1.4); t.kerbs(1 / 60, 1); t.kb = [k for k in t.kb if not (a0 - 3 < k[0] < a1 - 6)]
+    return t
+
+
+RIVX = 62.                                             # middle of the river, and half of it
+RIVW = 27.
+
+
+def presque_ground(x, y):
+    """Street level. The west side climbs away from the river; the wharf lies below the east side."""
+    import numpy as np
+    x, y = np.asarray(x, float), np.asarray(y, float); s = lambda a, b, v: (lambda q: q * q * (3 - 2 * q))(np.clip((v - a) / (b - a), 0, 1))
+    west = 5.6 * s(-20, -330, x); lane = np.exp(-(np.maximum(np.abs(x - QUAY) - 8, 0) / 1.) ** 2); down = -3.5 * s(322, 262, y) * s(150, 168, y)
+    alley = -3.5 * (1 - s(QUAY + 4, BREW - 24, x)) * np.exp(-(np.maximum(np.abs(y - 178) - 7, 0) / 1.) ** 2) * (x > QUAY - 9)
+    return west + np.where((x > QUAY - 13) & (x < QUAY + 8.4) & (y > 168), down, 0) * 1. + np.where((x >= QUAY + 8.4) | (y <= 168), alley, 0)
+
+
+def presque_deck(x, y):
+    """How far the bridges stand above the street: a long low hump."""
+    import numpy as np
+    x, y = np.asarray(x, float), np.asarray(y, float); u = np.clip(np.abs(x - RIVX) / 52., 0, 1); h = 2.1 * (1 + np.cos(np.pi * u)) / 2
+    return np.where((x > RIVX - 52) & (x < RIVX + 52) & ((y < 60) | (y > 300)), h, 0.)
+
+
 def vaufagne():
     t = Track(VAUFAGNE, start=250, bank_max=.07)
     t.barriers(4.2, 9, 70); t.raceline(1.45); t.kerbs(1 / 100, 3)

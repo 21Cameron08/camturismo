@@ -23,7 +23,7 @@ export class Land {
 }
 export class Track {
   constructor(d) {
-    Object.assign(this, { n: d.n, L: d.length, ds: d.ds, name: d.name, env: d.env, corners: d.corners, sectors: d.sectors, kerbs: d.kerbs, data: d })
+    Object.assign(this, { n: d.n, L: d.length, ds: d.ds, name: d.name, env: d.env, corners: d.corners, sectors: d.sectors, kerbs: d.kerbs, data: d, paved: d.env === 'city' || d.env === 'town' })
     const n = d.n, F = () => new Float32Array(n)
     this.x = Float32Array.from(d.x); this.z = Float32Array.from(d.y, v => -v); this.y = Float32Array.from(d.z)
     this.w = Float32Array.from(d.w); this.bl = Float32Array.from(d.bl); this.br = Float32Array.from(d.br)
@@ -40,7 +40,7 @@ export class Track {
     for (let i = 0; i < n; i++) { let s = 0; for (let k = -6; k <= 6; k++) s += ky[(i + k + n) % n]; this.ky[i] = s / 13 }
     for (const [a, b, side] of d.kerbs) for (let i = a; i !== b; i = (i + 1) % n) this.kerbMask[i] |= side ? 2 : 1
     // the kerbs as they are drawn (kerb_mesh in blender/tracks/common.py): a rounded section that swells from nothing at either end
-    this.kerbT = [F(), F()]; const kw = d.env === 'city' ? .9 : 1.15; this.kerbP = [[-.12, 0], [.10, .035], [.75, .055], [kw, .015], [kw + .1, -.06]]
+    this.kerbT = [F(), F()]; const kw = d.env === 'city' || d.env === 'town' ? .9 : 1.15; this.kerbP = [[-.12, 0], [.10, .035], [.75, .055], [kw, .015], [kw + .1, -.06]]
     for (const [a, b, side] of d.kerbs) { const m = ((b - a) % n + n) % n; for (let j = 0; j <= m; j++) { const i = (a + j) % n; this.kerbT[side ? 1 : 0][i] = Math.max(this.kerbT[side ? 1 : 0][i], Math.min(1, j / 3, (m - j) / 3)) } }
   }
   idx(i) { return ((i % this.n) + this.n) % this.n }

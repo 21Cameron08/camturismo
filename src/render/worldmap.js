@@ -1,4 +1,4 @@
-// The Turismo map: the six circuits and the town between them, as a model at night. Data from tools/worldmap.mjs.
+// The Turismo map: the seven circuits and the town between them, as a model at night. Data from tools/worldmap.mjs.
 import * as THREE from 'three'
 import { mat, G } from './mat.js'
 import { json } from '../core/assets.js'
@@ -8,7 +8,7 @@ import { glowOf } from './studio.js'
 const C = (c, k = 1) => new THREE.Color(c).multiplyScalar(k), up = new THREE.Vector3(0, 1, 0), HEAD = '#ffc53d'
 const basic = (c, k = 1) => new THREE.MeshBasicMaterial({ color: C(c, k) })
 // places on the map: [x, z, height of the pin]
-export const SPOT = { garage: [0, 3.35, .62], dealers: [0, -.85, 1.0], lot: [4.75, 2.95, .75], auction: [-4.1, 2.6, .8], book: [4.1, -1.2, 1.5], kiefernring: [1.2, -8.4, 2.4], yorugawa: [11.0, .5, 2.4], sannita: [-10.4, .3, 2.2], stillwald: [-11.2, -8.9, 2.5], tharwan: [11.5, -9.2, 1.9], vaufagne: [-5.5, -3.7, 1.6] }
+export const SPOT = { garage: [0, 3.35, .62], dealers: [0, -.85, 1.0], lot: [4.75, 2.95, .75], auction: [-4.1, 2.6, .8], book: [4.1, -1.2, 1.5], kiefernring: [1.2, -8.4, 2.4], yorugawa: [11.0, .5, 2.4], sannita: [-10.4, .3, 2.2], stillwald: [-11.2, -8.9, 2.5], tharwan: [11.5, -9.2, 1.9], vaufagne: [-5.5, -3.7, 1.6], presque: [7.65, -3.4, 1.5] }
 
 export class WorldMap {
   static async load(stage) { return new WorldMap(stage, await json('worldmap.json')) }
@@ -19,13 +19,13 @@ export class WorldMap {
     // land, with contour lines like the survey sheet it was made from
     const g = new THREE.PlaneGeometry(X1 - X0, Z1 - Z0, W - 1, H - 1).rotateX(-Math.PI / 2).translate((X0 + X1) / 2, 0, (Z0 + Z1) / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, h[i] / 1000); g.computeVertexNormals()
     this.land = new THREE.Mesh(g, mat(THREE.MeshStandardMaterial, { color: '#1b2126', roughness: .95 }, { key: 'mapland', fColor: `float n = fbm(vWP.xz * 1.3), y = vWP.y; diffuseColor.rgb = mix(vec3(.018, .026, .026), vec3(.040, .052, .044), n) ; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.055, .056, .058), smoothstep(5.6, 3.4, length((vWP.xz - vec2(0., 1.4)) * vec2(.85, 1.)))); diffuseColor.rgb = mix(vec3(.075, .068, .052), diffuseColor.rgb, smoothstep(.02, .10, y)); float sw = smoothstep(-4.6, -7.4, vWP.x + (n - .5) * 2.4 + max(0., -vWP.z - 11.) * -.5) * smoothstep(-5.4, -6.6, vWP.z + (n - .5) * 1.0); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.150, .180, .225) * (.70 + .6 * n), sw * smoothstep(.60, .85, normalize(cross(dFdx(vWP), dFdy(vWP))).y + (n - .5) * .3));
-      float sd = smoothstep(6.6, 8.4, vWP.x + (n - .5) * 1.6) * smoothstep(-4.8, -6.2, vWP.z + (n - .5) * 1.4); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.215, .150, .085) * (.72 + .5 * n), sd);
+      float sd = smoothstep(6.6, 8.4, vWP.x + (n - .5) * 1.6) * smoothstep(-5.8, -7.1, vWP.z + (n - .5) * 1.0); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.215, .150, .085) * (.72 + .5 * n), sd);
       float c = y / .22, w = fwidth(c); float l = 1. - smoothstep(0., 1.3, abs(fract(c - .5) - .5) / max(w, .001)); diffuseColor.rgb += vec3(.040, .050, .054) * l * step(.16, y) * smoothstep(.9, .2, w);` }, false)); this.land.material.fog = true; this.land.receiveShadow = true; s.add(this.land)
     // water
     this.sea = new THREE.Mesh(new THREE.PlaneGeometry(170, 90).rotateX(-Math.PI / 2).translate(0, 0, 10), mat(THREE.MeshStandardMaterial, { color: '#04070b', roughness: .3, envMapIntensity: .3 }, { key: 'mapsea', fHead: 'uniform sampler2D uMirror; uniform mat4 uMirrorM; uniform float uMirrorOn;', fOut: `vec2 rp = vec2(fbm(vWP.xz * vec2(3.2, 11.) + uTime * vec2(.05, .30)), fbm(vWP.xz * vec2(4.6, 15.) - uTime * .2)) - .47; outgoingLight = vec3(.0040, .0085, .0145) + vec3(.02, .032, .05) * pow(max(rp.x + .25, 0.), 3.) * 2.2; if (uMirrorOn > .5) { vec4 mp = uMirrorM * vec4(vWP, 1.); vec2 mu = mp.xy / mp.w; outgoingLight += (textureLod(uMirror, mu + rp * vec2(.012, .07), 1.).rgb + textureLod(uMirror, mu + rp * vec2(.02, .13), 3.).rgb) * .30; }` }, false)); this.sea.material.fog = true; s.add(this.sea)
     // moon
     const moon = new THREE.DirectionalLight('#a9c1e8', 2.1); moon.position.set(-13, 15, -9); moon.castShadow = true; moon.shadow.mapSize.set(2048, 2048); Object.assign(moon.shadow.camera, { left: -26, right: 26, top: 18, bottom: -18, near: 1, far: 60 }); moon.shadow.bias = -.002; moon.shadow.normalBias = .02; s.add(moon, new THREE.HemisphereLight('#56698c', '#0b0d10', .95)); this.moon = moon
-    this.lampP = []; this.lampC = []; this.roads(); this.trees(); this.city(); this.town(); this.plex(); this.lamps()
+    this.lampP = []; this.lampC = []; this.river(); this.roads(); this.trees(); this.city(); this.town(); this.plex(); this.lamps()
   }
   ribbon(P, w, m, dy, closed) { const n = P.length, v = [], ix = []; for (let i = 0; i < n; i++) { const a = P[closed ? (i - 1 + n) % n : Math.max(0, i - 1)], b = P[closed ? (i + 1) % n : Math.min(n - 1, i + 1)], dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz) || 1, ox = -dz / l * w / 2, oz = dx / l * w / 2, y = P[i][1] + dy; v.push(P[i][0] + ox, y, P[i][2] + oz, P[i][0] - ox, y, P[i][2] - oz) } for (let i = 0; i < (closed ? n : n - 1); i++) { const a = i * 2, b = ((i + 1) % n) * 2; ix.push(a, b, a + 1, a + 1, b, b + 1) } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setIndex(ix); g.computeVertexNormals(); m.side = THREE.DoubleSide; const o = new THREE.Mesh(g, m); this.scene.add(o); return o }
   roads() {
@@ -33,7 +33,11 @@ export class WorldMap {
     // the roads that join it all up
     const link = pts => { const c = new THREE.CatmullRomCurve3(pts.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal'), P = c.getSpacedPoints(Math.ceil(c.getLength() * 7)).map(q => [q.x, Math.max(this.h(q.x, q.z), .13) + .014, q.z]); this.ribbon(P, .13, basic('#101114'), 0); P.forEach((q, i) => { if (i % 4 === 2) { this.lampP.push(q[0], q[1] + .07, q[2]); this.lampC.push(.05, 1, .62, .26, .75) } }) }
     link([[-7.7, 3.27], [-5.6, 3.5], [-2.6, 3.95], [0, 4.05], [2.8, 3.95], [5, 3.75], [6.2, 4.1], [7.6, 4.32]]); link([[0, 4.05], [-.95, 3.1], [-1.5, 1.8], [-3.0, .9], [-3.75, -.45], [-3.0, -1.45], [-1.5, -1.75], [-.75, -3.2], [-1.0, -5.0], [-1.3, -6.27]]); link([[2.8, 3.95], [2.6, 2.2], [2.2, 1.0], [0, .72], [-2.2, 1.05]]); link([[2.2, 1.0], [4.2, .7], [5.8, .6], [6.9, 1.3]])
-    for (const k in this.loops) this.loops[k].P.forEach((q, i) => { if (i % (k === 'yorugawa' ? 3 : 6) === 0) { this.lampP.push(q[0] + .10, q[1] + .06, q[2]); this.lampC.push(.05, 1, .74, .42, .55) } })
+    for (const k in this.loops) this.loops[k].P.forEach((q, i) => { if (i % (k === 'yorugawa' || k === 'presque' ? 3 : 6) === 0) { this.lampP.push(q[0] + .10, q[1] + .06, q[2]); this.lampC.push(.05, 1, .74, .42, .55) } })
+  }
+  river() { // Presque has a river through the middle, and a railway over the top
+    const [x, a, b] = this.D.river, P = []; for (let z = a; z <= b; z += .12) P.push([x, this.h(x, z) + .010, z]); const m = this.sea.material.clone(); m.onBeforeCompile = this.sea.material.onBeforeCompile; m.customProgramCacheKey = this.sea.material.customProgramCacheKey; m.polygonOffset = true; m.polygonOffsetFactor = -1; this.water = this.ribbon(P, .25, m, 0)
+    const E = this.D.el.map(([x, z]) => [x, Math.max(.16, this.h(x, z)) + .075, z]); this.ribbon(E, .055, new THREE.MeshStandardMaterial({ color: '#3f6a5c', roughness: .6, emissive: '#2c5a4c', emissiveIntensity: .35 }), 0); E.forEach((q, i) => { if (i % 3 === 1) { this.lampP.push(q[0], q[1] - .02, q[2] + .04); this.lampC.push(.05, 1, .70, .36, .7) } })
   }
   trees() {
     const T = this.D.tree, K = [['#1d3527', .15, .46], ['#8a5c22', .16, .30], ['#1c3626', .055, .36], ['#26432c', .20, .20], ['#3a4a34', .13, .13], ['#5f7480', .15, .46], ['#4a5c34', .16, .10], ['#a85a1e', .13, .24]], m = new THREE.Matrix4(), q = new THREE.Quaternion()
@@ -45,6 +49,7 @@ export class WorldMap {
   city() {
     const win = (key, sx, sy, on, col, amp) => mat(THREE.MeshStandardMaterial, { roughness: .8 }, { key, vHead: 'varying vec3 vNb; varying float vId;', vMain: 'vNb = normal; vId = float(gl_InstanceID);', fHead: 'varying vec3 vNb; varying float vId;', fEmis: `if (abs(vNb.y) < .5) { float u = abs(vNb.x) > .5 ? vWP.z : vWP.x; vec2 g = vec2(u * ${sx}, vWP.y * ${sy}), c = floor(g), f = fract(g); float r = h21(c + vId * 3.7), w = step(.22, f.x) * step(f.x, .80) * step(.26, f.y) * step(f.y, .78), aa = smoothstep(1.2, .4, max(fwidth(g.y), fwidth(g.x) * .7)); vec3 k = mix(${col}, vec3(.55, .75, 1.), step(.86, h21(vec2(vId, 4.)))); totalEmissiveRadiance += k * mix(${(on * .11).toFixed(3)}, w * step(r, ${on}) * (.4 + r), aa) * ${amp}.; }` }, false)
     this.boxes(this.D.city.map(([x, z, w, d, h, a, t]) => [x, z, w, d, h * .62, a, ['#59616f', '#666872', '#4c525e', '#706b66'][t % 4]]), win('mapcity', '9.', '13.', '.34', 'vec3(1., .72, .40)', 2)).material.fog = true
+    this.boxes(this.D.brick.map(([x, z, w, d, h, a, t]) => [x, z, w, d, h * (h > .3 ? .46 : .72), a, ['#7a4436', '#8a8172', '#6a6f78', '#8d7a5c', '#5f4038', '#7c4032', '#94765a', '#6b3a30'][t % 8]]), win('mapbrick', '15.', '15.', '.30', 'vec3(1., .66, .32)', 1), .97).material.fog = true
     const TINT = ['#a5683d', '#b98a4a', '#a55a4a', '#8f8a6a', '#b07a55', '#9a9488', '#b8925e', '#5a626e']; this.boxes(this.D.house.map(([x, z, a, k]) => [x, z, .105, .095, .10 + (k % 3) * .035, a, TINT[k]]), win('maphouse', '18.', '15.', '.40', 'vec3(1., .66, .30)', 1), 1.05)
   }
   town() {
@@ -82,6 +87,6 @@ export class WorldMap {
   spot(k, v = new THREE.Vector3()) { const [x, z, h] = SPOT[k], w = this.stage.w, q = this.stage.h, y = this.h(x, z), f = d => { v.set(x, y + d, z).project(this.cam); return [(v.x * .5 + .5) * w, (.5 - v.y * .5) * q] }; return [f(.05), f(h)] }
   update(dt) {
     this.t += dt; G.uTime.value += dt; const { stage, cam } = this; stage.resize(); this.at.lerp(this.focus, 1 - Math.exp(-dt * 2.6)); const asp = stage.w / stage.h, tall = this.phone && asp < 1, k = Math.max(1, 1.78 / asp) * (tall ? .98 : 1.28), a = Math.sin(this.t * .05) * .035; cam.aspect = asp; cam.fov = 26; const d = 34 * k; cam.position.set(this.at.x + Math.sin(a) * d * .8, d * .60, this.at.z + Math.cos(a) * d * .80); cam.lookAt(this.at.x, 0, this.at.z + .35); if (tall) cam.setViewOffset(stage.w, stage.h, 0, .235 * stage.h, stage.w, stage.h); else if (cam.view) cam.clearViewOffset(); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); this.pts.material.uniforms.k.value = stage.H
-    this.stage.mirror(this.scene, cam, 0, undefined, [this.sea, this.land]); this.moon.shadow.autoUpdate = !this.shot; this.shot = true; stage.render(this.scene, cam); this.onframe?.()
+    this.stage.mirror(this.scene, cam, 0, undefined, [this.sea, this.land, this.water]); this.moon.shadow.autoUpdate = !this.shot; this.shot = true; stage.render(this.scene, cam); this.onframe?.()
   }
 }

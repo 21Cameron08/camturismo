@@ -4,7 +4,7 @@ import { MODELS, EDITIONS, lookData } from '../data/cars.js'
 import { DRIVERS } from '../data/events.js'
 import { rng } from './state.js'
 // what the road does to the tyres: rain takes a little, snow a little more, and driven front wheels win some of the snow back (see Vehicle)
-export const grips = (env, weather) => ({ wet: env === 'alpine' ? .90 : weather === 'neon' ? .92 : 1, snow: env === 'alpine', local: weather === 'averse' ? .10 : 0 })
+export const grips = (env, weather) => ({ wet: env === 'alpine' ? .90 : weather === 'neon' || weather === 'secondshift' ? .92 : 1, snow: env === 'alpine', local: weather === 'averse' ? .10 : 0 })
 export const tuned = (model, t) => ({ ...SPECS[model], mass: SPECS[model].mass * t.mass })
 export function makeField(ev, n, seed, myCp = 0) {
   const r = rng(seed), F = ev.field, used = new Set(), out = [], M = [...F.m], shift = myCp ? Math.min(0, myCp - F.cp[1]) * .95 : 0 // a slow entry meets a slightly gentler field

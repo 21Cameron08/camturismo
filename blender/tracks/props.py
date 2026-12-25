@@ -306,7 +306,7 @@ def export(path, P=None):
 if __name__ == "__main__":
     ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
     os.makedirs(os.path.join(ROOT, "blender", "_export"), exist_ok=True)
-    want = sys.argv[1:] or ["coast", "alpine", "plex", "ardenne"]
+    want = sys.argv[1:] or ["coast", "alpine", "plex", "ardenne", "town"]
     if len(sys.argv) < 2:
         export(os.path.join(ROOT, "blender", "_export", "props.glb"))
     if "coast" in want:
@@ -321,3 +321,6 @@ if __name__ == "__main__":
     if "ardenne" in want:
         from tracks import ardenne_props
         export(os.path.join(ROOT, "blender", "_export", "props_ardenne.glb"), ardenne_props.props())
+    if "town" in want:
+        from tracks import town_props
+        export(os.path.join(ROOT, "blender", "_export", "props_town.glb"), town_props.props())
