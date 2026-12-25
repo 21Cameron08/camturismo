@@ -1,6 +1,6 @@
 # Cam Turismo
 
-A racing and car-collecting game for the browser. You inherit your great-aunt Cam's motor museum. It is empty. Race, buy, and fill it again, fifteen marques and eighty-four exhibits, including the twenty-eight cars she sold and would like to see home.
+A racing and car-collecting game for the browser. You inherit your great-aunt Cam's motor museum. It is empty. Race, buy, and fill it again, sixteen marques and eighty-seven exhibits, including the twenty-nine cars she sold and would like to see home.
 
 ## Play
 

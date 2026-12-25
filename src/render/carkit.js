@@ -53,7 +53,7 @@ const LAMPS_F = (coat) => `{ vec3 Rw = inverseTransformDirection(reflect(-geomet
   for (int i = 0; i < 6; i++) { vec3 lv = uLampP[i].xyz - vWP; float t = dot(lv, Rw); if (t > 0. && uLampP[i].w > 0.) { vec3 off = lv - Rw * t; off.xz *= .75; float r2 = dot(off, off); float rr = ${coat ? '.16' : '(.3 + roughnessFactor * 2.)'}; sum += uLampC[i] * exp(-r2 / rr) * uLampP[i].w; } }
   ${coat ? 'clearcoatSpecularIndirect += sum * (.10 + .9 * pow(1. - saturate(dot(normal, geometryViewDir)), 4.));' : 'reflectedLight.indirectSpecular += sum * mix(.05, 1., metalnessFactor) * (1. - roughnessFactor);'} }`
 
-export const FINISH = { gloss: [.42, 0, 1, .03], metal: [.38, .62, 1, .03], pearl: [.34, .45, 1, .02], matte: [.62, .1, 0, .3], satin: [.4, .5, .35, .25], chrome: [.06, 1, 1, .02] }
+export const FINISH = { gloss: [.42, 0, 1, .03], candy: [.36, .97, .24, .03], metal: [.38, .62, 1, .03], pearl: [.34, .45, 1, .02], matte: [.62, .1, 0, .3], satin: [.4, .5, .35, .25], chrome: [.06, 1, 1, .02] }
 const lin = c => new THREE.Color(c)
 // Soft dark patch under a car: a blurred rounded box, computed so every browser draws the same one
 let shadeT, streakT; const streaks = () => { // light smeared round a circle

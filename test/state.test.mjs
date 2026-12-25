@@ -2,7 +2,7 @@ import test from 'node:test'; import assert from 'node:assert/strict'
 import * as St from '../src/game/state.js'; import { Auction } from '../src/game/auction.js'; import { EDITIONS, IDS, LEGENDS, MODELS, edition } from '../src/data/cars.js'; import { BRANDS } from '../src/data/brands.js'; import { EVENTS, CALLS } from '../src/data/events.js'; import { SPECS } from '../src/data/specs.js'; import fs from 'node:fs'; import { Track } from '../src/sim/track.js'; import { Vehicle } from '../src/sim/vehicle.js'
 const mem = () => { const m = {}; return { getItem: k => m[k] ?? null, setItem: (k, v) => { m[k] = String(v) } } }
 test('catalogue is complete: every car has a marque, a history and handling data', () => {
-  assert.equal(IDS.length, 84); assert.equal(LEGENDS.length, 28)
+  assert.equal(IDS.length, 87); assert.equal(LEGENDS.length, 29)
   for (const m in MODELS) { const M = MODELS[m]; assert.ok(BRANDS[M.brand], m); assert.ok(SPECS[m], m); assert.ok(M.essay.join(' ').split(' ').length > 130, m + ' essay'); assert.ok(M.timeline.length >= 5 && M.look4.length === 3 && M.colours.length >= 5, m) }
   for (const id of IDS) { const e = edition(id); if (e.kind !== 'new') assert.ok(e.story.length === 3 && e.look, id); if (e.kind === 'legend') assert.equal(e.diary.length, 2, id) }
   for (const m in MODELS) assert.deepEqual(['legend', 'new', 'works'], IDS.filter(i => EDITIONS[i].model === m).map(i => EDITIONS[i].kind).sort(), m)
@@ -16,8 +16,8 @@ test('nothing can be bought without the money, and the last car cannot be sold',
 test('used lot rotates, is cheaper than new and never profitable to flip', () => {
   const S = St.fresh(3), seen = new Set(); for (let d = 0; d < 120; d++) { for (const u of S.used) { seen.add(u.id); assert.ok(u.price < edition(u.id).price); assert.ok(St.valueOf({ ...u, paid: u.price, up: {} }) < u.price); assert.ok(u.cond >= .2 && u.cond <= 1) } St.nextDay(S) } assert.ok(seen.size >= 7, [...seen].join())
 })
-test('legends come round again until all twenty-eight are home', () => {
-  const S = St.fresh(4); S.credits = 5e7; let d = 0; while (S.owned.length < 28 && d++ < 800) { if (St.auctionOpen(S)) St.auctionDone(S, S.day % 3 !== 0, 1000); St.nextDay(S) } assert.equal(S.owned.length, 28); assert.equal(S.diary.length, 28); St.nextDay(S); assert.equal(S.auction, null)
+test('legends come round again until all twenty-nine are home', () => {
+  const S = St.fresh(4); S.credits = 5e7; let d = 0; while (S.owned.length < 29 && d++ < 800) { if (St.auctionOpen(S)) St.auctionDone(S, S.day % 3 !== 0, 1000); St.nextDay(S) } assert.equal(S.owned.length, 29); assert.equal(S.diary.length, 29); St.nextDay(S); assert.equal(S.auction, null)
 })
 test('auctions always end, and patience plus money wins', () => {
   for (let s = 1; s < 40; s++) { const a = new Auction(400000, 420000, s); let t = 0, ev; while (!a.over && t < 400) { ev = a.step(.1); t += .1; if (a.leader !== 'You' && a.t > 1.5) a.bid() } assert.ok(a.over); assert.equal(a.leader, 'You'); assert.ok(a.price > 150000 && a.price < 520000, 'price ' + a.price) }

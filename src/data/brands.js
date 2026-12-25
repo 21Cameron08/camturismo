@@ -1,4 +1,4 @@
-// The fifteen marques. Everything here is presented to the player as fact.
+// The sixteen marques. Everything here is presented to the player as fact.
 export const BRANDS = {
   kazehaya: {
     name: 'Kazehaya', full: 'Kazehaya Motor Works', jp: '風早', country: 'Japan', city: 'Iwatobi, Gunma', founded: 1951, founder: 'Kazehaya Tetsuo', motto: 'Arrive before the wind', colour: '#b3161c', ink: '#f6f1e6', plate: 'jp', plateText: '群馬 86-08', wing: 'East Wing',
@@ -215,6 +215,22 @@ export const BRANDS = {
       [2024, 'The first fan of all, the wheel from the sawmill, is found to be still running. Nobody had liked to stop it. The sawmill has written again.'],
     ],
     archive: ['Alois Zgraggen to the railway company, 1882: "The smoke has now left. I enclose my bill for one wheel, and another from the sawmill, which had been using it."', 'Telephone log, 8 November 1982, complete: "03.10. A gentleman rang to say that there is a draught. Thanked him."', 'Guarantee, 2022: "The fan is guaranteed for one hundred years. The car is guaranteed for as long as it can keep up with the fan."'],
+  },
+  valdeoro: {
+    name: 'Valdeoro', full: 'Dorados Valdeoro, S.L.', country: 'Spain', city: 'Torrecigüeña, Extremadura', founded: 1692, founder: 'Melchor Valdeoro', motto: 'Por encima', colour: '#6b0f1b', ink: '#efc667', plate: 'es', plateText: '1692 VLD', wing: 'The Bell Tower',
+    blurb: 'They have been gilders since 1692: altarpieces, picture frames, the wheels of carriages. They do not mind how fast a thing goes, but they will not let it leave the workshop looking unfinished. The car is as tall as it is because of the mayor. When he asked how they proposed to get past him, they answered with what is now the motto: over.',
+    history: [
+      [1692, 'Melchor Valdeoro gilds the altarpiece of Torrecigüeña, a village of six hundred people and forty storks. He is paid for the front. He does the back as well. When the priest asks him who is going to see it, he looks up.'],
+      [1741, 'A duke has the wheels of his carriage gilded. In every village people take off their hats to the wheels, and nobody looks at the duke. He sends the carriage back. He would like larger ones.'],
+      [1803, 'A pair of storks builds on the workshop chimney, so the stove cannot be lit. The family works in gloves until August. By then they have grown used to the company, and the stork goes on the letterhead.'],
+      [1926, 'The first motor car in the village belongs to the doctor. He leaves it at the workshop for an afternoon, because of a noise. The noise is still there when he collects it, but now it has golden wheels, and he drives home the long way round.'],
+      [1995, 'Mayor Casimiro Bote lives on the main street and is a light sleeper. In January he has a speed bump laid outside his door. It is three centimetres high. Amparo Valdeoro, who delivers angels in a van and is always late, raises the van by five.'],
+      [2008, 'Every January the mayor has added three centimetres, and every February Amparo has raised the van to match. They play cards on Thursdays. It has never been mentioned.'],
+      [2020, 'The bump is seventy-eight centimetres high and has a handrail. The van can no longer be got into without a ladder. Amparo decides that if she is to sit up there, it may as well be in something nice.'],
+      [2021, 'The Cigüeña goes on sale. Its floor is eighty centimetres above the road. The mayor retires the same week, and says that somebody has to stop.'],
+      [2023, 'The province sends a lorry to take the bump away. It turns out to have been listed, as a viewpoint.'],
+    ],
+    archive: ['Price list, 1692: "An angel, forty reales. An angel with wings, sixty. The back of an angel, nothing. That is not for you."', 'Card left on the windscreen of the van, January 2003, complete: "Twenty-seven." On the other side, in another hand, dated February: "Twenty-nine."', 'Guarantee, 2021: "The gold is guaranteed for three hundred years. We have some out that is older. On Sundays we go and look at it."'],
   },
 }
 export const TIERS = [

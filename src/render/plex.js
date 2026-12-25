@@ -141,7 +141,7 @@ export class Plex {
   }
   lightCar(view, x, y, z, i) {
     const T = this.w.track, H = this.H, u = view.u; if (i == null) i = 0; const n = T.n, sk = T.data.sky[(i + n) % n], lm = T.data.lamp[(i + n) % n], under = y < -3 ? 1 : 0, c = under ? H.cis : H.lamp, R = H.roof, K = H.back; u.uAmb.value = under ? .7 : H.gate === 2 ? 1.15 : .30 + .70 * sk; u.uSunK.value = under ? 0 : H.gate === 2 ? 1 : this.dapple(x, y, z) * clamp((sk - .12) * 4, 0, 1)
-    u.uTop.value.setRGB(R[0] * sk * .5 + c[0] * lm * 1.5 + K[0] * 3, R[1] * sk * .5 + c[1] * lm * 1.5 + K[1] * 3, R[2] * sk * .5 + c[2] * lm * 1.5 + K[2] * 3); const best = []; this.w.near(x, z, l => { const dy = l.y - y; if (Math.abs(dy) > 11) return; const d2 = (l.x - x) ** 2 + (l.z - z) ** 2 + dy * dy; if (d2 < 900) best.push([d2, l]) }); best.sort((p, q) => p[0] - q[0]); const k = H.lit * (H.gate === 2 ? 1.9 : .85)
+    u.uTop.value.setRGB(R[0] * sk * .5 + c[0] * lm * 1.5 + K[0] * 3, R[1] * sk * .5 + c[1] * lm * 1.5 + K[1] * 3, R[2] * sk * .5 + c[2] * lm * 1.5 + K[2] * 3); const best = []; this.w.near(x, z, l => { const dy = l.y - y; if (dy < 0 || dy > 11) return; /* a lamp in the passage below is behind the road */ const d2 = (l.x - x) ** 2 + (l.z - z) ** 2 + dy * dy; if (d2 < 900) best.push([d2, l]) }); best.sort((p, q) => p[0] - q[0]); const k = H.lit * (H.gate === 2 ? 1.9 : .85)
     for (let j = 0; j < 6; j++) { const e = best[j]; if (e) { u.uLampP.value[j].set(e[1].x, e[1].y, e[1].z, Math.exp(-e[0] / 420)); under ? u.uLampC.value[j].setRGB(1.1 * k, 1.3 * k, 1.15 * k) : u.uLampC.value[j].setRGB(1.9 * k * e[1].i, 1.45 * k * e[1].i, .95 * k * e[1].i) } else u.uLampP.value[j].w = 0 }
   }
   dapple(x, y, z) { // the roof's pattern, or the bronze blades', as it crosses a car
