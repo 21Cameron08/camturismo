@@ -81,7 +81,7 @@ export class WorldMap {
   // where a pin's foot and head are on the screen, in CSS pixels
   spot(k, v = new THREE.Vector3()) { const [x, z, h] = SPOT[k], w = this.stage.w, q = this.stage.h, y = this.h(x, z), f = d => { v.set(x, y + d, z).project(this.cam); return [(v.x * .5 + .5) * w, (.5 - v.y * .5) * q] }; return [f(.05), f(h)] }
   update(dt) {
-    this.t += dt; G.uTime.value += dt; const { stage, cam } = this; stage.resize(); this.at.lerp(this.focus, 1 - Math.exp(-dt * 2.6)); const asp = stage.w / stage.h, k = Math.max(1, 1.78 / asp) * 1.28, a = Math.sin(this.t * .05) * .035; cam.aspect = asp; cam.fov = 26; const d = 34 * k; cam.position.set(this.at.x + Math.sin(a) * d * .8, d * .60, this.at.z + Math.cos(a) * d * .80); cam.lookAt(this.at.x, 0, this.at.z + .35); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); this.pts.material.uniforms.k.value = stage.H
+    this.t += dt; G.uTime.value += dt; const { stage, cam } = this; stage.resize(); this.at.lerp(this.focus, 1 - Math.exp(-dt * 2.6)); const asp = stage.w / stage.h, tall = this.phone && asp < 1, k = Math.max(1, 1.78 / asp) * (tall ? .98 : 1.28), a = Math.sin(this.t * .05) * .035; cam.aspect = asp; cam.fov = 26; const d = 34 * k; cam.position.set(this.at.x + Math.sin(a) * d * .8, d * .60, this.at.z + Math.cos(a) * d * .80); cam.lookAt(this.at.x, 0, this.at.z + .35); if (tall) cam.setViewOffset(stage.w, stage.h, 0, .235 * stage.h, stage.w, stage.h); else if (cam.view) cam.clearViewOffset(); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); this.pts.material.uniforms.k.value = stage.H
     this.stage.mirror(this.scene, cam, 0, undefined, [this.sea, this.land]); this.moon.shadow.autoUpdate = !this.shot; this.shot = true; stage.render(this.scene, cam); this.onframe?.()
   }
 }

@@ -1,11 +1,13 @@
-import '@fontsource-variable/bodoni-moda'; import '@fontsource-variable/bodoni-moda/wght-italic.css'; import '@fontsource-variable/archivo/standard.css'; import './ui/style.css'; import './ui/turismo.css'
-import { Stage } from './render/stage.js'; import { fonts } from './render/signs.js'; import { json } from './core/assets.js'; import { menuPad, flush } from './core/input.js'
+import '@fontsource-variable/bodoni-moda'; import '@fontsource-variable/bodoni-moda/wght-italic.css'; import '@fontsource-variable/archivo/standard.css'; import './ui/style.css'; import './ui/turismo.css'; import './ui/mobile.css'
+import { Stage } from './render/stage.js'; import { fonts } from './render/signs.js'; import { json } from './core/assets.js'; import { menuPad, flush } from './core/input.js'; import { touch } from './core/touch.js'
 import * as A from './core/audio.js'
 import { Hall } from './game/hall.js'; import { Race } from './game/race.js'; import { tuned } from './game/field.js'; import { tuneOf, load } from './game/state.js'; import { MODELS, edition } from './data/cars.js'; import { TRACKS, WX } from './data/events.js'
 import { Vehicle } from './sim/vehicle.js'; import { Track } from './sim/track.js'
 import { App } from './ui/app.js'; import { Hud } from './ui/hud.js'
 const root = document.getElementById('ui'), canvas = document.getElementById('view'), Q = new URLSearchParams(location.search)
 const TIPS = ['Lift off the throttle to tuck the nose in. Add it again to hold the slide.', 'The Final Approach takes a moment to gather itself. Ask early.', 'The Keiler\'s turbo needs a second to consider. Press before you need it.', 'Brake in a straight line, turn, then throttle. Everything else is style.', 'Following closely pulls you along. Leave it late, then go round.', 'Vans are allowed on the kerbs. They are not allowed over them.', 'Press R if the forest has you.', 'Horns work. The Dolcevia\'s works better than most.', 'The Pardon\'s horn is in two parts. Allow for the second.', 'The caption under the car ahead tells you who you are dealing with.', 'Braking winds the Huit Jours. Brake late and hard, and it pays you back on the way out.', 'The Huit Jours has no horn. It has a repeater, which strikes the time. People step aside to count.', 'The Wren is supplied with an umbrella. There is no button for it.', 'If in doubt, take the Lagom. Rolf has seen this corner before.', 'The Yon carries 24 cabbages. They are counted at the finish, and paid for.', 'Follow the Homestead closely. There is no wind at all behind a house.', 'Be patient with the Homestead in a corner. The car has turned. The house is being told.', 'The Notturno has no radio. Give it a minute.']
+// the same advice, for a phone
+const TIPS_M = [...TIPS.filter(t => !/Press R/.test(t)), 'The round arrow on the left puts you back on the road.', 'Lying down? Pause, and set straight ahead to the way you are holding the phone.', 'Small turns of the phone are enough. Nobody races with their elbows.', 'Stopped, and facing a wall? Keep holding the brake. It becomes reverse.']
 let stage, hall, app, race = null, hud = null, last = 0, autoQ = false, slow = 0, frames = 0, busy = false
 
 // 0 to 100 measured on a flat road with the real physics, so the placard never lies
@@ -14,9 +16,10 @@ const spec = car => { const e = edition(car.id), t = tuneOf({ up: {}, ...car }),
 let flat
 function launch(S, t) { const v = new Vehicle(S, flat); v.mods.power = t.power; v.mods.grip = t.grip; v.place(0, 0); let s = 0; while (v.speed < 27.78 && s < 30) { v.step(1 / 90, { steer: 0, throttle: 1, brake: 0, hand: 0, analog: true }); s += 1 / 90 } return s.toFixed(1) }
 
-const quality = q => { autoQ = q === 'auto'; const w = autoQ ? (stage.auto || 'high') : q; if (stage.quality !== w) { stage.setQuality(w); Race.forget() } }
+const quality = q => { autoQ = q === 'auto'; const w = autoQ ? (stage.auto || (touch.on ? 'medium' : 'high')) : q; if (stage.quality !== w) { stage.setQuality(w); Race.forget() } }
 async function loading(o) {
-  const ev = o.event, T = TRACKS[ev.track], el = document.createElement('section'); el.className = 'load'; el.innerHTML = `<div><h1>${T.name}</h1><p style="margin-top:16px;font-size:18px">${T.where}. ${WX[ev.weather]}.</p></div><div><p class="tip">${o.free ? MODELS[edition(o.car.id).model].feel : T.blurb}</p><p class="tip" style="margin-top:14px;color:var(--soft)">${TIPS[Math.floor(Math.random() * TIPS.length)]}</p><div class="bar"><i></i></div><p style="margin-top:8px;color:var(--soft)" class="st"></p></div>`; root.innerHTML = ''; root.append(el); const bar = el.querySelector('i'), st = el.querySelector('.st'); await new Promise(r => setTimeout(r, 30)); return { step(k, t) { bar.style.width = k * 100 + '%'; if (t) st.textContent = t }, done() { bar.style.width = '100%'; el.remove() } }
+  const say = touch.on ? TIPS_M : TIPS, tip = touch.on && innerHeight > innerWidth ? 'Turn the phone sideways for this.' : say[Math.floor(Math.random() * say.length)]
+  const ev = o.event, T = TRACKS[ev.track], el = document.createElement('section'); el.className = 'load'; el.innerHTML = `<div><h1>${T.name}</h1><p style="margin-top:16px;font-size:18px">${T.where}. ${WX[ev.weather]}.</p></div><div><p class="tip">${o.free ? MODELS[edition(o.car.id).model].feel : T.blurb}</p><p class="tip" style="margin-top:14px;color:var(--soft)">${tip}</p><div class="bar"><i></i></div><p style="margin-top:8px;color:var(--soft)" class="st"></p></div>`; root.innerHTML = ''; root.append(el); const bar = el.querySelector('i'), st = el.querySelector('.st'); await new Promise(r => setTimeout(r, 30)); return { step(k, t) { bar.style.width = k * 100 + '%'; if (t) st.textContent = t }, done() { bar.style.width = '100%'; el.remove() } }
 }
 async function startRace(o, back) {
   if (busy) return; busy = true; app.hidden = true; A.music(null); const L = await loading(o), S = app.S.settings
@@ -33,7 +36,7 @@ const hooks = {
 }
 function frame(now) {
   requestAnimationFrame(frame); const dt = Math.min(.1, (now - last) / 1000 || .016); last = now; if (busy) return
-  try { if (race) { if (race.paused) menuPad(); race.update(dt) } else { menuPad(); app.tick(dt); hall.update(dt) } } catch (e) { if (!frame.err) { frame.err = 1; console.error(e) } }
+  try { if (race) { if (race.paused) { menuPad(); if (touch.on) app.spirit() } race.update(dt) } else { menuPad(); app.tick(dt); hall.update(dt) } } catch (e) { if (!frame.err) { frame.err = 1; console.error(e) } }
   // Automatic picture quality: step down when frames stay slow, never up
   if (autoQ && !document.hidden) { frames++; if (dt > .025) slow++; if (frames > 150) { if (slow > 90 && stage.quality !== 'low' && (!race || race.state === 'race' || race.state === 'grid')) { stage.auto = stage.quality === 'high' ? 'medium' : 'low'; const c = race; if (!c) stage.setQuality(stage.auto); else stage.soft(stage.auto) } frames = slow = 0 } }
 }
@@ -43,6 +46,7 @@ async function boot() {
   stage = new Stage(canvas, 'high'); const want = Q.get('q') || save.quality || 'auto'; hall = new Hall(stage, save.theme || 'gallery'); hall.grade(); app = new App(root, hall, { thumbs, posters }, hooks); quality(want); app.go('title')
   let d = null; addEventListener('pointerdown', e => { if (!race && !e.target.closest('button,.plac,.sheet,.top')) d = [e.clientX, e.clientY] }); addEventListener('pointermove', e => { if (d) { hall.look((e.clientX - d[0]) * .006, (e.clientY - d[1]) * .002); d = [e.clientX, e.clientY] } }); addEventListener('pointerup', () => { d = null }); root.style.pointerEvents = 'none'
   addEventListener('keydown', e => { if (e.code === 'Escape' && race?.paused) pause(false) }); document.addEventListener('visibilitychange', () => { if (document.hidden) { app.save(); if (race && race.state !== 'finish' && !race.paused) pause(true) } })
+  matchMedia('(orientation: portrait)').addEventListener('change', e => { if (touch.on && e.matches && race && race.state !== 'finish' && !race.paused) { pause(true); app.toast('Turn the phone sideways, then carry on') } })
   Object.assign(window, { CT: { get app() { return app }, get race() { return race }, stage, hall, A } }); requestAnimationFrame(frame)
 }
 boot().catch(e => { console.error(e); root.innerHTML = `<div class="veil"><div class="plac dlg"><h2>The doors are stuck</h2><p>${/webgl/i.test(e.message) ? 'This browser has 3D graphics switched off. Cam Turismo needs WebGL 2: try a current Chrome, Edge, Firefox or Safari.' : 'Something did not load: ' + e.message}</p></div></div>` })

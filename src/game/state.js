@@ -7,7 +7,9 @@ import { PAST } from '../data/stories.js'
 export const KEY = 'cam-turismo.v1'
 export const rng = seed => { let s = (Math.imul(seed | 0, 2654435761) ^ 0x9e3779b9) >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 } }
 const pick = (r, a) => a[Math.floor(r() * a.length)], round = (v, n = 100) => Math.round(v / n) * n
-export const SETTINGS = { style: 'museum', home: 'garage', theme: 'gallery', quality: 'auto', difficulty: 1, tc: .55, master: .8, engine: .9, sfx: 1, music: .55, units: 'kmh', manual: false, rumble: true, camera: 0, line: false, roof: false }
+export const SETTINGS = { style: 'museum', home: 'garage', theme: 'gallery', quality: 'auto', difficulty: 1, tc: .55, master: .8, engine: .9, sfx: 1, music: .55, units: 'kmh', manual: false, rumble: true, camera: 0, line: false, roof: false, mobile: false, steer: 'tilt', tilt: 'normal', full: true }
+// these belong to the machine in your hands, so a save carried over from another one leaves them alone
+export const OWN = ['mobile', 'steer', 'tilt', 'full']
 export const DIFF = [{ name: 'Relaxed', pace: .90, pay: .85 }, { name: 'Standard', pace: .955, pay: 1 }, { name: 'Serious', pace: 1, pay: 1.2 }]
 export const fresh = (seed = (Math.random() * 1e9) | 0) => {
   const S = { v: 1, seed, credits: 32000, day: 1, uid: 1, owned: [], active: 0, loyalty: Object.fromEntries(Object.keys(BRANDS).map(b => [b, 0])), events: {}, used: [], auction: null, sold: {}, diary: [], catalogue: {}, intro: false, epilogue: false, stats: { races: 0, wins: 0, podiums: 0, km: 0, earned: 0, visitors: 0 }, records: {}, news: [], settings: { ...SETTINGS } }

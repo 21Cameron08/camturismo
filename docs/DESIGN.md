@@ -116,6 +116,14 @@ One lap, in order: along the river past the old market hall; La Fontaine, a hair
 ## Wheels and the ground
 The driving model treats a car as one point on a smooth road; what is drawn is stricter. `src/sim/stance.js` puts every wheel on the ground as it is modelled (`Track.touch`: road, kerbs, and through `Land` the terrain beside them), then lets the body lean inside its suspension travel without reaching the road. It never feeds back into the driving, so lap times do not depend on it. Ground must reach the barrier everywhere: `test/ground.test.mjs` drives every car on every track and fails on a sunken tyre, a body in the road or a hole in the verge.
 
+## Mobile mode
+A switch in Settings, off by default, and nothing in the game looks at the device to guess it (`test/mobile.test.mjs` checks both). It lies over either style and leaves nothing behind when it is switched off.
+- `src/core/touch.js` turns tilt and thumbs into the same few numbers a controller gives, inside `drive()`. `lean()` works out where up is from the phone's two angles, so it works upright, leaned back and either way round; `level()` makes the way you are holding it straight ahead. No tilt, or permission refused: arrows appear by themselves.
+- `src/ui/pads.js` is the pedals and buttons in the race; `src/ui/mobile.css` is the whole layout, scoped to `data-mobile`, sideways first and upright second. The race pauses if the phone is turned upright.
+- `App.fit()` measures what a page leaves open and `Hall` puts the car in it.
+- `OWN` in `state.js` lists the settings that belong to the device. A pasted save does not touch them.
+- On automatic, the picture starts at medium instead of high.
+
 ## Next, in rough order
 1. More cars, one new marque at a time.
 2. More circuits: a desert oval, a hill climb.

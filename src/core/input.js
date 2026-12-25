@@ -1,4 +1,5 @@
-// Keyboard and controller, for driving and for menus.
+// Keyboard and controller, for driving and for menus. Touch and tilt join in when mobile mode is on.
+import { touch, touchDrive, release } from './touch.js'
 const down = new Set(), hits = new Set(), listeners = new Set()
 export const KEYS = {
   throttle: ['ArrowUp', 'KeyW'], brake: ['ArrowDown', 'KeyS'], left: ['ArrowLeft', 'KeyA'], right: ['ArrowRight', 'KeyD'], hand: ['Space'], up: ['KeyE'], downshift: ['KeyQ'], camera: ['KeyC'], look: ['KeyB'], horn: ['KeyH'], reset: ['KeyR'], lights: ['KeyL'], pause: ['Escape', 'KeyP'],
@@ -8,7 +9,7 @@ const NAV = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: '
 const emit = (a, e) => { for (const f of [...listeners].reverse()) if (f(a, e) === true) return true }
 export const onNav = f => { listeners.add(f); return () => listeners.delete(f) }
 addEventListener('keydown', e => { if (/INPUT|TEXTAREA/.test(e.target.tagName)) return; if (!e.repeat) { down.add(e.code); hits.add(e.code) } input.device = 'keyboard'; const a = NAV[e.code]; if (a && emit(a, e)) e.preventDefault(); else if (/^Arrow|Space/.test(e.code)) e.preventDefault() })
-addEventListener('keyup', e => down.delete(e.code)); addEventListener('blur', () => down.clear())
+addEventListener('keyup', e => down.delete(e.code)); addEventListener('blur', () => down.clear()); addEventListener('pointerdown', () => { if (touch.on) input.device = 'touch' })
 const held = k => KEYS[k].some(c => down.has(c)), hit = k => KEYS[k].some(c => hits.has(c))
 // standard mapping: 0 A/X  1 B/O  2 X/square  3 Y/triangle  4 LB  5 RB  6 LT  7 RT  9 start  10/11 sticks  12-15 dpad
 let prev = [], rep = {}
@@ -26,6 +27,7 @@ const D = { steer: 0, throttle: 0, brake: 0, hand: 0, analog: false, up: false, 
 export function drive() {
   const s = pollPad(); D.steer = (held('right') ? 1 : 0) - (held('left') ? 1 : 0); D.throttle = held('throttle') ? 1 : 0; D.brake = held('brake') ? 1 : 0; D.hand = held('hand') ? 1 : 0; D.analog = false
   D.up = hit('up'); D.down = hit('downshift'); D.camera = hit('camera'); D.look = held('look') ? 1 : 0; D.horn = held('horn'); D.reset = hit('reset'); D.pause = hit('pause'); D.lights = hit('lights')
+  if (touch.on && input.device !== 'controller') touchDrive(D)
   if (s) {
     const { b, p, edge } = s; let x = p.axes[0] || 0; const dz = input.deadzone; x = Math.abs(x) < dz ? 0 : (x - Math.sign(x) * dz) / (1 - dz); if (b[14] > .5) x = -1; if (b[15] > .5) x = 1
     if (x || b[7] > .04 || b[6] > .04) { D.analog = true; if (x) D.steer = Math.sign(x) * Math.pow(Math.abs(x), 1.55) * input.sens; D.throttle = Math.max(D.throttle, b[7]); D.brake = Math.max(D.brake, b[6]) } if (input.device === 'controller') D.analog = true
@@ -33,6 +35,6 @@ export function drive() {
   }
   hits.clear(); return D
 }
-export const flush = () => { hits.clear(); down.clear() }
+export const flush = () => { hits.clear(); down.clear(); if (touch.on) release() }
 let rumT = 0
 export function rumble(strong, weak, ms = 60) { const a = input.pad?.vibrationActuator; if (!a || !input.rumble) return; const n = performance.now(); if (n < rumT) return; rumT = n + ms * .7; a.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: Math.min(1, strong), weakMagnitude: Math.min(1, weak) }).catch(() => {}) }

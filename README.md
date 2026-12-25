@@ -19,6 +19,8 @@ Open **`dist/Cam Turismo.html`** by double-click after a build. It is one file w
 
 **Two styles, one game.** Settings, Style: *Museum* (the default) or *Turismo*, a dark studio with a main menu. Same save, cars, races and stories. In Turismo, Settings also offers the main menu as your garage or as a map of the circuits.
 
+**On a phone.** Settings, Mobile mode: *On*. It is off until you switch it on; the game never decides by itself. Tilt the phone like a steering wheel, accelerate with the right pedal, brake with the left. Every page and the race display are laid out again for a small screen, in either style. Tilt needs the page to come from a secure address (https), and an iPhone asks once for permission. Without tilt there are two arrows instead. The setting belongs to the device: a save carried over from another one does not change it.
+
 If it feels slow, choose Medium or Low under Settings, Picture. Automatic steps down by itself.
 
 ## Build

@@ -4,7 +4,7 @@ let C, out, sfx, eng, mus, verb, noiseB
 export const vol = { master: .8, sfx: 1, engine: .9, music: .55 }
 const noise = (sec = 2) => { const b = C.createBuffer(1, C.sampleRate * sec, C.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b }
 export function start() {
-  if (C) { if (C.state === 'suspended') C.resume(); return true } const A = window.AudioContext || window.webkitAudioContext; if (!A) return false
+  if (C) { if (C.state === 'suspended' || C.state === 'interrupted') C.resume(); return true } const A = window.AudioContext || window.webkitAudioContext; if (!A) return false
   C = new A({ latencyHint: 'interactive' }); const lim = C.createDynamicsCompressor(); lim.threshold.value = -9; lim.ratio.value = 8; lim.attack.value = .003; lim.release.value = .16; out = C.createGain(); out.connect(lim).connect(C.destination); sfx = C.createGain(); eng = C.createGain(); mus = C.createGain(); for (const g of [sfx, eng, mus]) g.connect(out); noiseB = noise(2)
   verb = C.createConvolver(); const n = C.sampleRate * 2.4, ir = C.createBuffer(2, n, C.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let lp = 0; for (let i = 0; i < n; i++) { const t = i / n; lp += ((Math.random() * 2 - 1) - lp) * (.55 - .45 * t); d[i] = lp * Math.pow(1 - t, 3.2) } } verb.buffer = ir; const vg = C.createGain(); vg.gain.value = .55; verb.connect(vg).connect(mus); volumes(); return true
 }
