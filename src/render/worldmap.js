@@ -1,4 +1,4 @@
-// The Turismo map: the three circuits and the town between them, as a model at night. Data from tools/worldmap.mjs.
+// The Turismo map: the four circuits and the town between them, as a model at night. Data from tools/worldmap.mjs.
 import * as THREE from 'three'
 import { mat, G } from './mat.js'
 import { json } from '../core/assets.js'
@@ -8,7 +8,7 @@ import { glowOf } from './studio.js'
 const C = (c, k = 1) => new THREE.Color(c).multiplyScalar(k), up = new THREE.Vector3(0, 1, 0), HEAD = '#ffc53d'
 const basic = (c, k = 1) => new THREE.MeshBasicMaterial({ color: C(c, k) })
 // places on the map: [x, z, height of the pin]
-export const SPOT = { garage: [0, 3.35, .62], dealers: [0, -.85, 1.0], lot: [4.75, 2.95, .75], auction: [-4.1, 2.6, .8], book: [4.1, -1.2, 1.5], kiefernring: [1.2, -8.4, 2.4], yorugawa: [11.0, .5, 2.4], sannita: [-10.4, .3, 2.2] }
+export const SPOT = { garage: [0, 3.35, .62], dealers: [0, -.85, 1.0], lot: [4.75, 2.95, .75], auction: [-4.1, 2.6, .8], book: [4.1, -1.2, 1.5], kiefernring: [1.2, -8.4, 2.4], yorugawa: [11.0, .5, 2.4], sannita: [-10.4, .3, 2.2], stillwald: [-11.2, -8.9, 2.5] }
 
 export class WorldMap {
   static async load(stage) { return new WorldMap(stage, await json('worldmap.json')) }
@@ -18,7 +18,7 @@ export class WorldMap {
     s.background = new THREE.Color('#07090d'); s.fog = new THREE.Fog('#07090d', 30, 58)
     // land, with contour lines like the survey sheet it was made from
     const g = new THREE.PlaneGeometry(X1 - X0, Z1 - Z0, W - 1, H - 1).rotateX(-Math.PI / 2).translate((X0 + X1) / 2, 0, (Z0 + Z1) / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, h[i] / 1000); g.computeVertexNormals()
-    this.land = new THREE.Mesh(g, mat(THREE.MeshStandardMaterial, { color: '#1b2126', roughness: .95 }, { key: 'mapland', fColor: `float n = fbm(vWP.xz * 1.3), y = vWP.y; diffuseColor.rgb = mix(vec3(.018, .026, .026), vec3(.040, .052, .044), n) ; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.055, .056, .058), smoothstep(5.6, 3.4, length((vWP.xz - vec2(0., 1.4)) * vec2(.85, 1.)))); diffuseColor.rgb = mix(vec3(.075, .068, .052), diffuseColor.rgb, smoothstep(.02, .10, y));
+    this.land = new THREE.Mesh(g, mat(THREE.MeshStandardMaterial, { color: '#1b2126', roughness: .95 }, { key: 'mapland', fColor: `float n = fbm(vWP.xz * 1.3), y = vWP.y; diffuseColor.rgb = mix(vec3(.018, .026, .026), vec3(.040, .052, .044), n) ; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.055, .056, .058), smoothstep(5.6, 3.4, length((vWP.xz - vec2(0., 1.4)) * vec2(.85, 1.)))); diffuseColor.rgb = mix(vec3(.075, .068, .052), diffuseColor.rgb, smoothstep(.02, .10, y)); float sw = smoothstep(-4.6, -7.4, vWP.x + (n - .5) * 2.4 + max(0., -vWP.z - 11.) * -.5) * smoothstep(-3.9, -5.9, vWP.z + (n - .5) * 1.6); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.150, .180, .225) * (.70 + .6 * n), sw * smoothstep(.60, .85, normalize(cross(dFdx(vWP), dFdy(vWP))).y + (n - .5) * .3));
       float c = y / .22, w = fwidth(c); float l = 1. - smoothstep(0., 1.3, abs(fract(c - .5) - .5) / max(w, .001)); diffuseColor.rgb += vec3(.040, .050, .054) * l * step(.16, y) * smoothstep(.9, .2, w);` }, false)); this.land.material.fog = true; this.land.receiveShadow = true; s.add(this.land)
     // water
     this.sea = new THREE.Mesh(new THREE.PlaneGeometry(170, 90).rotateX(-Math.PI / 2).translate(0, 0, 10), mat(THREE.MeshStandardMaterial, { color: '#04070b', roughness: .3, envMapIntensity: .3 }, { key: 'mapsea', fHead: 'uniform sampler2D uMirror; uniform mat4 uMirrorM; uniform float uMirrorOn;', fOut: `vec2 rp = vec2(fbm(vWP.xz * vec2(3.2, 11.) + uTime * vec2(.05, .30)), fbm(vWP.xz * vec2(4.6, 15.) - uTime * .2)) - .47; outgoingLight = vec3(.0040, .0085, .0145) + vec3(.02, .032, .05) * pow(max(rp.x + .25, 0.), 3.) * 2.2; if (uMirrorOn > .5) { vec4 mp = uMirrorM * vec4(vWP, 1.); vec2 mu = mp.xy / mp.w; outgoingLight += (textureLod(uMirror, mu + rp * vec2(.012, .07), 1.).rgb + textureLod(uMirror, mu + rp * vec2(.02, .13), 3.).rgb) * .30; }` }, false)); this.sea.material.fog = true; s.add(this.sea)
@@ -35,8 +35,8 @@ export class WorldMap {
     for (const k in this.loops) this.loops[k].P.forEach((q, i) => { if (i % (k === 'yorugawa' ? 3 : 6) === 0) { this.lampP.push(q[0] + .10, q[1] + .06, q[2]); this.lampC.push(.05, 1, .74, .42, .55) } })
   }
   trees() {
-    const T = this.D.tree, K = [['#1d3527', .15, .46], ['#8a5c22', .16, .30], ['#1c3626', .055, .36], ['#26432c', .20, .20], ['#3a4a34', .13, .13]], m = new THREE.Matrix4(), q = new THREE.Quaternion()
-    K.forEach(([col, r, h], k) => { const L = T.filter(t => t[3] === k); if (!L.length) return; const g = k < 3 && k !== 1 ? new THREE.ConeGeometry(r, h, 6).translate(0, h / 2, 0) : new THREE.IcosahedronGeometry(r, 0).scale(1, k === 3 ? .55 : .9, 1).translate(0, k === 3 ? h * 1.2 : h * .55, 0), o = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ color: col, roughness: 1, flatShading: true }), L.length); L.forEach(([x, z, s], i) => { const f = .55 * s * (.8 + ((x * 91.7 + z * 37.3) % 1 + 1) % 1 * .5); o.setMatrixAt(i, m.compose(new THREE.Vector3(x, this.h(x, z) - .01, z), q.setFromAxisAngle(up, x * 9), new THREE.Vector3(f, f, f))); o.setColorAt(i, C('#ffffff', .7 + ((x * 53.1 + z * 11.9) % 1 + 1) % 1 * .6)) }); o.castShadow = o.receiveShadow = true; this.scene.add(o) })
+    const T = this.D.tree, K = [['#1d3527', .15, .46], ['#8a5c22', .16, .30], ['#1c3626', .055, .36], ['#26432c', .20, .20], ['#3a4a34', .13, .13], ['#5f7480', .15, .46]], m = new THREE.Matrix4(), q = new THREE.Quaternion()
+    K.forEach(([col, r, h], k) => { const L = T.filter(t => t[3] === k); if (!L.length) return; const g = (k < 3 && k !== 1) || k === 5 ? new THREE.ConeGeometry(r, h, 6).translate(0, h / 2, 0) : new THREE.IcosahedronGeometry(r, 0).scale(1, k === 3 ? .55 : .9, 1).translate(0, k === 3 ? h * 1.2 : h * .55, 0), o = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ color: col, roughness: 1, flatShading: true }), L.length); L.forEach(([x, z, s], i) => { const f = .55 * s * (.8 + ((x * 91.7 + z * 37.3) % 1 + 1) % 1 * .5); o.setMatrixAt(i, m.compose(new THREE.Vector3(x, this.h(x, z) - .01, z), q.setFromAxisAngle(up, x * 9), new THREE.Vector3(f, f, f))); o.setColorAt(i, C('#ffffff', .7 + ((x * 53.1 + z * 11.9) % 1 + 1) % 1 * .6)) }); o.castShadow = o.receiveShadow = true; this.scene.add(o) })
   }
   boxes(L, m, k = 1) { // [x, z, w, d, h, yaw, colour]
     const o = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0), m, L.length), M = new THREE.Matrix4(), q = new THREE.Quaternion(); L.forEach(([x, z, w, d, h, a, c], i) => { o.setMatrixAt(i, M.compose(new THREE.Vector3(x, this.h(x, z) - .03, z), q.setFromAxisAngle(up, a), new THREE.Vector3(w * k, h + .03, d * k))); o.setColorAt(i, C(c)) }); o.castShadow = o.receiveShadow = true; this.scene.add(o); return o

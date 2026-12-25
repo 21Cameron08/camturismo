@@ -13,7 +13,7 @@ export class Vehicle {
     this.gear = 1; this.rpm = spec.idle; this.shiftT = 0; this.boost = 0; this.spool = .15; this.manual = false
     this.pitch = 0; this.roll = 0; this.pitchV = 0; this.rollV = 0; this.heave = 0; this.heaveV = 0
     this.speed = 0; this.vf = 0; this.vl = 0; this.slipF = 0; this.slipR = 0; this.spin = 0; this.lockF = 0; this.ax = 0; this.ay = 0
-    this.surface = 0; this.wheelRot = [0, 0]; this.air = false; this.hit = 0; this.hitSide = 0; this.offroad = false; this.beta = 0; this.wet = 1 - (1 - (opt.wet || 1)) * (1 - spec.wade)
+    this.surface = 0; this.wheelRot = [0, 0]; this.air = false; this.hit = 0; this.hitSide = 0; this.offroad = false; this.beta = 0; this.wet = 1 - (1 - (opt.wet || 1)) * (1 - Math.max(spec.wade, opt.snow ? spec.snow ?? (spec.awd ? .4 : 0) : 0)) // driven front wheels win back part of what snow takes
     this.mods = { power: 1, grip: 1 }; this.dist = 0; this.scrape = 0; this.delta = 0; this.draft = 0
   }
   place(s, d, v = 0) {

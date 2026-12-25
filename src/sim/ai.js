@@ -9,7 +9,7 @@ export class Driver {
   refresh() {
     const S = this.car.spec, T = this.car.track, m = this.car.mods
     const g = S.grip * m.grip * this.car.wet * (T.env === 'city' ? 1 : 1)
-    const accel = S.exit || 8; this.v = T.profile(g * (.80 + .155 * this.skill), S.down, S.mass, Math.min(S.brake, g * 9.81) * (.58 + .22 * this.skill), accel, 110)
+    const accel = S.exit || 8; this.v = T.profile(g * (.80 + .155 * this.skill), S.down, S.mass, Math.min(S.brake, g * 9.81) * (.58 + .22 * this.skill), accel, 110, T.env === 'alpine' ? 1.2 : 0)
   }
   step(dt, others = []) {
     const c = this.car, T = c.track, q = c.q, S = c.spec, v = Math.max(c.speed, 1), o = this.out; this.t += dt

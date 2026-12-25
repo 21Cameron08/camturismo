@@ -3,7 +3,7 @@ import * as THREE from 'three'
 export const G = {
   uTime: { value: 0 }, uSun: { value: new THREE.Vector3(.4, .35, .5).normalize() }, uSunCol: { value: new THREE.Color(1, .8, .5) },
   uHorizon: { value: new THREE.Color(.7, .75, .8) }, uZenith: { value: new THREE.Color(.2, .35, .6) }, uHaze: { value: new THREE.Vector4(.0018, 0, 60, .5) }, // density, base height, scale height, sun glow
-  uNight: { value: 0 }, uWet: { value: 0 }, uMirror: { value: null }, uMirrorM: { value: new THREE.Matrix4() }, uMirrorY: { value: 0 }, uMirrorOn: { value: 0 },
+  uNight: { value: 0 }, uWet: { value: 0 }, uLamp: { value: 0 }, uMirror: { value: null }, uMirrorM: { value: new THREE.Matrix4() }, uMirrorY: { value: 0 }, uMirrorOn: { value: 0 },
 }
 export const NOISE = /* glsl */`
 float h21(vec2 p){ p=mod(p,1024.); vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }

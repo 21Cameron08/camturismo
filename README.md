@@ -37,7 +37,7 @@ Every car, prop and track is a Python script for Blender 5.3.
 ```bash
 pip install bpy==5.3.1
 python blender/build.py hachi --export            # one car from blender/cars
-(cd blender && python -m tracks.sannita)          # one track from blender/tracks
+(cd blender && python -m tracks.stillwald)        # one track from blender/tracks
 (cd blender && python -m tracks.props)            # trees, houses, boats, crowds
 npm run assets                       # compress into public/assets
 npm run pictures                     # catalogue cut-outs and posters, with `npm run dev` running

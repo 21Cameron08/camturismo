@@ -48,7 +48,7 @@ Three of them bend the rules of the simulation. `approach` has a turbine that sp
 - **Three editions of every model:** one sold new, one works edition for loyal customers (Keeper tier), one legend that belonged to Cam and only appears at auction. Seventy-two exhibits. A marque may sell more than one model: loyalty is shared by the house, and the dealership shows one tab per car.
 - **CP rating** decides which races admit a car. It is fitted to simulated lap times, so tuning moves the number and the stopwatch together.
 - **Money loop:** prizes, museum admissions (more and rarer cars draw more visitors), used-lot bargains. Used cars cannot be flipped at a profit.
-- **Three circuits so far:** Kiefernring (forest, 4.05 km: late sun, morning mist, clear noon), Yorugawa Loop (city at night, 3.99 km: dry or rain) and Porto Sannita (Ligurian coast, 4.11 km: noon, sunset, first light).
+- **Four circuits so far:** Kiefernring (forest, 4.05 km: late sun, morning mist, clear noon), Yorugawa Loop (city at night, 3.99 km: dry or rain), Porto Sannita (Ligurian coast, 4.11 km: noon, sunset, first light) and Stillwald (Swiss winter forest, 3.94 km: clear frost, snowfall, alpenglow).
 - **Picture:** Automatic starts High and steps down if frames stay slow.
 
 ## Small rules that belong to one car
@@ -68,10 +68,19 @@ Dolcevia's home town, and the road its founding story is about. One lap, in orde
 - `props_coast.glb` is only loaded here. Houses take their colour per building, and every plant and house has a plain far version.
 - Sound follows the road: waves from the side the sea is on, gulls near it, cicadas in the hills, bells near the church, an echo in the gallery.
 
+## Stillwald
+A village in the Bernese Oberland with a law against noise. Fresh snow absorbs it, so there is racing from the first fall to the thaw. One lap, in order: lakefront and start line, the village and St. Agatha with its four clocks, two hairpins up through the firs, under the railway viaduct, the covered timber bridge over the gorge, the Schlittelweg (the old sledge run, downhill all the way), and 388 metres of the frozen lake back to the line.
+
+- **Snow (`env: 'alpine'`):** `grips` in `src/game/field.js` gives every car 90% of its dry grip. `snow` in `specs.js` is the share of the loss a car gets back; a car with driven front wheels has .4 unless it names its own, any other car 0. The assisted drivers brake earlier downhill here and nowhere else (`hill` in `Track.profile`).
+- The racing line is worn to dark tar, the rest is packed snow, the lake is ice (`ice` in the track file) and the bridge is planks (`gallery`).
+- `src/render/alpine.js` holds everything that only winter needs: snow on ground and roofs, shaded and lamp-lit snow from a painted map, falling flakes, the red train and the cable car. `props_alpine.glb` is only loaded here.
+- Mountains are part of the track model and stand up to 7 km away, so the camera sees further here than elsewhere.
+- Sound: snow under the tyres, a hard hiss on ice, planks on the bridge, cowbells where people stand, one church bell, the train.
+
 ## Wheels and the ground
 The driving model treats a car as one point on a smooth road; what is drawn is stricter. `src/sim/stance.js` puts every wheel on the ground as it is modelled (`Track.touch`: road, kerbs, and through `Land` the terrain beside them), then lets the body lean inside its suspension travel without reaching the road. It never feeds back into the driving, so lap times do not depend on it. Ground must reach the barrier everywhere: `test/ground.test.mjs` drives every car on every track and fails on a sunken tyre, a body in the road or a hole in the verge.
 
 ## Next, in rough order
-1. More cars, one new marque at a time. Cam's last note says a twenty-fourth car is still out there.
-2. More circuits: alpine pass, desert oval, something indoors.
+1. More cars, one new marque at a time.
+2. More circuits: desert oval, something indoors.
 3. More halls and race displays: `THEMES` in `src/render/museum.js` and the `data-hall` rules in `src/ui/style.css`.

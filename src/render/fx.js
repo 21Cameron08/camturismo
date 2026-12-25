@@ -2,13 +2,14 @@
 import * as THREE from 'three'
 import { G } from './mat.js'
 import { Glows } from './world.js'
+import { Snowfall } from './alpine.js'
 
 export class Smoke { // camera-facing soft puffs, oldest reused first
-  constructor(n = 260) {
+  constructor(n = 260, lift = 0) { // lift: puffs of snow stand on the road instead of being cut by it
     this.n = n; this.k = 0; this.p = Array.from({ length: n }, () => ({ life: 0 })); const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = n
     this.a = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage); this.b = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage); g.setAttribute('ip', this.a); g.setAttribute('ic', this.b)
-    this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: 'attribute vec4 ip; attribute vec4 ic; varying vec2 v; varying vec4 c; varying float r; void main(){ v=position.xy; c=ic; r=fract(ip.x*3.1+ip.z*1.7); vec4 m=viewMatrix*vec4(ip.xyz,1.); float a=r*6.28; vec2 q=vec2(position.x*cos(a)-position.y*sin(a),position.x*sin(a)+position.y*cos(a)); m.xy+=q*ip.w; gl_Position=projectionMatrix*m; }',
-      fragmentShader: 'varying vec2 v; varying vec4 c; varying float r; void main(){ float d=length(v); float n=sin(v.x*5.+r*20.)*sin(v.y*4.3+r*31.)*.16; float a=smoothstep(1.,.1,d+n)*c.a; if(a<.004) discard; gl_FragColor=vec4(c.rgb*(1.+.25*v.y),a); }' })); this.mesh.frustumCulled = false; this.mesh.renderOrder = 6
+    this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uL: { value: lift } }, vertexShader: 'attribute vec4 ip; attribute vec4 ic; varying vec2 v; varying vec4 c; varying float r; varying float h; uniform float uL; void main(){ v=position.xy; c=ic; r=fract(ip.x*3.1+ip.z*1.7); vec4 m=viewMatrix*vec4(ip.xyz,1.); float a=r*6.28; vec2 q=vec2(position.x*cos(a)-position.y*sin(a),position.x*sin(a)+position.y*cos(a)); h=q.y; m.xy+=q*ip.w; m.y+=uL*ip.w; gl_Position=projectionMatrix*m; }',
+      fragmentShader: 'varying vec2 v; varying vec4 c; varying float r; varying float h; uniform float uL; void main(){ float d=length(v); float n=sin(v.x*5.+r*20.)*sin(v.y*4.3+r*31.)*.16; float a=smoothstep(1.,.1,d+n)*c.a; if(uL>0.) a*=smoothstep(-.70,.05,h); if(a<.004) discard; gl_FragColor=vec4(c.rgb*(1.+.25*v.y),a); }' })); this.mesh.frustumCulled = false; this.mesh.renderOrder = 6
   }
   add(x, y, z, vx, vy, vz, size, grow, life, r, g, b, a) { const o = this.p[this.k++ % this.n]; Object.assign(o, { x, y, z, vx, vy, vz, size, grow, life, T: life, r, g, b, a }) }
   update(dt) { this.p.forEach((o, i) => { if (o.life <= 0) { this.a.setXYZW(i, 0, -99, 0, 0); return } o.life -= dt; const k = Math.max(0, o.life / o.T), d = Math.exp(-dt * 1.7); o.vx *= d; o.vz *= d; o.vy *= d; o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt; o.size += o.grow * dt; this.a.setXYZW(i, o.x, o.y, o.z, o.size); this.b.setXYZW(i, o.r, o.g, o.b, o.a * k * Math.min(1, (1 - k) * 9)) }); this.a.needsUpdate = this.b.needsUpdate = true }
@@ -23,29 +24,29 @@ export class Flame { // turbine exhaust: nested additive cones with shock diamon
 }
 export class Fx {
   constructor(world, cars, wet) {
-    this.w = world; this.cars = cars; this.wet = wet; const s = world.scene; this.group = new THREE.Group(); s.add(this.group); this.smoke = new Smoke((world.stage.q.bloom ? 300 : 140) + (cars.some(c => c.view.meta.chimney) ? 160 : 0)); this.glow = new Glows(cars.length * 5); this.group.add(this.smoke.mesh, this.glow.mesh); if (wet) { this.rain = new Rain(world.stage.q.bloom ? 1700 : 700); this.group.add(this.rain.mesh) }
+    this.w = world; this.cars = cars; this.wet = wet; const s = world.scene; this.group = new THREE.Group(); s.add(this.group); this.smoke = new Smoke((world.stage.q.bloom ? 300 : 140) + (cars.some(c => c.view.meta.chimney) ? 160 : 0), world.alpine ? .55 : 0); this.glow = new Glows(cars.length * 5); this.group.add(this.smoke.mesh, this.glow.mesh); if (wet) { this.rain = new Rain(world.stage.q.bloom ? 1700 : 700); this.group.add(this.rain.mesh) } if (world.W.snow) { this.rain = new Snowfall(world.stage.q.bloom ? 5200 : 2000, world.W.fly); this.group.add(this.rain.mesh) }
     if (world.noMirror) world.noMirror.push(this.group); else world.noMirror = [this.group]
     for (const c of cars) if (c.v.spec.jet) { c.flame = new Flame(); const e = c.view.meta.exhaust?.[0] || [-3.2, 0, .8]; c.flame.mesh.position.set(e[1], e[2], e[0]); c.flame.mesh.scale.z = .1; c.view.body.add(c.flame.mesh) }
-    if (world.city) { const l = this.spot = new THREE.SpotLight('#ffeccd', 260, 70, .52, .7, 1.7); l.castShadow = false; this.group.add(l, l.target) }
-    const n = world.W.night; this.col = n ? [.16, .15, .20] : [.62, .60, .57]
+    if (world.city || world.W.lights === 3) { this.beam = world.city ? 260 : 120; const l = this.spot = new THREE.SpotLight('#ffeccd', this.beam, 70, .52, .7, 1.7); l.castShadow = false; this.group.add(l, l.target) }
+    const n = world.W.night; this.snow = world.W.fly; this.col = this.snow || (n ? [.16, .15, .20] : [.62, .60, .57])
   }
   update(dt, me) {
-    const W = this.w, night = W.W.night, skid = W.skid
+    const W = this.w, night = W.W.night || (W.W.lights === 3 ? .55 : 0), snow = this.snow, skid = W.skid
     this.cars.forEach((c, ci) => {
       const v = c.v, s = Math.sin(v.yaw), k = Math.cos(v.yaw), S = v.spec, hw = S.width / 2 - .16, rb = S.wb * S.front, near = c === me || Math.hypot(v.x - me.v.x, v.z - me.v.z) < 90
       const slide = v.air ? 0 : Math.max((Math.abs(v.slipR) - 1.05) * .9, v.spin * .9 - .12, v.hand && v.speed > 4 ? .6 : 0, (Math.abs(v.slipF) - 1.25) * .5), lock = v.lockF > .35 && v.speed > 6 ? .6 : 0
       if (near) for (const sd of [1, -1]) { // back wheels
-        const x = v.x - s * rb + k * hw * sd, z = v.z - k * rb - s * hw * sd, road = v.surface < 2; if (road) skid.add(ci * 4 + (sd > 0 ? 0 : 1), x, W.track.touch(x, z, v.q.i), z, k, -s, .19, v.speed > 3 && slide > .1 ? Math.min(.62, slide * .8) * (this.wet ? .3 : 1) : 0); else skid.add(ci * 4 + (sd > 0 ? 0 : 1), 0, 0, 0, 0, 0, 0, 0)
+        const x = v.x - s * rb + k * hw * sd, z = v.z - k * rb - s * hw * sd, road = v.surface < 2; if (road) skid.add(ci * 4 + (sd > 0 ? 0 : 1), x, W.track.touch(x, z, v.q.i), z, k, -s, .19, v.speed > 3 && slide > .1 ? Math.min(.62, slide * .8) * (this.wet ? .3 : snow ? .75 : 1) : 0); else skid.add(ci * 4 + (sd > 0 ? 0 : 1), x, snow ? W.track.touch(x, z, v.q.i) : 0, z, k, -s, .24, snow && v.speed > 1 && !v.air ? .42 : 0)
         c.em = (c.em || 0) + dt * (road ? (slide > .22 && v.speed > 2 ? 26 * Math.min(1, slide) : 0) : Math.min(1, v.speed / 12) * 22)
-        if (this.wet && road && v.speed > 14) c.sp = (c.sp || 0) + dt * Math.min(1, v.speed / 45) * 15
+        if ((this.wet || snow) && road && v.speed > 14) c.sp = (c.sp || 0) + dt * Math.min(1, v.speed / 45) * 15
         const j = () => Math.random() - .5
-        if (c.em > 1) { c.em = 0; const [r, g, b] = road ? this.col : W.city ? [.12, .12, .13] : [.30, .24, .15]; this.smoke.add(x + j() * .2, v.y + .15, z + j() * .2, v.vx * .28 + j(), .5 + Math.random() * .5, v.vz * .28 + j(), .28, road ? 1.7 : 1.3, road ? 1.3 : .8, r, g, b, road ? (this.wet ? .12 : .30) * Math.min(1, .3 + slide) : .34) }
-        if (c.sp > 1) { c.sp = 0; this.smoke.add(x - s * .8, v.y + .25, z - k * .8, v.vx * .62 + j(), .7, v.vz * .62 + j(), .35, 2.3, .55, .20, .20, .27, .10) }
+        if (c.em > 1) { c.em = 0; const [r, g, b] = road || snow ? this.col : W.city ? [.12, .12, .13] : [.30, .24, .15]; this.smoke.add(x + j() * .2, v.y + .15, z + j() * .2, v.vx * .28 + j(), .5 + Math.random() * .5, v.vz * .28 + j(), .28, road || snow ? 1.7 : 1.3, road ? 1.3 : snow ? 1.1 : .8, r, g, b, road ? (this.wet ? .12 : snow ? .42 : .30) * Math.min(1, .3 + slide) : snow ? .55 : .34) }
+        if (c.sp > 1) { c.sp = 0; this.smoke.add(x - s * .8, v.y + .25, z - k * .8, v.vx * .62 + j(), .7, v.vz * .62 + j(), .35, 2.3, snow ? .85 : .55, ...(snow || [.20, .20, .27]), snow ? .16 : .10) }
       }
       if (near && lock) for (const sd of [1, -1]) { const x = v.x + s * (S.wb - rb) + k * hw * sd, z = v.z + k * (S.wb - rb) - s * hw * sd; skid.add(ci * 4 + (sd > 0 ? 2 : 3), x, W.track.touch(x, z, v.q.i), z, k, -s, .17, .4) } else { skid.add(ci * 4 + 2, 0, 0, 0, 0, 0, 0, 0); skid.add(ci * 4 + 3, 0, 0, 0, 0, 0, 0, 0) }
       // lamps
       const m = c.view.meta, tl = m.tail?.[0] || [-2, .6, .7], hl = m.head?.[0] || [2, .6, .7], br = v.brake > .05 && !c.locked ? 1 : 0, at = (x, y, h) => [v.x + s * x + k * y, v.y + h, v.z + k * x - s * y]
-      const own = c === me && this.inside, cm = this.w.stageCam, dx = cm.position.x - v.x, dz = cm.position.z - v.z, dl = Math.hypot(dx, dz) || 1, face = (dx * s + dz * k) / dl; for (const [i, sd] of [[0, 1], [1, -1]]) { const p = at(tl[0], tl[1] * sd, tl[2]), h = at(hl[0], hl[1] * sd, hl[2]), rk = Math.max(0, -face), fk = Math.max(0, face); this.glow.set(ci * 5 + i, ...p, [1, .05, .03], .62 + br * .30, rk * (night ? .22 + br * .42 : br * .16)); this.glow.set(ci * 5 + 2 + i, ...h, [1, .93, .8], night ? 1.7 : .8, own ? 0 : Math.pow(fk, 3) * (night ? 1.2 : .12)) }
+      const own = c === me && this.inside, cm = this.w.stageCam, dx = cm.position.x - v.x, dz = cm.position.z - v.z, dl = Math.hypot(dx, dz) || 1, face = (dx * s + dz * k) / dl; for (const [i, sd] of [[0, 1], [1, -1]]) { const p = at(tl[0], tl[1] * sd, tl[2]), h = at(hl[0], hl[1] * sd, hl[2]), rk = Math.max(0, -face), fk = Math.max(0, face); this.glow.set(ci * 5 + i, ...p, [1, .05, .03], .62 + br * .30, rk * (W.W.night ? .22 + br * .42 : night ? .14 + br * .22 : br * .16)); this.glow.set(ci * 5 + 2 + i, ...h, [1, .93, .8], W.W.night ? 1.7 : night ? 1.05 : .8, own ? 0 : Math.pow(fk, 3) * (W.W.night ? 1.2 : night ? .38 : .12)) }
       c.fire = Math.max(0, (c.fire || 0) - dt * 9); const ex = m.exhaust?.[0]; if (ex && !S.jet && !S.steam) { const p = at(ex[0] - .1, ex[1], ex[2]); this.glow.set(ci * 5 + 4, ...p, [1, .5, .14], .22 + c.fire * .28, own ? 0 : c.fire * 1.5) } else this.glow.set(ci * 5 + 4, 0, -99, 0, [0, 0, 0], .01, 0)
       if (m.chimney && near) { // wood smoke from the stack, white steam from the cylinders
         const w = v.throttle, mine = c === me, j = () => Math.random() - .5; c.ch = Math.min(2, (c.ch || 0) + dt * (mine ? 9 : 5) * (.5 + w) * (1 + Math.min(40, v.speed) / (mine ? 11 : 22))); c.st = (c.st || 0) + dt * w * (4 + v.rpm / S.redline * 16)
@@ -55,8 +56,8 @@ export class Fx {
       if (c.flame) { const k = Math.max(0, (v.spool - .2) / .8); c.flame.u.uK.value = k * (c === me ? .7 : 1); c.flame.mesh.scale.z = c === me ? .5 : .85 }
     })
     this.smoke.update(dt); this.glow.done(); skid.flush()
-    if (this.spot) { const v = me.v, s = Math.sin(v.yaw), k = Math.cos(v.yaw), h = me.view.meta.head?.[0] || [2, .6, .7]; this.spot.position.set(v.x + s * h[0], v.y + h[2] + .25, v.z + k * h[0]); this.spot.target.position.set(v.x + s * 22, v.y + v.q.dy * 22 - .1, v.z + k * 22); let g = 26; for (const c of this.cars) if (c !== me) { const dx = c.v.x - v.x, dz = c.v.z - v.z, f = dx * s + dz * k; if (f > 2 && Math.abs(dx * k - dz * s) < 1.5 + f * .3) g = Math.min(g, f) } this.dip = (this.dip ?? 26) + (g - (this.dip ?? 26)) * (1 - Math.exp(-dt * 6)); this.spot.intensity = 260 * Math.min(1, .10 + this.dip / 28) } // dipped behind another car
-    if (this.rain) this.rain.v.value.set(me.v.vx, 0, me.v.vz)
+    if (this.spot) { const v = me.v, s = Math.sin(v.yaw), k = Math.cos(v.yaw), h = me.view.meta.head?.[0] || [2, .6, .7]; this.spot.position.set(v.x + s * h[0], v.y + h[2] + .25, v.z + k * h[0]); this.spot.target.position.set(v.x + s * 22, v.y + v.q.dy * 22 - .1, v.z + k * 22); let g = 26; for (const c of this.cars) if (c !== me) { const dx = c.v.x - v.x, dz = c.v.z - v.z, f = dx * s + dz * k; if (f > 2 && Math.abs(dx * k - dz * s) < 1.5 + f * .3) g = Math.min(g, f) } this.dip = (this.dip ?? 26) + (g - (this.dip ?? 26)) * (1 - Math.exp(-dt * 6)); this.spot.intensity = this.beam * Math.min(1, .10 + this.dip / 28) } // dipped behind another car
+    if (this.rain) { this.rain.v.value.set(me.v.vx, 0, me.v.vz); const g = W.track.data.gallery; if (this.rain.f && g) this.rain.f.value += ((me.v.q.i > g[0] && me.v.q.i < g[1] + 2 ? .12 : 1) - this.rain.f.value) * Math.min(1, dt * 7) }
   }
   dispose() { this.w.scene.remove(this.group); this.w.noMirror = null; for (const c of this.cars) if (c.flame) c.view.body.remove(c.flame.mesh) }
 }
