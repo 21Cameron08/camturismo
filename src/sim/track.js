@@ -34,6 +34,8 @@ export class Track {
       this.tx[i] = dx / l; this.tz[i] = dz / l
       this.dy[i] = (this.y[b] - this.y[a]) / (2 * this.ds); this.ky[i] = (this.y[b] - 2 * this.y[i] + this.y[a]) / (this.ds * this.ds)
     }
+    if (d.rain) { // where it can rain while the rest of the lap is dry: 0 to 1, with soft ends
+      const [a, b] = d.rain, K = this.rainK = F(), R = 14; for (let i = 0; i < n; i++) { const p = ((i - a) % n + n) % n, L = ((b - a) % n + n) % n; K[i] = Math.max(0, Math.min(1, (p + R) / (2 * R), (L + R - p) / (2 * R))); if (p > L + R) K[i] = Math.max(0, Math.min(1, (p - n + R) / (2 * R))) } }
     const ky = this.ky.slice() // smooth vertical curvature: crests go light, dips load up
     for (let i = 0; i < n; i++) { let s = 0; for (let k = -6; k <= 6; k++) s += ky[(i + k + n) % n]; this.ky[i] = s / 13 }
     for (const [a, b, side] of d.kerbs) for (let i = a; i !== b; i = (i + 1) % n) this.kerbMask[i] |= side ? 2 : 1
@@ -94,19 +96,19 @@ export class Track {
   }
   lineAt(s) { const u = ((s / this.ds % this.n) + this.n) % this.n, i = Math.floor(u); return lerp(this.rl[i], this.rl[(i + 1) % this.n], u - i) }
   // Speed the car can carry at every sample: lateral grip, then braking and drive limits
-  profile(grip, down, mass, brake, accel, vmax, hill = 0) { // hill: how much of the slope to allow for when braking
-    const n = this.n, v = new Float32Array(n)
+  profile(grip, down, mass, brake, accel, vmax, hill = 0, local = 0) { // hill: how much of the slope to allow for when braking. local: grip lost where it is raining
+    const n = this.n, v = new Float32Array(n), K = this.rainK, wk = i => local && K ? 1 - local * K[i] : 1
     for (let i = 0; i < n; i++) {
       const k = Math.abs(this.rk[i]) + 1e-5, g = 9.81 * (1 + Math.max(-.5, Math.min(.6, this.ky[i] * 90)) * .25)
-      const den = k - grip * down / mass; v[i] = Math.min(vmax, den > 1e-5 ? Math.sqrt(grip * g / den) : vmax)
+      const gr = grip * wk(i), den = k - gr * down / mass; v[i] = Math.min(vmax, den > 1e-5 ? Math.sqrt(gr * g / den) : vmax)
     }
     for (let p = 0; p < 2; p++) for (let i = n - 1; i >= 0; i--) { // braking shares the tyre with cornering
-      const j = (i + 1) % n, v2 = v[j] * v[j], lat = Math.min(1, v2 * Math.abs(this.rk[j]) / (grip * (9.81 + down * v2 / mass)))
-      v[i] = Math.min(v[i], Math.sqrt(v2 + 2 * Math.max(1, brake + hill * 9.81 * (this.y[j] - this.y[i]) / this.ds) * Math.sqrt(Math.max(.04, 1 - lat * lat)) * this.ds))
+      const j = (i + 1) % n, v2 = v[j] * v[j], lat = Math.min(1, v2 * Math.abs(this.rk[j]) / (grip * wk(j) * (9.81 + down * v2 / mass)))
+      v[i] = Math.min(v[i], Math.sqrt(v2 + 2 * Math.max(1, brake * wk(j) + hill * 9.81 * (this.y[j] - this.y[i]) / this.ds) * Math.sqrt(Math.max(.04, 1 - lat * lat)) * this.ds))
     }
     for (let p = 0; p < 2; p++) for (let i = 0; i < n; i++) { // and so does power on the way out
-      const j = (i + 1) % n, v2 = v[i] * v[i], lat = Math.min(1, v2 * Math.abs(this.rk[i]) / (grip * (9.81 + down * v2 / mass)))
-      v[j] = Math.min(v[j], Math.sqrt(v2 + 2 * accel * Math.sqrt(Math.max(.02, 1 - lat * lat)) * this.ds))
+      const j = (i + 1) % n, v2 = v[i] * v[i], lat = Math.min(1, v2 * Math.abs(this.rk[i]) / (grip * wk(i) * (9.81 + down * v2 / mass)))
+      v[j] = Math.min(v[j], Math.sqrt(v2 + 2 * accel * wk(i) * Math.sqrt(Math.max(.02, 1 - lat * lat)) * this.ds))
     }
     return v
   }

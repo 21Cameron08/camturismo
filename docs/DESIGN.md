@@ -57,7 +57,7 @@ Three of them bend the rules of the simulation. `approach` has a turbine that sp
 - **Three editions of every model:** one sold new, one works edition for loyal customers (Keeper tier), one legend that belonged to Cam and only appears at auction. Eighty-one exhibits. A marque may sell more than one model: loyalty is shared by the house, and the dealership shows one tab per car.
 - **CP rating** decides which races admit a car. It is fitted to simulated lap times, so tuning moves the number and the stopwatch together.
 - **Money loop:** prizes, museum admissions (more and rarer cars draw more visitors), used-lot bargains. Used cars cannot be flipped at a profit.
-- **Five circuits so far:** Kiefernring (forest, 4.05 km: late sun, morning mist, clear noon), Yorugawa Loop (city at night, 3.99 km: dry or rain), Porto Sannita (Ligurian coast, 4.11 km: noon, sunset, first light) Stillwald (Swiss winter forest, 3.94 km: clear frost, snowfall, alpenglow) and Bir Tharwan (one enormous room in the Saudi desert, 5.03 km on four levels: midday, afternoon with the doors open, evening).
+- **Six circuits so far:** Kiefernring (forest, 4.05 km: late sun, morning mist, clear noon), Yorugawa Loop (city at night, 3.99 km: dry or rain), Porto Sannita (Ligurian coast, 4.11 km: noon, sunset, first light) Stillwald (Swiss winter forest, 3.94 km: clear frost, snowfall, alpenglow), Bir Tharwan (one enormous room in the Saudi desert, 5.03 km on four levels: midday, afternoon with the doors open, evening) and Vaufagne (the Belgian Ardennes, 5.08 km with 105 metres of climb: between showers, rain on the moor only, fog in the valley).
 - **Picture:** Automatic starts High and steps down if frames stay slow.
 
 ## Small rules that belong to one car
@@ -98,6 +98,17 @@ One lap, in order: start straight between the stands; Al-Bab, the gate; down to 
 - The floor is polished and grips like a dry road. The green verge costs a little speed and nothing else.
 - `props_plex.glb` is only loaded here. Arabic lettering is Reem Kufi, cut down to the letters used (`src/fonts/kufi-signs.woff2`, licence beside it).
 - Sound: a long echo on every engine, fountains, a full house by the stands, a four-note chime, falcons, and drips and a closer echo in the cistern.
+
+## Vaufagne
+A river gorge in the Belgian Ardennes and the moor above it. The village, the circuit and everybody in it are invented; the country is not: grey limestone folded like blankets, slate roofs, beech woods in October, and a bog on top that has its own weather. In 1624 a clerk was sent to write down where the rain stops. He walked for eleven days and came back wet down one side. The tone is a parish that takes its paperwork seriously.
+
+One lap, in order: along the river past the old market hall; La Fontaine, a hairpin round the spring; the village street, cobbled, over a hump by the church; down to the mill bridge; Les Vepres, right and left and nothing but sky; L'Allee, seven hundred metres of beeches, uphill; the moor and one long bend round the inn; Les Chevreuils, down through the wood; La Carriere, a hairpin on the floor of a slate quarry; the long descent to the ford; Blanche Roche, between the rock and the water; L'Abribus, a chicane at the bus stop. The number 14 is always parked there. It left four minutes early.
+
+- **Weather belongs to a place.** The track file marks the nodes where it rains (`rain`), `Track.rainK` softens the ends, and each car's grip, spray, skid marks and tyre sound use the value where that car is, so half a field can be on wet road and half on dry. Grip on the moor is 10 % lower; the Bache does not notice. `Mood` in `src/render/ardenne.js` changes the light with the player, and the sky knows whether one is under the shower or looking at it: from the valley there is a dark curtain and a rainbow, from inside a grey lid. In fog the valley is full to the rim and the moor stands in sunshine.
+- **The way down is steep**, so opponents brake earlier on falling road here (`hill` in `profile`). The road eases before the ford because heavy cars used to arrive there before their brakes did.
+- **Trees:** 9,800. Near ones are drawn in full, but the shadow comes from the simple version, switched on for the shadow pass alone (`World.thrift`); past 240 metres each block of trees is one draw of a single stretched shape.
+- Rock faces, the river, the bridge, the fall and the retaining walls are modelled in `blender/tracks/vaufagne.py`; houses, church, mill, castle, inn, chip vans and trees in `ardenne_props.py`. The limestone and slate are the same shader, told apart by how dark they are.
+- Sound: the river, always from the side it is on; the fall; wind on the moor; an echo between walls and rock; crows; and the bell, which is cracked and rings two notes at once.
 
 ## Wheels and the ground
 The driving model treats a car as one point on a smooth road; what is drawn is stricter. `src/sim/stance.js` puts every wheel on the ground as it is modelled (`Track.touch`: road, kerbs, and through `Land` the terrain beside them), then lets the body lean inside its suspension travel without reaching the road. It never feeds back into the driving, so lap times do not depend on it. Ground must reach the barrier everywhere: `test/ground.test.mjs` drives every car on every track and fails on a sunken tyre, a body in the road or a hole in the verge.

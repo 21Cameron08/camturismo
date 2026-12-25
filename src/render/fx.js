@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { G } from './mat.js'
 import { Glows } from './world.js'
 import { Snowfall } from './alpine.js'
+import { LeafFall } from './ardenne.js'
 
 export class Smoke { // camera-facing soft puffs, oldest reused first
   constructor(n = 260, lift = 0) { // lift: puffs of snow stand on the road instead of being cut by it
@@ -15,8 +16,8 @@ export class Smoke { // camera-facing soft puffs, oldest reused first
   update(dt) { this.p.forEach((o, i) => { if (o.life <= 0) { this.a.setXYZW(i, 0, -99, 0, 0); return } o.life -= dt; const k = Math.max(0, o.life / o.T), d = Math.exp(-dt * 1.7); o.vx *= d; o.vz *= d; o.vy *= d; o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt; o.size += o.grow * dt; this.a.setXYZW(i, o.x, o.y, o.z, o.size); this.b.setXYZW(i, o.r, o.g, o.b, o.a * k * Math.min(1, (1 - k) * 9)) }); this.a.needsUpdate = this.b.needsUpdate = true }
 }
 export class Rain { // streaks in a box that follows the camera
-  constructor(n = 1500) { const p = new Float32Array(n * 6), e = new Float32Array(n * 2); for (let i = 0; i < n; i++) { const x = Math.random(), y = Math.random(), z = Math.random(); p.set([x, y, z, x, y, z], i * 6); e.set([0, 1], i * 2) } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('e', new THREE.BufferAttribute(e, 1)); this.v = { value: new THREE.Vector3() }
-    this.mesh = new THREE.LineSegments(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uTime: G.uTime, uV: this.v }, vertexShader: 'attribute float e; uniform float uTime; uniform vec3 uV; varying float a; void main(){ vec3 B=vec3(26.,14.,26.); vec3 w=position*B; w.y-=uTime*13.; vec3 o=cameraPosition-B*.5; vec3 q=mod(w-o,B)+o; q+=(vec3(.02,1.,.01)*13.-uV*-.0)*.028*e+uV*.014*e; float d=distance(q,cameraPosition); a=smoothstep(13.,5.,d)*smoothstep(.4,2.,d)*.16*(1.-.7*e); gl_Position=projectionMatrix*viewMatrix*vec4(q,1.); }', fragmentShader: 'varying float a; void main(){ gl_FragColor=vec4(vec3(.62,.68,.9)*a,1.); }' })); this.mesh.frustumCulled = false; this.mesh.renderOrder = 7 }
+  constructor(n = 1500) { const p = new Float32Array(n * 6), e = new Float32Array(n * 2); for (let i = 0; i < n; i++) { const x = Math.random(), y = Math.random(), z = Math.random(); p.set([x, y, z, x, y, z], i * 6); e.set([0, 1], i * 2) } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('e', new THREE.BufferAttribute(e, 1)); this.v = { value: new THREE.Vector3() }; this.k = { value: 1 } // k: how hard it is raining here
+    this.mesh = new THREE.LineSegments(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uTime: G.uTime, uV: this.v, uK: this.k }, vertexShader: 'attribute float e; uniform float uTime; uniform vec3 uV; varying float a; void main(){ vec3 B=vec3(26.,14.,26.); vec3 w=position*B; w.y-=uTime*13.; vec3 o=cameraPosition-B*.5; vec3 q=mod(w-o,B)+o; q+=(vec3(.02,1.,.01)*13.-uV*-.0)*.028*e+uV*.014*e; float d=distance(q,cameraPosition); a=smoothstep(13.,5.,d)*smoothstep(.4,2.,d)*.16*(1.-.7*e); gl_Position=projectionMatrix*viewMatrix*vec4(q,1.); }', fragmentShader: 'varying float a; uniform float uK; void main(){ gl_FragColor=vec4(vec3(.62,.68,.9)*a*uK,1.); }' })); this.mesh.frustumCulled = false; this.mesh.renderOrder = 7 }
 }
 export class Flame { // turbine exhaust: nested additive cones with shock diamonds
   constructor() { const g = new THREE.CylinderGeometry(.05, .30, 1, 20, 12, true).rotateX(-Math.PI / 2).translate(0, 0, -.5); this.u = { uK: { value: 0 }, uTime: G.uTime }; this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: this.u, vertexShader: 'uniform float uK,uTime; varying float z; varying vec3 n; varying vec3 e; void main(){ z=-position.z; vec3 p=position; p.xy*=1.+.10*sin(uTime*60.+z*9.)*z; p.z*=.5+uK*3.6*(1.+.08*sin(uTime*47.)); vec4 m=modelViewMatrix*vec4(p,1.); n=normalize(normalMatrix*vec3(normal.xy,0.)); e=normalize(-m.xyz); gl_Position=projectionMatrix*m; }',
@@ -25,6 +26,7 @@ export class Flame { // turbine exhaust: nested additive cones with shock diamon
 export class Fx {
   constructor(world, cars, wet) {
     this.w = world; this.cars = cars; this.wet = wet; const s = world.scene; this.group = new THREE.Group(); s.add(this.group); this.smoke = new Smoke((world.stage.q.bloom ? 300 : 140) + (cars.some(c => c.view.meta.chimney) ? 160 : 0), world.alpine ? .55 : 0); this.glow = new Glows(cars.length * 5 + 1); this.group.add(this.smoke.mesh, this.glow.mesh); if (wet) { this.rain = new Rain(world.stage.q.bloom ? 1700 : 700); this.group.add(this.rain.mesh) } if (world.W.snow) { this.rain = new Snowfall(world.stage.q.bloom ? 5200 : 2000, world.W.fly); this.group.add(this.rain.mesh) }
+    if (world.ardenne) { this.leaves = new LeafFall(world.stage.q.bloom ? 1500 : 500, world.track.data.woods); this.group.add(this.leaves.mesh) }
     if (world.noMirror) world.noMirror.push(this.group); else world.noMirror = [this.group]
     for (const c of cars) if (c.v.spec.jet) { c.flame = new Flame(); const e = c.view.meta.exhaust?.[0] || [-3.2, 0, .8]; c.flame.mesh.position.set(e[1], e[2], e[0]); c.flame.mesh.scale.z = .1; c.view.body.add(c.flame.mesh) }
     if (world.city || world.W.lights === 3) { this.beam = world.city ? 260 : 120; const l = this.spot = new THREE.SpotLight('#ffeccd', this.beam, 70, .52, .7, 1.7); l.castShadow = false; this.group.add(l, l.target) }
@@ -35,18 +37,19 @@ export class Fx {
     for (let i = 0; i < 12; i++) { const f = 3 + i * 1.1; this.smoke.add(p.x + x * i * .07, p.y, p.z + z * i * .07, v.vx * .8 + x * f + j() * 1.6, .5 + j() * 1.4, v.vz * .8 + z * f + j() * 1.6, .16, 1.5, 1.3, g, g, g * 1.02, .42) }
     if (snow) { const T = this.w.track, q = {}, s0 = v.q.s + 26 + v.speed * .5; for (let k = 0; k < 9; k++) { const sd = k % 2 ? 1 : -1, w = T.at(s0 + k * 6 + j() * 5, (10 + Math.random() * 5) * sd, q), h = 6.5 + Math.random() * 3; for (let i = 0; i < 7; i++) this.smoke.add(w.x + j() * 2.6, w.y + h - i * .9, w.z + j() * 2.6, j() * .8, -7.5 + i * .7, j() * .8, .75, 1.9, 1.9 + Math.random() * .8, 1.02, 1.05, 1.10, .92) } } // nine trees let go of what they were holding
   }
+  soak(v) { return !this.wet ? 0 : this.w.track.rainK ? this.w.track.rainK[v.q.i] : 1 } // the road may be wet here and dry round the corner
   update(dt, me) {
     const W = this.w, dark = W.W.night && !W.hall, night = W.W.night || (W.W.lights === 3 ? .55 : 0), snow = this.snow, skid = W.skid
     this.cars.forEach((c, ci) => {
-      const v = c.v, s = Math.sin(v.yaw), k = Math.cos(v.yaw), S = v.spec, hw = S.width / 2 - .16, rb = S.wb * S.front, near = c === me || Math.hypot(v.x - me.v.x, v.z - me.v.z) < 90
+      const v = c.v, soak = this.soak(v), s = Math.sin(v.yaw), k = Math.cos(v.yaw), S = v.spec, hw = S.width / 2 - .16, rb = S.wb * S.front, near = c === me || Math.hypot(v.x - me.v.x, v.z - me.v.z) < 90
       const slide = v.air ? 0 : Math.max((Math.abs(v.slipR) - 1.05) * .9, v.spin * .9 - .12, v.hand && v.speed > 4 ? .6 : 0, (Math.abs(v.slipF) - 1.25) * .5), lock = v.lockF > .35 && v.speed > 6 ? .6 : 0
       if (near) for (const sd of [1, -1]) { // back wheels
-        const x = v.x - s * rb + k * hw * sd, z = v.z - k * rb - s * hw * sd, road = v.surface < 2; if (road) skid.add(ci * 4 + (sd > 0 ? 0 : 1), x, W.track.touch(x, z, v.q.i), z, k, -s, .19, v.speed > 3 && slide > .1 ? Math.min(.62, slide * .8) * (this.wet ? .3 : snow ? .75 : 1) : 0); else skid.add(ci * 4 + (sd > 0 ? 0 : 1), x, snow ? W.track.touch(x, z, v.q.i) : 0, z, k, -s, .24, snow && v.speed > 1 && !v.air ? .42 : 0)
+        const x = v.x - s * rb + k * hw * sd, z = v.z - k * rb - s * hw * sd, road = v.surface < 2; if (road) skid.add(ci * 4 + (sd > 0 ? 0 : 1), x, W.track.touch(x, z, v.q.i), z, k, -s, .19, v.speed > 3 && slide > .1 ? Math.min(.62, slide * .8) * (soak > .5 ? .3 : snow ? .75 : 1) : 0); else skid.add(ci * 4 + (sd > 0 ? 0 : 1), x, snow ? W.track.touch(x, z, v.q.i) : 0, z, k, -s, .24, snow && v.speed > 1 && !v.air ? .42 : 0)
         c.em = (c.em || 0) + dt * (road ? (slide > .22 && v.speed > 2 ? 26 * Math.min(1, slide) : 0) : Math.min(1, v.speed / 12) * 22)
-        if ((this.wet || snow) && road && v.speed > 14) c.sp = (c.sp || 0) + dt * Math.min(1, v.speed / 45) * 15
+        if ((soak > .3 || snow) && road && v.speed > 14) c.sp = (c.sp || 0) + dt * Math.min(1, v.speed / 45) * 15
         const j = () => Math.random() - .5
-        if (c.em > 1) { c.em = 0; const [r, g, b] = road || snow ? this.col : W.city ? [.12, .12, .13] : [.30, .24, .15]; this.smoke.add(x + j() * .2, v.y + .15, z + j() * .2, v.vx * .28 + j(), .5 + Math.random() * .5, v.vz * .28 + j(), .28, road || snow ? 1.7 : 1.3, road ? 1.3 : snow ? 1.1 : .8, r, g, b, road ? (this.wet ? .12 : snow ? .42 : .30) * Math.min(1, .3 + slide) : snow ? .55 : .34) }
-        if (c.sp > 1) { c.sp = 0; this.smoke.add(x - s * .8, v.y + .25, z - k * .8, v.vx * .62 + j(), .7, v.vz * .62 + j(), .35, 2.3, snow ? .85 : .55, ...(snow || [.20, .20, .27]), snow ? .16 : .10) }
+        if (c.em > 1) { c.em = 0; const [r, g, b] = road || snow ? this.col : W.city ? [.12, .12, .13] : [.30, .24, .15]; this.smoke.add(x + j() * .2, v.y + .15, z + j() * .2, v.vx * .28 + j(), .5 + Math.random() * .5, v.vz * .28 + j(), .28, road || snow ? 1.7 : 1.3, road ? 1.3 : snow ? 1.1 : .8, r, g, b, road ? (soak > .5 ? .12 : snow ? .42 : .30) * Math.min(1, .3 + slide) : snow ? .55 : .34) }
+        if (c.sp > 1) { c.sp = 0; this.smoke.add(x - s * .8, v.y + .25, z - k * .8, v.vx * .62 + j(), .7, v.vz * .62 + j(), .35, 2.3, snow ? .85 : .55, ...(snow || (night ? [.20, .20, .27] : W.W.night ? [.20, .20, .27] : [.46, .48, .51])), snow ? .16 : .10) }
       }
       if (near && lock) for (const sd of [1, -1]) { const x = v.x + s * (S.wb - rb) + k * hw * sd, z = v.z + k * (S.wb - rb) - s * hw * sd; skid.add(ci * 4 + (sd > 0 ? 2 : 3), x, W.track.touch(x, z, v.q.i), z, k, -s, .17, .4) } else { skid.add(ci * 4 + 2, 0, 0, 0, 0, 0, 0, 0); skid.add(ci * 4 + 3, 0, 0, 0, 0, 0, 0, 0) }
       // lamps
@@ -63,7 +66,8 @@ export class Fx {
     const gi = this.cars.length * 5; if (this.flash > .02) { const s = this.muzzle[0], p = s.h.localToWorld(new THREE.Vector3(...s.tip)); this.glow.set(gi, p.x, p.y, p.z, [1, .66, .26], .9 + this.flash * 1.1, this.flash * 2.6); this.flash *= Math.exp(-dt * 16) } else this.glow.set(gi, 0, -99, 0, [0, 0, 0], .01, 0)
     this.smoke.update(dt); this.glow.done(); skid.flush()
     if (this.spot) { const v = me.v, s = Math.sin(v.yaw), k = Math.cos(v.yaw), h = me.view.meta.head?.[0] || [2, .6, .7]; this.spot.position.set(v.x + s * h[0], v.y + h[2] + .25, v.z + k * h[0]); this.spot.target.position.set(v.x + s * 22, v.y + v.q.dy * 22 - .1, v.z + k * 22); let g = 26; for (const c of this.cars) if (c !== me) { const dx = c.v.x - v.x, dz = c.v.z - v.z, f = dx * s + dz * k; if (f > 2 && Math.abs(dx * k - dz * s) < 1.5 + f * .3) g = Math.min(g, f) } this.dip = (this.dip ?? 26) + (g - (this.dip ?? 26)) * (1 - Math.exp(-dt * 6)); this.spot.intensity = this.beam * Math.min(1, .10 + this.dip / 28) } // dipped behind another car
-    if (this.rain) { this.rain.v.value.set(me.v.vx, 0, me.v.vz); const g = W.track.data.gallery; if (this.rain.f && g) this.rain.f.value += ((me.v.q.i > g[0] && me.v.q.i < g[1] + 2 ? .12 : 1) - this.rain.f.value) * Math.min(1, dt * 7) }
+    if (this.leaves) this.leaves.update(dt, me.v.q.s)
+    if (this.rain) { if (this.rain.k) { const q = W.track.rainK ? W.mood?.rain || 0 : 1; this.rain.k.value = q * (W.W.night ? 1 : 1.7); this.rain.mesh.visible = q > .02 } this.rain.v.value.set(me.v.vx, 0, me.v.vz); const g = W.track.data.gallery; if (this.rain.f && g) this.rain.f.value += ((me.v.q.i > g[0] && me.v.q.i < g[1] + 2 ? .12 : 1) - this.rain.f.value) * Math.min(1, dt * 7) }
   }
   dispose() { this.w.scene.remove(this.group); this.w.noMirror = null; for (const c of this.cars) if (c.flame) c.view.body.remove(c.flame.mesh) }
 }

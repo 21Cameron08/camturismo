@@ -281,10 +281,10 @@ def noise2(x, y, seed=0, octaves=4, scale=200.):
     return out / tot
 
 
-def terrain(tr, hills, extent, far_step=26, seed=1, extra=None, natural=None, cap=None, drop=None, up=None, blend=30):
+def terrain(tr, hills, extent, far_step=26, seed=1, extra=None, natural=None, cap=None, drop=None, up=None, blend=30, lip=.45):
     """Constrained triangulation stitched to the road edges. hills(x, y, dist) adds height away from the road.
     extra: more vertices (never thinned). natural(x, y): landscape height that replaces the average of nearby road.
-    cap(x, y): highest the land may be (sea cliffs). drop[i]: ground falls away under the road (viaducts). up[i, side]: bank height behind the barrier.
+    cap(x, y): highest the land may be (sea cliffs). drop[i]: ground falls away under the road (viaducts). up[i, side]: bank height behind the barrier, lip[i, side] metres behind it.
     Returns V, T, dist, lateral info."""
     from mathutils.geometry import delaunay_2d_cdt
     from mathutils import Vector
@@ -347,7 +347,7 @@ def terrain(tr, hills, extent, far_step=26, seed=1, extra=None, natural=None, ca
     if drop is not None:
         own = own - drop[i]; Z = Z.copy(); Z[:nedge] -= np.concatenate([drop, drop])
     if up is not None:
-        own = own + np.where(d > lim + .45, np.where(l > 0, up[i, 0], up[i, 1]), 0)
+        own = own + np.where(d > lim + (lip if np.isscalar(lip) else np.where(l > 0, lip[i, 0], lip[i, 1])), np.where(l > 0, up[i, 0], up[i, 1]), 0)
     t = np.clip((d - lim) / blend, 0, 1); t = t * t * (3 - 2 * t)
     z = own * (1 - t) + (far - .6) * t + hills(V2[:, 0], V2[:, 1], np.maximum(d - lim, 0))
     if cap is not None:

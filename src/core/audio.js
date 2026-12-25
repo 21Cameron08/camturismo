@@ -152,6 +152,26 @@ export class AlpineVoice {
   mute(on) { if (on) for (const g of [this.wind, this.rum, this.echo]) ap(g.gain, 0, .1) }
   stop() { this.mute(true); try { eng.disconnect(this.send) } catch { /* never connected */ } setTimeout(() => { this.src.forEach(s => { try { s.stop() } catch { /* already stopped */ } }); for (const g of [this.wind, this.tp, this.echo, this.send]) g.disconnect() }, 900) }
 }
+// ---- the valley: a river below, a fall by the mill, one bell with a crack in it, wind on the moor, crows, and rain for exactly as long as it rains
+export class ArdenneVoice {
+  constructor(T, w) {
+    this.T = T; this.w = w; this.src = []; const mk = (t, f, q, r, pan) => { const p = C.createStereoPanner(), g = G(0, p), b = F(t, f, q, g); p.connect(sfx); this.src.push(src(noiseB, b, r)); return { g, b, p } }
+    this.river = mk('lowpass', 540, .5, .6); this.babble = mk('bandpass', 1700, .7, .9); this.falls = mk('lowpass', 1500, .4, .8); this.wind = mk('bandpass', 420, .8, .7); this.drops = mk('highpass', 2600, .5, 1.2); [this.echo, this.send] = hall(.037, .061, .40, 1900); this.t = 0; this.bell = 5; this.strokes = 0; this.crow = 6
+    const c = this.cliff = new Float32Array(T.n); for (const [a, b] of [T.data.pave, ...(T.data.rock || [])]) for (let i = 0; i < T.n; i++) { const p = Math.min(i - a, b - i); c[i] = Math.max(c[i], clamp(p / 10 + .5, 0, 1)) } // where the walls are close enough to answer
+  }
+  update(dt, cam, i, quiet = 1) {
+    const D = this.T.data, e = cam.matrixWorld.elements, x = cam.position.x, y = cam.position.y, z = cam.position.z, side = (dx, dz, d) => clamp((dx * e[0] + dz * e[2]) / (d + 6), -.8, .8); this.t += dt; const rain = this.w.mood?.rain || 0, high = clamp((y - 55) / 45, 0, 1)
+    let b = null, bd = 1e9; for (const r of D.river) { const d = (r[0] - x) ** 2 + (r[1] - z) ** 2 + (r[2] - y) ** 2 * 1.5; if (d < bd) { bd = d; b = r } } const near = quiet / (1 + bd / 2600), dr = Math.sqrt(bd), pr = side(b[0] - x, b[1] - z, dr)
+    ap(this.river.g.gain, near * .34 * (.9 + .1 * Math.sin(this.t * .6)), .2); ap(this.babble.g.gain, near * near * (.07 + .025 * Math.sin(this.t * 2.3) * Math.sin(this.t * 1.1)), .15); ap(this.river.p.pan, pr, .15); ap(this.babble.p.pan, pr, .15)
+    const f = D.fall, df = Math.hypot(f[0] - x, f[2] - z, f[1] - y); ap(this.falls.g.gain, quiet * .55 / (1 + df * df / 700), .15); ap(this.falls.p.pan, side(f[0] - x, f[2] - z, df), .15)
+    ap(this.wind.g.gain, quiet * (.03 + .16 * high) * (.62 + .38 * Math.sin(this.t * .43) * Math.sin(this.t * .19 + 2)), .3); ap(this.wind.b.frequency, 360 + 190 * Math.sin(this.t * .27), .5); ap(this.drops.g.gain, quiet * rain * .13, .15); ap(this.echo.gain, this.cliff[i] * .42, .12)
+    const B = D.bell, dx = B[0] - x, dz = B[2] - z, db = Math.hypot(dx, dz, B[1] - y) || 1; if ((this.bell -= dt) < 0) { if (!this.strokes) this.strokes = 5; this.bell = --this.strokes ? 1.55 : 38; if (db < 620) { toll(quiet * .34 / (1 + db * db / 20000), side(dx, dz, db), 262); toll(quiet * .10 / (1 + db * db / 20000), side(dx, dz, db), 271) } }
+    if ((this.crow -= dt) < 0) { this.crow = 5 + Math.random() * 11; if (high > .3 && rain < .3) this.caw(quiet * (.4 + .6 * Math.random()), Math.random() * 1.6 - .8) }
+  }
+  caw(k, pan) { const p = C.createStereoPanner(); p.pan.value = pan; p.connect(sfx); const f0 = 430 + Math.random() * 90; for (let j = 0, n = 2 + (Math.random() * 2 | 0); j < n; j++) { const t = C.currentTime + j * .42, o = C.createOscillator(), m = C.createOscillator(), mg = G(120), a = G(0, F('bandpass', 1250, 1.6, p)); o.type = 'sawtooth'; m.type = 'square'; m.frequency.value = 72; m.connect(mg).connect(o.frequency); o.frequency.setValueAtTime(f0 * 1.12, t); o.frequency.linearRampToValueAtTime(f0 * .86, t + .26); a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(.045 * k, t + .03); a.gain.setValueAtTime(.045 * k, t + .16); a.gain.exponentialRampToValueAtTime(.0005, t + .30); o.connect(a); for (const q of [o, m]) { q.start(t); q.stop(t + .32) } } setTimeout(() => p.disconnect(), 2500) }
+  mute(on) { if (on) for (const v of [this.river, this.babble, this.falls, this.wind, this.drops]) ap(v.g.gain, 0, .1); if (on) ap(this.echo.gain, 0, .1) }
+  stop() { this.mute(true); try { eng.disconnect(this.send) } catch { /* never connected */ } setTimeout(() => { this.src.forEach(s => { try { s.stop() } catch { /* already stopped */ } }); for (const v of [this.river, this.babble, this.falls, this.wind, this.drops]) v.p.disconnect(); this.echo.disconnect(); this.send.disconnect() }, 900) }
+}
 // One very large room: a long echo, fountains, a full house, a chime before each announcement, and falcons
 export class PlexVoice {
   constructor(T, evening) {

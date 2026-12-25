@@ -3,8 +3,8 @@
 Design space: x forward, y left, z up, metres, x=0 at the middle of the wheelbase, z=0 ground.
 """
 import math
-import bmesh
 import bpy
+import bmesh
 import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree

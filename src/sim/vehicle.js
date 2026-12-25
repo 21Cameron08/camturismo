@@ -13,7 +13,7 @@ export class Vehicle {
     this.gear = 1; this.rpm = spec.idle; this.shiftT = 0; this.boost = 0; this.spool = .15; this.manual = false
     this.pitch = 0; this.roll = 0; this.pitchV = 0; this.rollV = 0; this.heave = 0; this.heaveV = 0
     this.speed = 0; this.vf = 0; this.vl = 0; this.slipF = 0; this.slipR = 0; this.spin = 0; this.lockF = 0; this.ax = 0; this.ay = 0
-    this.surface = 0; this.wheelRot = [0, 0]; this.air = false; this.hit = 0; this.hitSide = 0; this.offroad = false; this.beta = 0; this.wet = 1 - (1 - (opt.wet || 1)) * (1 - Math.max(spec.wade, opt.snow ? spec.snow ?? (spec.awd ? .4 : 0) : 0)) // driven front wheels win back part of what snow takes
+    this.surface = 0; this.wheelRot = [0, 0]; this.air = false; this.hit = 0; this.hitSide = 0; this.offroad = false; this.beta = 0; this.wet = 1 - (1 - (opt.wet || 1)) * (1 - Math.max(spec.wade, opt.snow ? spec.snow ?? (spec.awd ? .4 : 0) : 0)); this.local = opt.local && track.rainK ? opt.local * (1 - spec.wade) : 0 // driven front wheels win back part of what snow takes; local: a shower over one part of the lap
     this.mods = { power: 1, grip: 1 }; this.dist = 0; this.scrape = 0; this.delta = 0; this.draft = 0
   }
   place(s, d, v = 0) {
@@ -49,7 +49,7 @@ export class Vehicle {
     const W = m * G * load, tr = clamp(m * this.ax * S.cgh / L, -W * .32, W * .32)
     const Nf = Math.max(W * S.front - tr + down * S.aeroF, m * .4), Nr = Math.max(W * (1 - S.front) + tr + down * (1 - S.aeroF), m * .4)
     const surfMu = surf === 0 ? 1 : surf === 1 ? .96 : T.env === 'city' ? .8 : T.env === 'hall' ? .88 : S.offroad
-    const mu = S.grip * this.mods.grip * this.wet * surfMu
+    const mu = S.grip * this.mods.grip * this.wet * surfMu * (this.local ? 1 - this.local * T.rainK[this.q.i] : 1)
     // ---- steering: limited to what the front tyres can use at this speed, eased by countersteer assist
     const beta = sp > 4 ? Math.atan2(vl, Math.abs(vf)) : 0; this.beta = beta
     const need = Math.atan(L * mu * G * 1.12 / Math.max(v2, 30)), dmax = Math.min(S.lock, need + S.peakF * .92)
