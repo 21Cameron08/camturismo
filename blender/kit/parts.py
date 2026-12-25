@@ -18,7 +18,7 @@ def tyre(R, W, rim_r, hero=True, sidewall="flat", letters=None, tread="road"):
         return join(lathe(body, n, "y", "Rubber"), mud_blocks(R, hw, b, 21 if hero else 12, hero))
     t = lathe(body, n, "y", "Rubber")
     if hero:
-        gs = [-.55, -.18, .18, .55] if tread == "road" else [-.5, 0, .5]
+        gs = {"road": [-.55, -.18, .18, .55], "slick": []}.get(tread, [-.5, 0, .5])
         for g in gs:
             t = cut(t, lathe([(R - .008, g * hw - .004), (R + .02, g * hw - .004), (R + .02, g * hw + .004), (R - .008, g * hw + .004)], n, "y", "Gap"))
         if letters:

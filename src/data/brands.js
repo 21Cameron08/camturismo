@@ -1,4 +1,4 @@
-// The twelve marques. Everything here is presented to the player as fact.
+// The thirteen marques. Everything here is presented to the player as fact.
 export const BRANDS = {
   kazehaya: {
     name: 'Kazehaya', full: 'Kazehaya Motor Works', jp: '風早', country: 'Japan', city: 'Iwatobi, Gunma', founded: 1951, founder: 'Kazehaya Tetsuo', motto: 'Arrive before the wind', colour: '#b3161c', ink: '#f6f1e6', plate: 'jp', plateText: '群馬 86-08', wing: 'East Wing',
@@ -166,6 +166,22 @@ export const BRANDS = {
       [1970, 'Quartz arrives. Aubrecht studies it for a year and concludes that it will pass.'],
     ],
     archive: ['Hélène Aubrecht to a customer, 1937: "Monsieur, your car has not broken down. It has stopped. Kindly wind it."', 'Bench book, 1935: "Mainspring no. 1, sixty-one metres. Released 14.07. Found 14.09, at the dairy."', 'Certificate of accuracy: "Not more than four seconds a day, or eleven kilometres, whichever the owner notices first."'],
+  },
+  mckelvie: {
+    name: 'McKelvie', full: 'McKelvie Motor Racing', country: 'New Zealand', city: 'Hakatere Station, Canterbury', founded: 1964, founder: 'Bryce McKelvie', motto: 'Away to me', colour: '#14606a', ink: '#f6efe0', plate: 'nz', plateText: 'MK 25', wing: 'The Woolshed',
+    blurb: 'A Grand Prix team run from a sheep station. Every car is named after a dog, painted with sheep marker, and sent round the outside. The motto is what one calls to a dog to send it to the right.',
+    history: [
+      [1958, 'Bryce McKelvie, nineteen, is timed on a borrowed motorcycle against his own dog around a mob of 1,400 ewes. The dog, Fly, wins by going round the outside. He writes this down.'],
+      [1964, 'The first McKelvie is built in the woolshed between shearings. The only paint on the station is raddle, the orange grease used to mark a ewe that has been seen to. The car is marked as seen to.'],
+      [1966, 'Grand Prix debut. The mechanics are four shearers. They change a wheel in nine seconds, turn it over, and look at its teeth.'],
+      [1968, 'First win, at the new Kiefernring, round the outside of the fourth corner. The stewards look for a rule against it.'],
+      [1974, 'World champions. The cup is found to hold exactly the right amount of sheep dip.'],
+      [1988, 'Fifteen races won out of sixteen. The sixteenth is lost because somebody left a gate open. Everybody knows who. It is not discussed.'],
+      [2004, 'The team opens a second building, in England, with a lake. The drawings are sent to Hakatere for approval and come back with one correction: more shade for the ewes.'],
+      [2013, 'The first of nine seasons without a win. "We are mustering," says Isla McKelvie, Bryce\'s daughter, every Sunday for nine years.'],
+      [2025, 'Both championships. The car is called Fly. For sixty-one years nobody at Hakatere had felt that a car deserved it.'],
+    ],
+    archive: ['Pinned to the woolshed door, 1964: "If you can\'t go through them, go round. If you can\'t go round, wait. If you can\'t wait, you are not a dog, you are a sheep."', 'Team radio, final lap, 2025, complete: "Steady. Steady. Away to me. Walk up. That\'ll do."', 'Invoice, farm supplies, 1964: "Raddle, orange, two drums. For sheep." Below it, in pencil: "Mostly."'],
   },
 }
 export const TIERS = [

@@ -92,7 +92,7 @@ export class CarView {
   }
   build() {
     const { nodes, meta } = this.kit; this.mesh(nodes.body, this.body)
-    if (nodes.driver) { this.driver = this.mesh(nodes.driver, new THREE.Group()); this.body.add(this.driver); this.driver.visible = !!this.opt.driver }
+    if (nodes.driver) { this.driver = this.mesh(nodes.driver, new THREE.Group()); this.body.add(this.driver); this.driver.visible = !!this.opt.driver || !!this.meta.sitter } // a Grand Prix car is shown with its overalls in
     if (nodes.roof_up) { this.roofs = ['roof_down', 'roof_up'].map(n => { const g = this.mesh(nodes[n], new THREE.Group()); this.body.add(g); return g }); this.top(false) } // a canvas roof, folded and raised: one of the two is on show
     const [px, py, pz, up = .82, stow = 0] = meta.pop || [1.66, .525, .66, .82, .82]; this.popA = [up, stow] // where the lamps hinge, how far they rise, how far they sink out of sight
     for (const s of ['L', 'R']) if (nodes['popup_' + s]) { // lamps hinge at their rear edge

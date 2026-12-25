@@ -49,7 +49,8 @@ export const EVENTS = [
   { id: 'riviera', tier: 3, name: 'Gran Premio della Riviera', track: 'sannita', weather: 'sunset', laps: 4, cap: 960, prize: 195000, field: { m: ['tempesta', 'perihel', 'tempesta', 'keiler', 'perihel'], cp: [710, 870], skill: [.82, .95] }, blurb: 'The harbour is closed to yachts for the afternoon. The yachts have come anyway, to watch.' },
   { id: 'storm', tier: 3, name: 'Eleven Seconds', track: 'yorugawa', weather: 'neon', laps: 4, cap: 960, prize: 190000, field: { m: ['tempesta', 'perihel', 'keiler', 'tempesta'], cp: [710, 870], skill: [.82, .95] }, blurb: 'Named for the margin by which Vossberg lost at Eberstal. The mother of seven is guest of honour.' },
   { id: 'menagerie', tier: 3, name: 'The Menagerie', track: 'kiefernring', weather: 'noon', laps: 3, cap: 700, prize: 150000, field: { m: ['huitjours', 'hellbender', 'keiler', 'approach', 'seigusti', 'loyly', 'hachi', 'homestead', 'perihel', 'notturno', 'orbita', 'cicada', 'follower', 'nana'], cp: [590, 680], skill: [.84, .95] }, blurb: 'One of almost everything, prepared by people who should have stopped earlier.' },
-  { id: 'cam', tier: 3, name: 'The Cam Turismo', track: 'yorugawa', weather: 'neon', laps: 5, cap: 1000, prize: 320000, field: { m: ['tempesta', 'tempesta', 'perihel', 'keiler', 'tempesta'], cp: [760, 920], skill: [.86, .97] }, blurb: 'Your great-aunt founded it in 1961, won it twice, and disqualified herself once for enjoying it too much.' },
+  { id: 'muster', tier: 3, name: 'The Autumn Muster', track: 'kiefernring', weather: 'noon', laps: 4, cap: 1100, only: { models: ['fly'], label: 'Flys' }, prize: 260000, field: { m: ['fly'], cp: [810, 915], skill: [.80, .94] }, blurb: 'Flys only. They are let out all together and expected back in good order. The gate at the end of the straight has been shut. It has been checked. It has been checked again.' },
+  { id: 'cam', tier: 3, name: 'The Cam Turismo', track: 'yorugawa', weather: 'neon', laps: 5, cap: 1000, prize: 320000, field: { m: ['tempesta', 'fly', 'tempesta', 'perihel', 'keiler', 'tempesta'], cp: [760, 920], skill: [.86, .97] }, blurb: 'Your great-aunt founded it in 1961, won it twice, and disqualified herself once for enjoying it too much.' },
 ]
 // Each marque lends you a car and asks one thing of it. Best flying lap of three.
 export const CALLS = [
@@ -75,6 +76,7 @@ export const CALLS = [
   { id: 'call.aubrecht', car: 'huitjours', name: 'To the Second', track: 'yorugawa', weather: 'dry_night', times: [98, 102.5, 109.5], prize: 26000, blurb: 'The spring is full. Hélène Aubrecht\'s great-granddaughter will hold the stopwatch. She made the stopwatch.' },
   { id: 'call.notturno', car: 'notturno', name: 'Two Kilometres to Sleep', track: 'sannita', weather: 'sunset', times: [116.5, 121.5, 129], prize: 25000, blurb: 'Livia Valtorre\'s grandson is four, and wide awake. He is on the rear shelf with the bear. Go quickly, and so smoothly that he does not find out.' },
   { id: 'call.kometa', car: 'perihel', name: 'Nineteen Seconds', track: 'yorugawa', weather: 'dry_night', times: [92, 96.5, 103], prize: 30000, blurb: 'Kometa lends you the car and an astronomer. The astronomer will not be looking at the road and asks you not to mention it.' },
+  { id: 'call.mckelvie', car: 'fly', name: 'Round the Outside', track: 'yorugawa', weather: 'dry_night', times: [80.5, 84.5, 91], prize: 48000, blurb: 'Isla McKelvie will be standing at the third corner with a whistle. One blast means go wide. Two blasts mean go wider. She has never needed three.' },
   { id: 'call.valtorre', car: 'tempesta', name: 'The Overture', track: 'kiefernring', weather: 'golden', times: [70, 74, 80], prize: 40000, blurb: 'Sixty-eight seconds, D minor. The orchestra has been told to follow you, whatever happens.' },
 ]
 export const EV = Object.fromEntries([...EVENTS, ...CALLS].map(e => [e.id, e]))
@@ -101,5 +103,6 @@ export const DRIVERS = [
   ['Božena Říhová', 'orbita', .06, 'Taxi number 7. Has been further than you.'], ['Ing. Dušek', 'orbita', .0, 'Weather forecaster. Often surprised.'],
   ['Käpt\'n Ganter', 'bache', .05, 'Ferryman, retired. Gives way to sail.'], ['Frl. Kern', 'bache', .0, 'Third of the name on the lake post. Rings before overtaking.'], ['Josie Crabtree', 'cicada', .06, 'Granddaughter of number 17. Has until the end of June.'], ['Prof. A. Lundy', 'cicada', .01, 'Entomologist. Takes notes above 4,500.'],
   ['Kudo Haru', 'nana', .06, 'Night shift, twenty-two years. Wakes up at about four.'], ['Insp. Hara', 'nana', .0, 'Retired from the ministry. Still wonders about the pin.'],
+  ['Hemi Walsh', 'fly', .06, 'Works driver. Learned on a quad bike, with an audience of ewes.'], ['Nell Strachan', 'fly', .01, 'Head shearer and reserve driver. A ewe in forty seconds, a wheel in two.'],
   ['J. Whitlock', 'approach', -.02, 'Organist at Wem.'], ['T. Marsh', 'seigusti', -.02, 'Allergic to hazelnut. Drives faster near it.'],
 ]

@@ -98,16 +98,16 @@ export class Vehicle {
     BF = Math.min(BF, maxF * .95)
     if (this.hand) { BR = maxR * .62; FxR *= .2 }
     // ---- traction limit with a soft shoulder: extra throttle becomes wheelspin, not acceleration
-    const tc = this.opt.tc ?? .55
-    const over = Math.max(Math.abs(FxR) / (maxR * 1.02) - 1, Math.abs(FxF) / (maxF * 1.02) - 1, 0)
+    const tc = this.opt.tc ?? .55, hold = maxR * S.traction // slicks push harder than they corner
+    const over = Math.max(Math.abs(FxR) / (hold * 1.02) - 1, Math.abs(FxF) / (maxF * 1.02) - 1, 0)
     this.spin += (clamp(over * (1 - tc * .6), 0, 1.4) - this.spin) * Math.min(1, dt * 10)
-    FxR = clamp(FxR, -maxR, maxR) * (1 - .10 * clamp(this.spin, 0, 1)); FxF = clamp(FxF, -maxF, maxF) * (1 - .10 * clamp(this.spin, 0, 1))
+    FxR = clamp(FxR, -hold, hold) * (1 - .10 * clamp(this.spin, 0, 1)); FxF = clamp(FxF, -maxF, maxF) * (1 - .10 * clamp(this.spin, 0, 1))
     const longF = FxF - sgn * BF, longR = FxR - sgn * BR
     // ---- lateral
     const a = L * (1 - S.front), b = L * S.front, vfs = Math.max(Math.abs(vf), 3.0)
     const alF = Math.atan2(vl + a * this.r, vfs) - delta * (vf < 0 ? -1 : 1), alR = Math.atan2(vl - b * this.r, vfs)
     this.slipF = alF / S.peakF; this.slipR = alR / S.peakR
-    const useF = Math.sqrt(Math.max(1 - (longF / maxF) ** 2, .2)), useR = Math.sqrt(Math.max(1 - (longR / maxR) ** 2 * S.powerOver, .16)) * (this.hand ? .42 : 1)
+    const useF = Math.sqrt(Math.max(1 - (longF / maxF) ** 2, .2)), useR = Math.sqrt(Math.max(1 - (longR / (sgn * longR > 0 ? hold : maxR)) ** 2 * S.powerOver, .16)) * (this.hand ? .42 : 1)
     let FyF = -Math.sign(alF) * maxF * slipCurve(this.slipF, S.fall) * useF
     let FyR = -Math.sign(alR) * maxR * slipCurve(this.slipR, S.fall * .8) * useR * S.rearGrip
     if (this.air) { FyF = FyR = 0; FxF = FxR = 0; BF = BR = 0 }

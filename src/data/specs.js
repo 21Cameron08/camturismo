@@ -2,7 +2,7 @@
 const base = {
   idle: 900, launch: 3600, shift: .22, shiftAt: .965, cgh: .5, peakF: .135, peakR: .145, fall: .16, rearGrip: 1.05, down: .2, aeroF: .42,
   lock: .62, brake: 11.5, bias: .62, awd: 0, engBrake: 1.1, selfSteer: .8, iz: .25, stab: 2.6, under: .0004, powerOver: .8, offroad: .58, offDrag: .11,
-  susK: 90, susC: 11, pitchG: .0055, rollG: .0062, turbo: 0, hybrid: 0, vector: 0, steam: 0, spring: 0, wade: 0, // wade: share of the grip lost to rain that a car gets back
+  susK: 90, susC: 11, pitchG: .0055, rollG: .0062, turbo: 0, hybrid: 0, vector: 0, steam: 0, spring: 0, wade: 0, traction: 1, // wade: share of the grip lost to rain that a car gets back; traction: grip along the car against grip across it
 }
 const mk = o => ({ ...base, ...o })
 export const SPECS = {
@@ -75,4 +75,7 @@ export const SPECS = {
   // The engine presses the tail down, all four wheels pull, and it is home before anybody has noticed.
   orbita: mk({ mass: 1390, wb: 2.63, front: .42, width: 1.78, len: 4.46, r: .322, torque: 338, redline: 6900, idle: 800, launch: 3200, curve: [.52, .74, .94, 1, 1, 1, .97, .92, .84, .70],
     gears: [3.45, 2.12, 1.50, 1.15, .92, .76], final: 3.75, grip: 1.15, drag: .46, brake: 12.4, cgh: .50, turbo: .22, turboUp: 4.2, awd: .40, vector: .35, down: .3, peakF: .135, peakR: .145, fall: .10, rearGrip: 1.06, stab: 3.1, under: .0004, powerOver: .74, selfSteer: .90, lock: .62, iz: .26, rollG: .0062, pitchG: .0052, susK: 92, susC: 11, shift: .16, offroad: .72, offDrag: .06, hp: 225 }),
+  // A thousand horsepower and nothing to carry. The air does the holding: brave in the fast corners, careful in the slow ones.
+  fly: mk({ mass: 800, wb: 3.56, front: .455, width: 2.0, len: 5.58, r: .360, torque: 530, redline: 12500, idle: 3200, launch: 8200, curve: [.40, .52, .66, .80, .91, .98, 1, 1, .97, .90],
+    gears: [3.15, 2.42, 1.96, 1.64, 1.41, 1.24, 1.10, 1.0], final: 5.3, grip: 1.24, traction: 1.45, drag: .98, brake: 21, bias: .58, cgh: .27, hybrid: 120, turbo: .16, turboUp: 5, down: 3.5, aeroF: .45, peakF: .100, peakR: .108, fall: .24, rearGrip: 1.06, stab: 3.6, powerOver: .80, engBrake: 2.2, selfSteer: .62, iz: .23, lock: .42, rollG: .0009, pitchG: .0012, susK: 300, susC: 26, shift: .035, offroad: .34, offDrag: .16, exit: 11, hp: 1004 }),
 }
