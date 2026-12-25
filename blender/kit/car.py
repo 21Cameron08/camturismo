@@ -57,6 +57,8 @@ class Car:
         g = a & f; uv[g, :, 0] = .5 * y[g]; uv[g, :, 1] = .25 * z[g]
         g = a & ~f; uv[g, :, 0] = 1 - .5 * y[g]; uv[g, :, 1] = .25 * z[g]
         uv = np.clip(uv, 0, 1)
+        if self.meta.get("bed"):  # the inner walls of a pickup bed stay plain: nobody signs the inside
+            x0, x1, w = self.meta["bed"]; m = P.mean(1); uv[(ax == 1) & (m[:, 1] * fn[:, 1] < 0) & (m[:, 0] > x0) & (m[:, 0] < x1) & (np.abs(m[:, 1]) < w)] = 0
         uv[~np.isin(M, [MI["Paint"], MI["Paint2"], MI["Plate"]])] = 0
         for front in (True, False):  # a car may carry two; the one in front is read from the other side
             k = (M == MI["Plate"]) & ((P[..., 0].mean(1) > mid) == front)

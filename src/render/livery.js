@@ -411,6 +411,46 @@ const LIV = {
     S.both((g, X, Y) => { wing(g, (u, v) => [X(.78 - u * 2.95), Y(.585 + u * .16 + v * (.44 - u * .06))], 5); no(g, X(.36), Y(.545), sy); S.word(g, 'W. CRABTREE', X(-.28), Y(.375), .055, W, { sy, max: .7 }) })
     S.top((g, X, Y) => { for (const s of [1, -1]) wing(g, (u, v) => [X(2.12 - u * 1.42), Y(s * (.30 + u * .28) + v * .42)], 4); g.save(); g.translate(X(1.62), Y(0)); g.scale(1, ty); g.rotate(Math.PI / 2); g.translate(-X(1.62), -Y(0)); no(g, X(1.62), Y(0), 1); g.restore(); S.word(g, '17', X(-.30), Y(0), .62, O, { sy: ty }) })
   },
+  bureau(S) { // a folding rule, for measuring with; correct at sixty-eight degrees
+    const sy = S.kz / S.kx, ty = S.ky / S.kx, K = '#17171a', R = '#c22a1e', X0 = 2.550, FT = .3048, arch = x => Math.max(.655, ...[1.53, -1.44].map(c => Math.abs(x - c) < .455 ? .372 + Math.sqrt(.207 - (x - c) ** 2) : 0))
+    S.both((g, X, Y) => {
+      for (let i = 13; i < 199; i++) { const x = X0 - i * FT / 12, l = i % 12 ? i % 6 ? i % 3 ? .024 : .036 : .052 : .084; if (Math.abs(x + .438) < .022) continue; g.fillStyle = i % 12 ? K : R; const w = i % 12 ? i % 3 ? 1.9 : 2.7 : 4.6; g.fillRect(X(x) - w / 2, Y(.889), w, l * S.kz) }
+      for (let f = 1; f < 17; f++) { const x = X0 - f * FT, lo = arch(x), room = .806 - lo; if (room > .06) S.word(g, String(f), X(x - (f === 10 ? .045 : 0)), Y((.800 + lo) / 2), Math.min(.135, room * .95), f % 3 ? K : R, { sy, w: 850 }); else S.word(g, String(f), X(x + (f === 4 ? -.02 : 0)), Y(.940), .062, f % 3 ? K : R, { sy, w: 850 }) }
+      S.word(g, 'STATE OF TENNESSEE', X(.375), Y(1.085), .040, K, { sy, w: 650, max: .9 }); S.word(g, 'BUREAU OF WEIGHTS AND MEASURES', X(.375), Y(1.022), .056, K, { sy, w: 850, max: .92 }); S.word(g, 'NO. 2', X(.375), Y(.950), .046, R, { sy, w: 850 })
+      S.word(g, 'THIS TRUCK IS 17 FEET 2 INCHES LONG', X(-1.36), Y(1.084), .070, K, { sy, w: 850, max: 1.02 }); S.word(g, 'AT SIXTY-EIGHT DEGREES', X(-1.36), Y(1.012), .042, K, { sy, w: 650, max: .8 })
+    })
+    S.top((g, X, Y) => { // a surveyor's staff along the middle, a foot to each block
+      for (let f = 0; f < 10; f++) { const a = 2.30 - f * FT; if (a < 1.12 && a > .62 || a - FT < -.40) continue; g.fillStyle = f % 2 ? '#f4efe0' : K; g.fillRect(Math.min(X(a), X(a - FT)), Y(.085), Math.abs(X(a) - X(a - FT)), Math.abs(Y(.17) - Y(0))) }
+    })
+    S.rear((g, X, Y, k) => { S.word(g, 'PLEASE KEEP ONE TRUCK BACK', X(.10), Y(.735), .036, K, { sy: S.kz / k * (k / S.kx) , w: 850, max: 9 }) })
+  },
+  doors(S) { // Cooper Street and the streets round it: everybody who was ever helped to move
+    let q = 1992; const rnd = () => (q = (q * 16807) % 2147483647) / 2147483647, C = ['#a8322a', '#27466b', '#2f6248', '#d99a2b', '#5d3a63', '#2f7f83', '#c4592c', '#1f2226', '#8c6b45', '#d98f8f', '#6f8f3e', '#f7f3e8', '#7a1f2c', '#4c6a9a']
+    let last = -1, no = 101
+    // one front door, drawn in centimetres from the middle of its step: w wide, h high
+    const door = (g, w, h) => { let i; do i = rnd() * C.length | 0; while (i === last); last = i; const c = C[i], pale = c === '#f7f3e8', st = rnd() * 6 | 0, fr = pale ? '#27466b' : rnd() < .7 ? '#fffdf5' : '#3a342c', gl = '#bcd3d6', dk = 'rgba(0,0,0,.26)', lt = 'rgba(255,255,255,.30)', B = (x, y, a, b, f) => { g.fillStyle = f; g.fillRect(x, y, a, b) }
+      B(-w / 2 - 1.1, -.5, w + 2.2, 1.2, '#8d8578'); const r = st === 4 ? w / 2 : 0
+      const slab = (e, f) => { g.fillStyle = f; g.beginPath(); g.moveTo(-w / 2 - e, -.4); g.lineTo(-w / 2 - e, -h + r); if (r) g.arc(0, -h + r, w / 2 + e, Math.PI, 0); else { g.lineTo(-w / 2 - e, -h - e); g.lineTo(w / 2 + e, -h - e) } g.lineTo(w / 2 + e, -.4); g.closePath(); g.fill() }; slab(.75, fr); slab(0, c)
+      const pan = (x, y, a, b, f) => { B(x, y, a, b, f || dk); if (!f) B(x + .28, y + .28, a - .28, b - .28, c), B(x + .28, y + b - .28, a - .28, .28, lt) }, m = w * .13, a = (w - m * 3) / 2
+      if (st === 0) for (const x of [-w / 2 + m, m / 2]) { pan(x, -h * .92, a, h * .40); pan(x, -h * .43, a, h * .34) }
+      else if (st === 1) { for (const x of [-w / 2 + m, m / 2]) { B(x, -h * .92, a, h * .22, gl); pan(x, -h * .64, a, h * .55) } }
+      else if (st === 2) { B(-w / 2 + m, -h * .92, w - 2 * m, h * .42, gl); B(-.2, -h * .92, .4, h * .42, c); B(-w / 2 + m, -h * .72, w - 2 * m, .4, c); pan(-w / 2 + m, -h * .42, w - 2 * m, h * .33) }
+      else if (st === 3) { for (let k = 0; k < 4; k++) pan(-w / 2 + m, -h * (.93 - k * .225), w - 2 * m, h * .17) }
+      else if (st === 4) { g.fillStyle = gl; g.beginPath(); g.arc(0, -h + r, w * .34, Math.PI, 0); g.fill(); for (const x of [-w / 2 + m, m / 2]) pan(x, -h * .62, a, h * .52) }
+      else { g.fillStyle = gl; g.beginPath(); g.arc(0, -h * .72, w * .22, 0, 7); g.fill(); pan(-w / 2 + m, -h * .48, w - 2 * m, h * .38) }
+      g.fillStyle = '#e0b04a'; g.beginPath(); g.arc(w * .36, -h * .47, .55, 0, 7); g.fill(); if (st !== 2) B(-1.1, -h * .52, 2.2, .5, '#e0b04a')
+      no += 1 + (rnd() * 9 | 0); g.fillStyle = '#3a342c'; g.font = `700 2.5px ${DATA}`; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillText(String(no), 0, -h - 1.7) }
+    // the museum: two halves, and one of them open
+    const ours = g => { const G1 = '#1f5a3c', w = 11, h = 15.5; g.fillStyle = '#8d8578'; g.fillRect(-w / 2 - 1.4, -.5, w + 2.8, 1.2); g.fillStyle = '#fffdf5'; g.fillRect(-w / 2 - .8, -h - .8, w + 1.6, h + .5); g.fillStyle = '#ffcf6b'; g.fillRect(-w / 2, -h, w, h - .4); g.fillStyle = '#e9a93a'; g.fillRect(0, -h * .30, w / 2, h * .28)
+      g.fillStyle = G1; g.fillRect(-w / 2, -h, w / 2, h - .4); g.beginPath(); g.moveTo(w / 2, -h); g.lineTo(w * .20, -h + 1.5); g.lineTo(w * .20, .5); g.lineTo(w / 2, -.4); g.closePath(); g.fill(); g.fillStyle = 'rgba(255,255,255,.22)'; for (const y of [-h * .90, -h * .44]) g.fillRect(-w / 2 + .9, y, w / 2 - 1.8, h * .34); g.fillStyle = G1; for (const y of [-h * .90, -h * .44]) g.fillRect(-w / 2 + 1.25, y + .35, w / 2 - 2.5, h * .34 - .7); g.fillStyle = '#e0b04a'; g.beginPath(); g.arc(-1.0, -h * .47, .55, 0, 7); g.fill() }
+    S.both((g, X, Y, k, side) => {
+      const row = (xs, z, w, h) => { for (const x of xs) S.at(g, X(x), Y(z), S.kx, S.kz, 0, g => door(g, w + rnd() * 1.1 - .5, h + rnd() * 1.4 - .7)) }, run = (a, b, d) => { const n = Math.round((a - b) / d), o = []; for (let i = 0; i <= n; i++) o.push(a - (a - b) * i / n); return o }
+      row([2.075, ...run(1.030, .985, 1), ...run(.830, -.285, .134), ...run(-.525, -.940, .134), ...run(-1.950, side > 0 ? -2.150 : -2.300, .134)], .676, 7.4, 15.6)
+      row([...run(2.030, 1.560, .134), ...run(.830, -.050, .134), ...run(-.900, -1.840, .134)], .925, 7.4, 14.4)
+      if (side > 0) S.at(g, X(-2.300), Y(.676), S.kx, S.kz, 0, ours)
+    })
+    S.rear((g, X, Y, k) => { g.save(); g.translate(X(.16), Y(.736)); g.scale(1, S.kz / k); g.fillStyle = '#27466b'; g.font = `italic 700 ${.050 * k}px ${DISP}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Nothing. Why?', 0, 0); g.restore() })
+  },
   seventeen(S) { // one small picture for every June between the question and the answer
     const sy = S.kz / S.kx, ty = S.ky / S.kx, T = '#2f6f68', R = '#b8382a', Y1 = '#e0a02e', B = '#33557f', K = '#33302b', N1 = '#6f8f3e', TAU = 6.2832
     const c = (g, x, y, r, f, ry = r) => { g.fillStyle = f; g.beginPath(); g.ellipse(x, y, r, ry, 0, 0, 7); g.fill() }, p = (g, P, f) => { g.fillStyle = f; g.beginPath(); P.forEach(([a, b]) => g.lineTo(a, b)); g.closePath(); g.fill() }, l = (g, P, f, w = .13) => { g.strokeStyle = f; g.lineWidth = w; g.lineCap = g.lineJoin = 'round'; g.beginPath(); P.forEach(([a, b]) => g.lineTo(a, b)); g.stroke() }

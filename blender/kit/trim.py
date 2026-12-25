@@ -77,9 +77,9 @@ def rear_seat(x, z, half, mat="Seat", back=.50, rake=16, heads=(), hero=True):
     return join(*b)
 
 
-def script(L, s, size, y, z, front=False, mat="Chrome", bold=.002, depth=.002):
+def script(L, s, size, y, z, front=False, mat="Chrome", bold=.002, depth=.002, res=2):
     """Lettering on the nose or the tail, readable from outside, bent to follow the surface of L."""
-    t = text(s, size, depth, mat, bold=bold)
+    t = text(s, size, depth, mat, bold=bold, res=res)
     if not len(t.T):
         return None
     t = t.rot("z", 90 if front else -90).move(0, y, z)

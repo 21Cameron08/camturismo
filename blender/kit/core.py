@@ -429,11 +429,11 @@ def hull(pts, mat="Paint", ang=9):
     return p
 
 
-def text(s, size=.1, depth=.002, mat="Chrome", font=None, bold=0.0, extr=True):
+def text(s, size=.1, depth=.002, mat="Chrome", font=None, bold=0.0, extr=True, res=2):
     """Text solid in the x-z plane facing -y (readable from the right side), centred at origin."""
     if CFG["low"]:
         return join()
-    cu = bpy.data.curves.new("t", "FONT"); cu.body = s; cu.size = size; cu.extrude = depth; cu.resolution_u = 2
+    cu = bpy.data.curves.new("t", "FONT"); cu.body = s; cu.size = size; cu.extrude = depth; cu.resolution_u = res
     cu.align_x = "CENTER"; cu.align_y = "CENTER"; cu.offset = bold
     if font:
         cu.font = bpy.data.fonts.load(font, check_existing=True)

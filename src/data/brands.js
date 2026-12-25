@@ -21,6 +21,7 @@ export const BRANDS = {
     history: [
       [1923, 'Augusta Holloway delivers her first tractor on time, which is so unusual in the county that it makes the paper.'],
       [1938, 'The Model H, a tractor with doors, is stopped by a sheriff at 91 mph. The sheriff orders two.'],
+      [1951, 'A judge asks what a truckload is. Miss Holloway sends him one, and leaves the truck round it.'],
       [1954, 'Holloway opens its own river for cooling tests. The river is still warm.'],
       [1964, 'The 440 cubic inch "Baptist" V8 is approved. The board minutes read, in full: "Heard it. Yes."'],
       [1966, 'The State puts a highway through the founder\'s front parlour. The founder puts the front parlour on the highway.'],
