@@ -4,7 +4,7 @@ import numpy as np
 from .core import *
 
 
-def tyre(R, W, rim_r, hero=True, sidewall="flat", letters=None, tread="road"):
+def tyre(R, W, rim_r, hero=True, sidewall="flat", letters=None, tread="road", ink="White"):
     """Tyre centred at origin, axle along y, outer face +y."""
     h = R - rim_r; hw = W / 2
     b = .012 if sidewall == "flat" else .02
@@ -22,7 +22,9 @@ def tyre(R, W, rim_r, hero=True, sidewall="flat", letters=None, tread="road"):
         for g in gs:
             t = cut(t, lathe([(R - .008, g * hw - .004), (R + .02, g * hw - .004), (R + .02, g * hw + .004), (R - .008, g * hw + .004)], n, "y", "Gap"))
         if letters:
-            t = join(t, arc_text(letters, (rim_r + h * .5), hw + b * .62 + .001, h * .34))
+            two = letters.split("|")  # a word above and another below
+            for k, word in enumerate(two):
+                t = join(t, arc_text(word, (rim_r + h * .5), hw + b * .62 + .001, h * .34, 90 + k * 180, ink, 2 if len(two) == 1 else 1))
     return t
 
 

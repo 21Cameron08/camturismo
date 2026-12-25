@@ -38,6 +38,7 @@ export const BRANDS = {
       [1951, 'A wild boar enters the assembly hall, inspects a gearbox, and leaves. It becomes the badge.'],
       [1956, 'The road to the old village is flooded for a reservoir. Nobody has actually closed it, so Vossberg builds the Bache, which goes on using it.'],
       [1968, 'Vossberg moves its test track into the forest so that drivers will take the corners seriously.'],
+      [1976, 'An engineer who left for Italy with the only prototype is asked to bring it back. Its engine is still at the wrong end. Thirty Überläufer are ordered.'],
       [1981, 'A turbocharger intended for a sawmill is fitted to a saloon "to see". Its owner, a dentist, wins a national rally with it and apologises.'],
       [1983, 'The Frischling 16S, a small car for apprentices, passes inspection at the first attempt. Dr. Vossberg fails the inspection.'],
       [1985, 'The Keiler S is homologated for Group B. The regulations require 200 examples. Vossberg builds 200 and asks for the regulations to be checked.'],

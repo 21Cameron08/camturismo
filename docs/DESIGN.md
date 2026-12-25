@@ -10,7 +10,7 @@
 
 **Owner answers (Dec 2026):** laptop with keyboard and controller, offline. No deadline. Invented brands with clear nods. Few cars, top quality first. Straight-faced absurd tone. Rotating used lot, legends auction, brand loyalty. Forest circuit and neon city first.
 
-## The twenty-five cars
+## The twenty-six cars
 | id | Marque | Model | Archetype | Drive |
 |---|---|---|---|---|
 | hachi | Kazehaya (Japan) | Hachi GT '86 | light twin-cam hatch, pop-up lamps | FR |
@@ -38,6 +38,7 @@
 | nana | Kazehaya (Japan) | Nana RT '93 | rounded twin-turbo rotary coupé, pop-up lamps, seven round tail lamps | FR |
 | fly | McKelvie (New Zealand) | Fly MK25 '25 | current open-wheel Grand Prix car by a team on a sheep station, halo, full set of invented sponsors | MR |
 | pardon | Tremblay-Ross (Canada) | Pardon '94 | armoured four-door pickup with a gun on the roof, here for avalanche control: says pardon, then fires a blank | 4WD |
+| uberlaufer | Vossberg (Germany) | Überläufer '76 | wide-arched rear-engined turbo racing coupé in the colours of an olive oil tin | RR |
 
 `frischling`, `coppetta`, `rook`, `follower` and `orbita` are the ordinary ones, on purpose: each is the everyday car of a marque that until then sold only one strange thing. Their shared fittings (chrome bands, round lamps, wipers, lettering) are in `blender/kit/trim.py`.
 
@@ -47,8 +48,10 @@ Three of them bend the rules of the simulation. `approach` has a turbine that sp
 
 `pardon` weighs 4.9 tonnes, so it pushes whatever it meets. `snow` is the share of the grip lost to snow that a car gets back; at just over 1 it holds the snow slightly better than the road, and it is the only car that does. The horn is in two parts: `say()` in `src/core/audio.js` speaks one word through a loudspeaker (the legend says a different one), and 1.8 seconds after the button `fire()` in `src/game/race.js` sets off the flash, the smoke, the recoil and, on snow, whatever nine trees were holding. The turret is a `spin_` node of kind `aim` and looks into the bend.
 
+`uberlaufer` carries 61 per cent of its weight on the back wheels and has the largest turbocharger lag of any car (`turbo` .64). It leaves corners harder than anything in its class (`rearGrip`, `traction` just over 1) and swings if the driver lifts in one (`iz`). Its reference was a set of photographs: the layout of the paint is kept, every real name is not. The oil (Frantoro) and the tyres (Gutentag Elster) are invented. `SWEEP` in `src/render/livery.js` is the line of the shoulder stripe, sampled from the Blender surface, so that the stripe follows the body from the headlamp to the tail lamp.
+
 ## How it fits together
-- **Three editions of every model:** one sold new, one works edition for loyal customers (Keeper tier), one legend that belonged to Cam and only appears at auction. Seventy-five exhibits. A marque may sell more than one model: loyalty is shared by the house, and the dealership shows one tab per car.
+- **Three editions of every model:** one sold new, one works edition for loyal customers (Keeper tier), one legend that belonged to Cam and only appears at auction. Seventy-eight exhibits. A marque may sell more than one model: loyalty is shared by the house, and the dealership shows one tab per car.
 - **CP rating** decides which races admit a car. It is fitted to simulated lap times, so tuning moves the number and the stopwatch together.
 - **Money loop:** prizes, museum admissions (more and rarer cars draw more visitors), used-lot bargains. Used cars cannot be flipped at a profit.
 - **Four circuits so far:** Kiefernring (forest, 4.05 km: late sun, morning mist, clear noon), Yorugawa Loop (city at night, 3.99 km: dry or rain), Porto Sannita (Ligurian coast, 4.11 km: noon, sunset, first light) and Stillwald (Swiss winter forest, 3.94 km: clear frost, snowfall, alpenglow).

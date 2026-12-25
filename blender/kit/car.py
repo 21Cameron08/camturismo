@@ -166,12 +166,12 @@ def arches(body, hero, spec, inner=.42):
     return body
 
 
-def flare(L, x, z, r, a, w, zb, hero=True, box=.55, lip=.016, mat="Paint", low="", zlow=0, xlim=(-9, 9), depth=.13):
-    """Blistered arch as its own panel on a polar grid, so the edge runs true round the wheel. Left side only."""
+def flare(L, x, z, r, a, w, zb, hero=True, box=.55, lip=.016, mat="Paint", low="", zlow=0, xlim=(-9, 9), depth=.13, to=None, zb2=None):
+    """Blistered arch as its own panel on a polar grid, so the edge runs true round the wheel. Left side only. zb2: where it ends behind the wheel, if not at zb. to: half width the lip reaches everywhere, instead of a fixed step from the skin."""
     na, nd, ns = (52, 7, 13) if hero else (15, 2, 4)
     rows = [(math.cos(t), math.sin(t), 0) for t in np.linspace(0, math.pi, na)]
     drop = z - zb
-    rows = [(1, 0, drop * k / nd) for k in range(nd, 0, -1)] + rows + [(-1, 0, drop * k / nd) for k in range(1, nd + 1)]
+    rows = [(1, 0, drop * k / nd) for k in range(nd, 0, -1)] + rows + [(-1, 0, (drop if zb2 is None else z - zb2) * k / nd) for k in range(1, nd + 1)]
     t = np.linspace(0, 1, ns); t = .5 * t + .5 * t * t * (3 - 2 * t)
     prof = [(0, -depth), (0, -depth * .45), (0, a - lip), (lip * .3, a - lip * .3), (lip, a)]
     for u in t:
@@ -185,7 +185,7 @@ def flare(L, x, z, r, a, w, zb, hero=True, box=.55, lip=.016, mat="Paint", low="
             if px < xlim[0] or px > xlim[1]:
                 e = xlim[0] if px < xlim[0] else xlim[1]; s2 = max((e - x) / cx - r, 0) if abs(cx) > 1e-6 else s
                 px, pz = x + (r + s2) * cx, z + (r + s2) * sz - dz
-            row.append((px, L.y_at(px, max(pz, zmin)) + g, pz))
+            yb = L.y_at(px, max(pz, zmin)); row.append((px, yb + (g if to is None or g < 0 else g / a * (to - yb)), pz))
         P.append(row)
     P = np.array(P); n, m = P.shape[:2]
     cap = lambda k: np.c_[P[k, :, 0], P[k, :, 1] - np.linspace(depth * .4, depth, m), P[k, :, 2]]

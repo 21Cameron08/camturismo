@@ -477,6 +477,7 @@ def build(fast=False):
                 q[2] = round(q[2] + z1 - z0, 2)
     data = tr.json(name="Porto Sannita", env="coast", inst=inst, shore=shore, bell=[round(float(cb[0]), 1), round(float(zc + 22), 1), round(float(-cb[1]), 1)], sectors=[S(1040), S(2560)], gallery=[int(g0), int(g1)],
                    corners=[dict(name=nm, at=near(*p)) for nm, p in (("Porta Marina", (366, -220)), ("San Gelasio", (384, -10)), ("Limonaia", (712, 114)), ("Curva della Nonna", (420, 174)), ("Terzo Tornante", (694, 280)), ("Viadotto", (164, 368)), ("Belvedere", (-112, 226)), ("La Galleria", (-374, 60)), ("Il Faro", (-712, -245)), ("Spiaggia", (-530, -306)))])
+    tr.b = tr.b - .06  # cars stop at the face of the coping stones, which overhang the walls
     C.save("sannita", tr, me, data, smooth=("Terrain", "Road", "Kerb"))
     print({k: len(v) for k, v in sorted(inst.items())}); print("houses", sum(len(v) for k, v in inst.items() if k.startswith("casa")), "plants", cnt, "lap estimate", round(tr.lap_time()[0], 1))
     print("gallery", g0 * ds, g1 * ds, "viaduct", via0 * ds, via1 * ds, "gate", gate * ds, "clear seaward min", min(coast(*tr.at(j, np.array([-(tr.b[j, 1])]))[0])[0][0] for j in range(0, n, 5)))
