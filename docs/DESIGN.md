@@ -127,6 +127,12 @@ A switch in Settings, off by default, and nothing in the game looks at the devic
 - `OWN` in `state.js` lists the settings that belong to the device. A pasted save does not touch them.
 - On automatic, the picture starts at medium instead of high.
 
+## Running smoothly
+- Nothing is prepared during a race. Behind the loading page `render/warm.js` builds every shader and hands every shape and picture on the circuit to the graphics card once, drawn into four pixels. Anything added to a world after that should be in the scene (hidden is fine) before the race starts.
+- The player's car is the only one drawn from its full model. In wet roads and polished floors its bodywork is reflected from the light model, and its wheels cast the shadow of the light ones. Compared pixel by pixel, neither shows. Bodywork shadows and reflected wheels stay full, because those do.
+- Car windows are two meshes, far panes and near panes. A single transparent double-sided material is rebuilt by three.js twice a frame.
+- Automatic picture quality (`render/pace.js`) aims at 60 pictures a second. It lowers sharpness in small steps, checks that each step helped, and puts the full picture back when it did not (a 50 Hz screen, a laptop saving its battery). Each circuit keeps its own step. High, Medium and Low in Settings are never touched by it.
+
 ## Next, in rough order
 1. More cars, one new marque at a time.
 2. More circuits: a desert oval, a hill climb.

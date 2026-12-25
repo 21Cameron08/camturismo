@@ -1,6 +1,7 @@
 // A race day on screen: field, cameras, sound and rules tied together.
 import * as THREE from 'three'
 import { World } from '../render/world.js'; import { CarView, loadKit } from '../render/carkit.js'; import { lookOf } from '../render/look.js'; import { Fx } from '../render/fx.js'
+import { warm } from '../render/warm.js'
 import { Vehicle, collide } from '../sim/vehicle.js'; import { stand } from '../sim/stance.js'; import { Driver } from '../sim/ai.js'; import { makeField, slot, Rules, draft, band, tuned, grips } from './field.js'
 import { EDITIONS, MODELS, edition } from '../data/cars.js'; import { isCall } from '../data/events.js'; import { DIFF, tuneOf, cpOf } from './state.js'
 import * as A from '../core/audio.js'; import { drive, rumble, flush } from '../core/input.js'
@@ -13,7 +14,7 @@ export class Race {
   static async load(stage, o, onStep = () => {}) {
     const ev = o.event, key = ev.track + ev.weather + stage.quality; onStep(.04, 'Unfolding the map')
     if (cached?.key !== key) { cached?.world.dispose(); cached = null; const world = await World.make(stage, ev.track, ev.weather, (k, t) => onStep(k * .72, t)); cached = { key, world } }
-    const R = new Race(stage, o, cached.world); await R.populate(onStep); return R
+    const R = new Race(stage, o, cached.world); await R.populate(onStep); await warm(stage, R.world, R.cam, k => onStep(.95 + k * .05, 'Walking the course')); R.draw(.016); return R
   }
   static forget() { cached?.world.dispose(); cached = null }
   constructor(stage, o, world) {
@@ -22,10 +23,10 @@ export class Race {
   }
   async populate(onStep) {
     const { ev, T, S } = this, my = this.o.car, E = edition(my.id), t = my.loan ? E.tune : tuneOf(my), N = this.call ? 0 : this.stage.quality === 'low' ? 7 : 11; const field = this.call ? [] : makeField(ev, N, (Date.now() / 1000) | 0, cpOf(my)); onStep(.76, this.call ? 'Checking the tyres' : 'Field arriving')
-    const need = [...new Set(field.map(f => f.model))]; const kits = Object.fromEntries(await Promise.all(need.map(async m => [m, await loadKit(m, true)]))), kit = await loadKit(E.model); onStep(.88, 'Warming the engines')
-    const mk = (k, id, paint, model, spec, mods, extra, ai) => { const view = new CarView(k, lookOf(id, paint, k.meta), { driver: true }), v = new Vehicle(spec, T, { ai, ...this.grip, tc: S.tc }); Object.assign(v.mods, mods); view.top(this.wet || !!this.world.W.snow || (!ai && S.roof)); this.world.scene.add(view.group); return { view, v, id, model, locked: true, ...extra } }
+    const need = [...new Set(field.map(f => f.model))]; const kits = Object.fromEntries(await Promise.all(need.map(async m => [m, await loadKit(m, true)]))), kit = await loadKit(E.model), slim = await loadKit(E.model, true); onStep(.88, 'Warming the engines')
+    const mk = (k, id, paint, model, spec, mods, extra, ai) => { const view = new CarView(k, lookOf(id, paint, k.meta), { driver: true, slim: ai ? null : slim }), v = new Vehicle(spec, T, { ai, ...this.grip, tc: S.tc }); Object.assign(v.mods, mods); view.top(this.wet || !!this.world.W.snow || (!ai && S.roof)); this.world.scene.add(view.group); return { view, v, id, model, locked: true, ...extra } }
     const cars = field.map(f => mk(kits[f.model], f.id, f.paint, f.model, tuned(f.model, { mass: 1 }), f.mods, { f, name: f.driver, note: f.note }, true)); const me = this.me = mk(kit, my.id, my.paint, E.model, tuned(E.model, t), { power: t.power, grip: t.grip }, { me: true, name: 'You', f: { skill: .9, seed: 3 } }, false); me.v.manual = S.manual && !me.v.spec.jet; if (me.model === 'yon') me.load = 24 // cabbages
-    cars.splice(Math.min(cars.length, Math.round(cars.length * .82)), 0, me); this.cars = cars; this.myGrid = cars.indexOf(me) + 1
+    this.world.hero = me.view; cars.splice(Math.min(cars.length, Math.round(cars.length * .82)), 0, me); this.cars = cars; this.myGrid = cars.indexOf(me) + 1
     cars.forEach((c, k) => { const p = this.call ? { s: T.L - 150, d: 0 } : slot(T, k, c.v.spec.len); c.v.place(p.s, p.d); c.d = new Driver(c.v, c.f.skill, c.f.seed); c.d.go = true; const n = this.world.city || this.world.weather === 'mist' || this.world.W.lights; c.view.popups(n ? 1 : 0); this.lamps(c) })
     this.rules = new Rules(T, cars, this.o.free ? 99 : isCall(ev) ? 3 : ev.laps, this.call); this.vs = cars.map(c => c.v); this.fx = new Fx(this.world, cars, this.wet); for (const c of cars) c.view.shade(this.world.W.night ? .82 : .6); onStep(.95, 'Drivers to their cars'); cars.forEach(c => this.pose(c, true)); this.camera(.016, true); this.draw(.016)
   }
@@ -89,7 +90,7 @@ export class Race {
   }
   camera(dt, snap, look) {
     const { me, cam, T } = this, v = me.v, m = me.view.meta, C = this.c, sp = v.speed, mode = this.camMode; this.shake *= Math.exp(-dt * 5); const s = Math.sin(v.yaw), k = Math.cos(v.yaw), j = () => (Math.random() - .5) * (this.shake * .22 + (v.surface === 2 ? .035 : v.surface === 1 ? .02 : .0015) * Math.min(1, sp / 25)); if (C.first) { snap = true; C.first = false; this.cq = { i: v.q.i } } // a stale place on the track would put the camera in somebody's shop, or one floor down
-    const in_ = mode >= 2; cam.near = mode === 3 ? .035 : .12; me.view.driver.visible = mode !== 3; me.view.mats.glass.visible = mode !== 3; me.view.u.uCab.value = mode === 3 ? .30 : 0 // eyes get used to the dark in there
+    const in_ = mode >= 2; cam.near = mode === 3 ? .035 : .12; me.view.driver.visible = mode !== 3; me.view.windows(mode !== 3); me.view.u.uCab.value = mode === 3 ? .30 : 0 // eyes get used to the dark in there
     if (!in_) {
       const far = mode === 1 ? 1.35 : 1, tall = clamp(m.h - 1.9, 0, .6), D = (m.len * .5 + 3.3 + tall * 1.5) * far, H = (Math.max(1.32, m.h) * .62 + 1.02 + tall * 1.1) * far; const drift = sp > 5 ? clamp(Math.atan2(v.vl, Math.max(4, v.vf)), -.7, .7) : 0; const want = v.yaw + drift * .55 + (look ? Math.PI : 0); C.yaw = snap ? want : C.yaw + wrap(want - C.yaw) * (1 - Math.exp(-dt * (look !== this.wasLook ? 60 : 7.5))); this.wasLook = look
       C.acc = snap ? 0 : lerp(C.acc || 0, clamp(v.ax * .028, -.42, .34), 1 - Math.exp(-dt * 3.2)); const cs = Math.sin(C.yaw), ck = Math.cos(C.yaw), d = D + C.acc + sp * .006; const qx = v.x - cs * d, qz = v.z - ck * d, q = this.cq ||= { i: v.q.i }; q.i = v.q.i; T.locate(qx, qz, q); /* where roads cross, the camera belongs to the one the car is on */ const lim = q.d > 0 ? q.bl - .35 : q.br - .35, dd = clamp(q.d, -q.br + .35, q.bl - .35), gy = T.height(q, dd); C.y = snap ? gy : lerp(C.y, gy, 1 - Math.exp(-dt * 11)); void lim
@@ -99,7 +100,7 @@ export class Race {
     }
     const st = this.stage.final.uniforms; st.uBlur.value = this.S.quality === 'low' ? 0 : clamp((sp - 28) / 62, 0, 1) * (in_ ? .035 : .055); void s; void k
   }
-  finishCam(dt) { const { me, cam } = this, v = me.v, m = me.view.meta, a = v.yaw + 2.5 - this.ft * .16, r = m.len * 1.05 + 2.2; me.view.driver.visible = true; me.view.mats.glass.visible = true; me.view.u.uCab.value = 0; const q = this.cq ||= { i: v.q.i }, x = v.x + Math.sin(a) * r, z = v.z + Math.cos(a) * r; q.i = v.q.i; this.T.locate(x, z, q); const dd = clamp(q.d, -q.br + .4, q.bl - .4); cam.up.set(0, 1, 0); cam.fov = lerp(cam.fov, 42, 1 - Math.exp(-dt * 3)); const p = new THREE.Vector3(x + (dd - q.d) * q.tz, this.T.height(q, dd) + 1.15, z - (dd - q.d) * q.tx); this.ft < dt * 2 ? cam.position.copy(p) : cam.position.lerp(p, 1 - Math.exp(-dt * 9)); cam.lookAt(v.x, v.y + m.h * .4, v.z); this.stage.final.uniforms.uBlur.value = 0 }
+  finishCam(dt) { const { me, cam } = this, v = me.v, m = me.view.meta, a = v.yaw + 2.5 - this.ft * .16, r = m.len * 1.05 + 2.2; me.view.driver.visible = true; me.view.windows(true); me.view.u.uCab.value = 0; const q = this.cq ||= { i: v.q.i }, x = v.x + Math.sin(a) * r, z = v.z + Math.cos(a) * r; q.i = v.q.i; this.T.locate(x, z, q); const dd = clamp(q.d, -q.br + .4, q.bl - .4); cam.up.set(0, 1, 0); cam.fov = lerp(cam.fov, 42, 1 - Math.exp(-dt * 3)); const p = new THREE.Vector3(x + (dd - q.d) * q.tz, this.T.height(q, dd) + 1.15, z - (dd - q.d) * q.tx); this.ft < dt * 2 ? cam.position.copy(p) : cam.position.lerp(p, 1 - Math.exp(-dt * 9)); cam.lookAt(v.x, v.y + m.h * .4, v.z); this.stage.final.uniforms.uBlur.value = 0 }
   audio(dt) {
     if (!this.ears) return; const v = this.me.v, cam = this.cam; this.ears[0].e.update(v, this.state === 'intro' ? .5 : 1, 0, 1, this.camMode === 3 ? .5 : 0); if (this.state !== 'intro' && this.state !== 'grid') this.road.update(v, this.fx.soak(v) > .5, this.snow); this.shore?.update(dt, cam, v.q.i, this.camMode === 3 ? .5 : 1); this.at = (this.at || 0) - dt
     if (this.at < 0) { this.at = .5; const L = this.cars.filter(c => !c.me).map(c => [Math.hypot(c.v.x - cam.position.x, (c.v.y - cam.position.y) * 3, c.v.z - cam.position.z), c]).sort((a, b) => a[0] - b[0]).slice(0, 3).filter(x => x[0] < 90).map(x => x[1]); this.near = this.near.filter(n => { if (L.includes(n.c)) return true; n.e.stop(); return false }); for (const c of L) if (!this.near.some(n => n.c === c)) this.near.push({ c, e: new A.EngineVoice(c.model, false) }) }
@@ -110,5 +111,5 @@ export class Race {
     const live = world.plex?.live; if (live && dt > 0 && (this.lv = (this.lv ?? .2) - dt) < 0) { this.lv = 1; const L = this.rules.rank?.length ? this.rules.rank : this.cars; live.show(this.call ? [] : L.map(c => [c.name, c.me]), this.T, L.map(c => [c.v.x, c.v.z, c.me])) }
     this.fx.inside = this.camMode >= 2 && (this.state === 'race' || this.state === 'grid'); if (dt > 0) this.fx.update(dt, this.me); world.update(dt, cam, { x: v.x, y: v.y, z: v.z, i: v.q.i }); stage.render(world.scene, cam)
   }
-  dispose() { this.ears?.forEach(e => e.e.stop()); this.near?.forEach(n => n.e.stop()); this.road?.stop(); this.shore?.stop(); this.fx.dispose(); for (const c of this.cars) { this.world.scene.remove(c.view.group); c.view.dispose() } this.cars = []; const sk = this.world.skid; sk.al.fill(0); sk.g.attributes.al.needsUpdate = true; sk.last.clear() }
+  dispose() { this.world.hero = null; this.ears?.forEach(e => e.e.stop()); this.near?.forEach(n => n.e.stop()); this.road?.stop(); this.shore?.stop(); this.fx.dispose(); for (const c of this.cars) { this.world.scene.remove(c.view.group); c.view.dispose() } this.cars = []; const sk = this.world.skid; sk.al.fill(0); sk.g.attributes.al.needsUpdate = true; sk.last.clear() }
 }

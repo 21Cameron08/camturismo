@@ -2,7 +2,7 @@
 import * as THREE from 'three'
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
-import { G } from './mat.js'
+import { G } from './mat.js'; import { RUNGS } from './pace.js'
 
 export const QUALITY = {
   high: { name: 'High', px: 1.5, msaa: 4, shadow: 2048, mirror: .5, bloom: true, trees: 1, crowd: 1 },
@@ -26,14 +26,14 @@ export class Stage {
           vec2 q=v-.5; c*=1.-uVig*smoothstep(.25,1.1,dot(q,q)*2.4); c*=uFade; c=mix(c*12.92,1.055*pow(max(c,vec3(.0031308)),vec3(1./2.4))-.055,step(.0031308,c)); c+=(h(v*1013.+fract(uTime))-.5)*uGrain; gl_FragColor=vec4(c,1.); }` })
     this.quad = new FullScreenQuad(this.final); this.mirrorCam = new THREE.PerspectiveCamera(); this.setQuality(quality)
   }
-  setQuality(q) { this.quality = q; this.q = QUALITY[q] || QUALITY.high; this.resize(true) }
-  // mid-race step down: fewer pixels and samples, without rebuilding the world
-  soft(q) { this.quality = q; this.q = { ...QUALITY[q], mirror: this.q.mirror ? Math.max(.25, QUALITY[q].mirror) : 0, bloom: this.q.bloom && q !== 'low' }; this.resize(true) }
+  setQuality(q, px = q) { const s = QUALITY[px] || QUALITY.high; this.quality = q; this.px = px; this.q = { ...(QUALITY[q] || QUALITY.high), px: s.px, msaa: s.msaa }; this.at = 0; this.resize(true) }
+  // automatic picture quality (pace.js): fewer pixels and samples, without rebuilding the world. Step 0 is the full picture
+  step(i) { if (this.at === i) return; this.at = i; this.resize(true) }
   resize(force) {
-    const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2) * (this.q.px >= 1.5 ? 1 : this.q.px), k = Math.min(dpr, this.q.px, Math.sqrt(3.7e6 / (w * h)))
+    const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2) * (this.q.px >= 1.5 ? 1 : this.q.px), R = RUNGS[this.at || 0], k = Math.min(dpr, this.q.px, Math.sqrt(3.7e6 / (w * h))) * R.k
     if (!force && this.w === w && this.h === h) return; this.w = w; this.h = h
     this.renderer.setPixelRatio(k); this.renderer.setSize(w, h, false); const W = Math.max(2, Math.round(w * k)), H = Math.max(2, Math.round(h * k)); this.W = W; this.H = H
-    this.rt?.dispose(); this.rt = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: this.q.msaa }); this.bloom.setSize(W / 2, H / 2)
+    this.rt?.dispose(); this.rt = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: Math.min(this.q.msaa, R.msaa) }); this.bloom.setSize(W / 2, H / 2)
     this.mrt?.dispose(); const m = Math.max(.25, this.q.mirror); this.mrt = new THREE.WebGLRenderTarget(Math.round(W * m), Math.round(H * m), { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, samples: 0 }); G.uMirror.value = this.mrt.texture; this.dirty = true
   }
   grade(o) { const u = this.final.uniforms; for (const k in o) { if (k === 'bloom') Object.assign(this.bloom, o.bloom); else if (u[k].value?.isColor) u[k].value.set(...o[k]); else u[k].value = o[k] } }

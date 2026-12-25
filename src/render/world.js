@@ -253,10 +253,10 @@ export class World {
     // far away every tree of a block is the same three lumps and a stick, stretched to size, and one draw
     for (const k in dim) { const { c: bc, sp, L } = dim[k], p = this.props.hetre1_far[0], im = new THREE.InstancedMesh(p.geo, Mt.Leaf, L.length); L.forEach(([x, y, z, a, sc, t, n], i) => { const [h, w] = Ard.FAR[n]; im.setMatrixAt(i, m.compose(this.V.set(x, z, -y), q.setFromAxisAngle(Y, a), new THREE.Vector3(sc * w, sc * h, sc * w))) }); im.computeBoundingSphere(); this.scene.add(im); this.cells.push({ n: 'far', hi: [im], lo: null, x: bc.center.x, z: bc.center.z, r: bc.radius, sp: { far: 1e9, near: sp.mid } }) }
   }
-  // Near trees are drawn in full but cast the shadow of their simple version: those meshes are switched on for the shadow pass alone
+  // Near trees, and the wheels of the player's own car, are drawn in full but cast the shadow of their simple version: those meshes are switched on for the shadow pass alone
   thrift() {
-    const L = []; for (const c of this.cells) if (c.sp.thrift && c.lo) L.push(...c.lo); if (!L.length) return; const sh = this.sun.shadow, base = sh.updateMatrices; let lent = []
-    sh.updateMatrices = l => { base.call(sh, l); for (const m of L) if (m.castShadow && !m.visible) { m.visible = true; lent.push(m) } }; this.scene.onAfterRender = () => { for (const m of lent) m.visible = false; lent = [] }
+    const L = []; for (const c of this.cells) if (c.sp.thrift && c.lo) L.push(...c.lo); const sh = this.sun.shadow, base = sh.updateMatrices; let lent = []
+    sh.updateMatrices = l => { base.call(sh, l); if (this.warming) return; for (const m of L) if (m.castShadow && !m.visible) { m.visible = true; lent.push(m) } if (this.hero) for (const m of this.hero.cast) { m.visible = true; lent.push(m) } }; this.scene.onAfterRender = () => { for (const m of lent) m.visible = false; lent = [] }
   }
   // focus: where the player's car is
   update(dt, cam, focus) {
@@ -266,7 +266,7 @@ export class World {
     this.sun.target.position.set(sx, cy, sz); this.sun.position.set(sx + dir.x * 160, cy + dir.y * 160, sz + dir.z * 160); this.uSC.value.set(sx, cy, sz)
     for (const c of this.cells) { const d = Math.hypot(c.x - cp.x, c.z - cp.z) - c.r, on = d < c.sp.far && !(d <= c.sp.near), hi = !c.lo || d < c.sp.hi, dim = d > c.sp.mid; for (const h of c.hi) h.visible = on && hi; if (c.lo) for (const l of c.lo) { l.visible = on && !hi && !dim; if (c.sp.thrift) l.castShadow = on && hi } }
     this.mood?.update(dt, cam, f); if (this.halo) this.halo.face(cam); this.moving?.update(G.uTime.value); this.plex?.update(dt, cam, f)
-    if ((this.city || this.hall) && this.stage.q.mirror) { const q = this.mq ||= { i: -1 }; const T = this.track; if (f.i != null) q.i = f.i; T.locate(f.x, f.z, q); const y = T.height(q); G.uMirrorY.value = y; const n = new THREE.Vector3(-q.tx * q.dy - q.tz * q.bank, 1, -q.tz * q.dy + q.tx * q.bank).normalize(); this.stage.mp = new THREE.Vector3(f.x, y, f.z); this.stage.mirror(this.scene, cam, y, n, this.plex ? this.plex.mirrorHide : [this.road, this.skid.mesh, ...(this.noMirror || [])]) }
+    if ((this.city || this.hall) && this.stage.q.mirror) { const q = this.mq ||= { i: -1 }; const T = this.track; if (f.i != null) q.i = f.i; T.locate(f.x, f.z, q); const y = T.height(q); G.uMirrorY.value = y; const n = new THREE.Vector3(-q.tx * q.dy - q.tz * q.bank, 1, -q.tz * q.dy + q.tx * q.bank).normalize(); this.stage.mp = new THREE.Vector3(f.x, y, f.z); this.hero?.mirrored(true); this.stage.mirror(this.scene, cam, y, n, this.plex ? this.plex.mirrorHide : [this.road, this.skid.mesh, ...(this.noMirror || [])]); this.hero?.mirrored(false) }
     else G.uMirrorOn.value = 0
   }
   // light for one car: general wash plus the six nearest fittings for moving highlights

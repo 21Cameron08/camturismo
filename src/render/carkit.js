@@ -83,27 +83,35 @@ export class CarView {
       fHead: INFO_F + lamps + 'varying vec4 vPal; varying float vMet; varying float vDisc; uniform float uHeat;', fColor: 'diffuseColor.rgb = vPal.rgb;', fRough: 'roughnessFactor = vPal.a;', fMetal: 'metalnessFactor = vMet;', fEmis: 'totalEmissiveRadiance += vDisc * vec3(1.6, .22, .03) * uHeat;', fAO: AO_F + GLOW_F + LAMPS_F(false), fOut: 'outgoingLight = min(outgoingLight, vec3(3.));' })
     this.lamp = mat(THREE.MeshStandardMaterial, { roughness: .18 }, { key: 'lamp', noise: false, uniforms: U, vHead: INFO_V + 'uniform float uLamp[6]; uniform vec3 uGlowC; varying float vLm; varying vec3 vLc;', vMain: `vInfo = info; int li = int(info.x + .5); vLm = uLamp[li]; vLc = li == 0 ? vec3(${LAMP_COL[0]}) : li == 1 ? vec3(${LAMP_COL[1]}) : li == 2 ? vec3(${LAMP_COL[2]}) : li == 3 ? vec3(${LAMP_COL[3]}) : li == 4 ? vec3(${LAMP_COL[4]}) : uGlowC;`,
       fHead: INFO_F + 'varying float vLm; varying vec3 vLc;', fColor: 'diffuseColor.rgb = mix(vLc, vec3(.8), .12) * .55;', fEmis: 'totalEmissiveRadiance += vLc * vLm;' })
-    this.glass = mat(THREE.MeshPhysicalMaterial, { color: 0x0c1213, roughness: .03, metalness: 0, transparent: true, opacity: .42, side: THREE.DoubleSide, depthWrite: false, specularIntensity: 1, ior: 1.6 }, { key: 'glass', noise: false, uniforms: U, vHead: INFO_V, vMain: 'vInfo = info;', fHead: INFO_F + lamps, fAO: LAMPS_F(false),
-      fOut: 'outgoingLight = min(outgoingLight, vec3(3.)); float gs = max(max(outgoingLight.r, outgoingLight.g), outgoingLight.b); diffuseColor.a = clamp(diffuseColor.a + gs * .55 + .35 * pow(1. - abs(dot(normal, normalize(vViewPosition))), 4.), 0., .97);' })
+    // far panes first, then near ones: two materials that stay as they are. One double-sided material would be rebuilt by three.js twice a frame, for every car
+    const pane = side => mat(THREE.MeshPhysicalMaterial, { color: 0x0c1213, roughness: .03, metalness: 0, transparent: true, opacity: .42, side, depthWrite: false, specularIntensity: 1, ior: 1.6 }, { key: 'glass', noise: false, uniforms: U, vHead: INFO_V, vMain: 'vInfo = info;', fHead: INFO_F + lamps, fAO: LAMPS_F(false),
+      fOut: 'outgoingLight = min(outgoingLight, vec3(3.)); float gs = max(max(outgoingLight.r, outgoingLight.g), outgoingLight.b); diffuseColor.a = clamp(diffuseColor.a + gs * .55 + .35 * pow(1. - abs(dot(normal, normalize(vViewPosition))), 4.), 0., .97);' }); this.glass = pane(THREE.FrontSide); this.glassB = pane(THREE.BackSide)
     this.lens = mat(THREE.MeshPhysicalMaterial, { color: 0xffffff, roughness: .02, transparent: true, opacity: .10, depthWrite: false, ior: 1.5 }, { key: 'lens', noise: false, uniforms: U, fOut: 'outgoingLight = min(outgoingLight, vec3(3.)); float gs = max(max(outgoingLight.r, outgoingLight.g), outgoingLight.b); float up = smoothstep(.55, .9, inverseTransformDirection(normal, viewMatrix).y); diffuseColor.a = clamp(diffuseColor.a * (1. - .6 * up) + gs * mix(.5, .07, up), 0., mix(.9, .42, up));' }) // lamp glass glints; a pane facing the ceiling stays clear enough to see the works underneath
     this.red = mat(THREE.MeshPhysicalMaterial, { color: 0x7a0000, roughness: .06, transparent: true, opacity: .72, depthWrite: false }, { key: 'red', noise: false, uniforms: U })
     this.plateM = mat(THREE.MeshStandardMaterial, { roughness: .35 }, { key: 'plate', noise: false, uniforms: U })
-    this.mats = { paint: this.paint, paint2: this.paint2, solid: this.solid, lamp: this.lamp, glass: this.glass, lens: this.lens, red: this.red, plate: this.plateM }
+    this.mats = { paint: this.paint, paint2: this.paint2, solid: this.solid, lamp: this.lamp, glass: this.glass, glassB: this.glassB, lens: this.lens, red: this.red, plate: this.plateM }
   }
-  mesh(geos, parent) {
-    for (const k in geos) { const m = new THREE.Mesh(geos[k], this.mats[k]); m.castShadow = !['glass', 'lens', 'red', 'lamp', 'plate'].includes(k); m.receiveShadow = k !== 'glass' && k !== 'lens'; if (k === 'glass') m.renderOrder = 3; if (k === 'lens' || k === 'red') m.renderOrder = 4; parent.add(m) }
+  windows(on) { this.glass.visible = this.glassB.visible = on }
+  // slim: the same part from the light model. The full one is what you look at. Light bodywork stands in for it in wet roads and polished floors, light wheels cast the shadow of the full ones: neither can be told apart.
+  // (Bodywork casts its own shadow, and wheels are reflected as they are: those two do show.)
+  mesh(geos, parent, slim, body = true) {
+    for (const k in geos) {
+      if (k === 'glass') { const b = new THREE.Mesh(geos[k], this.glassB); b.renderOrder = 3; parent.add(b); if (slim?.[k] && body) this.full.push(b) }
+      const put = g => { const m = new THREE.Mesh(g, this.mats[k]); m.castShadow = !['glass', 'lens', 'red', 'lamp', 'plate'].includes(k); m.receiveShadow = k !== 'glass' && k !== 'lens'; if (k === 'glass') m.renderOrder = 3; if (k === 'lens' || k === 'red') m.renderOrder = 4; parent.add(m); return m }, m = put(geos[k])
+      if (!slim?.[k]) continue; if (!body && !m.castShadow) continue; const l = put(slim[k]); l.visible = false; if (!body) { m.castShadow = false; this.cast.push(l) } else { l.castShadow = false; this.full.push(m); this.slim.push(l); if (k === 'glass') { const b = new THREE.Mesh(slim[k], this.glassB); b.renderOrder = 2.9; b.visible = false; parent.add(b); this.slim.push(b) } }
+    }
     return parent
   }
   build() {
-    const { nodes, meta } = this.kit; this.mesh(nodes.body, this.body)
-    if (nodes.driver) { this.driver = this.mesh(nodes.driver, new THREE.Group()); this.body.add(this.driver); this.driver.visible = !!this.opt.driver || !!this.meta.sitter } // a Grand Prix car is shown with its overalls in
-    if (nodes.roof_up) { this.roofs = ['roof_down', 'roof_up'].map(n => { const g = this.mesh(nodes[n], new THREE.Group()); this.body.add(g); return g }); this.top(false) } // a canvas roof, folded and raised: one of the two is on show
+    const { nodes, meta } = this.kit, lo = this.opt.slim?.nodes || {}; this.cast = []; this.full = []; this.slim = []; this.mesh(nodes.body, this.body, lo.body)
+    if (nodes.driver) { this.driver = this.mesh(nodes.driver, new THREE.Group(), lo.driver); this.body.add(this.driver); this.driver.visible = !!this.opt.driver || !!this.meta.sitter } // a Grand Prix car is shown with its overalls in
+    if (nodes.roof_up) { this.roofs = ['roof_down', 'roof_up'].map(n => { const g = this.mesh(nodes[n], new THREE.Group(), lo[n]); this.body.add(g); return g }); this.top(false) } // a canvas roof, folded and raised: one of the two is on show
     const [px, py, pz, up = .82, stow = 0] = meta.pop || [1.66, .525, .66, .82, .82]; this.popA = [up, stow] // where the lamps hinge, how far they rise, how far they sink out of sight
     for (const s of ['L', 'R']) if (nodes['popup_' + s]) { // lamps hinge at their rear edge
-      const h = new THREE.Group(), g = this.mesh(nodes['popup_' + s], new THREE.Group()), pv = [s === 'L' ? py : -py, pz, px]; h.position.set(...pv); g.position.set(-pv[0], -pv[1], -pv[2]); h.add(g); this.body.add(h); (this.pop ||= []).push(h)
+      const h = new THREE.Group(), g = this.mesh(nodes['popup_' + s], new THREE.Group(), lo['popup_' + s]), pv = [s === 'L' ? py : -py, pz, px]; h.position.set(...pv); g.position.set(-pv[0], -pv[1], -pv[2]); h.add(g); this.body.add(h); (this.pop ||= []).push(h)
     }
     for (const a of meta.axles) for (const s of [1, -1]) {
-      const hub = new THREE.Group(), spin = this.mesh(nodes['wheel_' + a.kit], new THREE.Group()), cal = nodes['caliper_' + a.kit] && this.mesh(nodes['caliper_' + a.kit], new THREE.Group())
+      const hub = new THREE.Group(), spin = this.mesh(nodes['wheel_' + a.kit], new THREE.Group(), lo['wheel_' + a.kit], false), cal = nodes['caliper_' + a.kit] && this.mesh(nodes['caliper_' + a.kit], new THREE.Group(), lo['caliper_' + a.kit], false)
       hub.position.set(a.y * s, a.r, a.x); const turn = new THREE.Group(); turn.rotation.y = s > 0 ? 0 : Math.PI; hub.add(turn); turn.add(spin); if (cal) turn.add(cal)
       this.group.add(hub); this.wheels.push({ hub, spin, s, a })
     }
@@ -121,6 +129,8 @@ export class CarView {
   }
   lights({ head = 0, tail = 0, brake = 0, rev = 0, amber = 0, drl = 0, glow = 0, heat = 0 }) { const l = this.u.uLamp.value; l[0] = .06 + head; l[1] = .05 + tail + brake; l[2] = .04 + amber; l[3] = .08 + drl; l[4] = .05 + rev; l[5] = this.meta.glow ? 1.15 : .05 + glow; this.u.uHeat.value = heat }
   shade(k) { const m = this.meta; const o = this.sh ||= new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: shadeTexture(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); o.material.opacity = k; o.scale.set(m.w * 1.62, 1, m.len * 1.2); o.position.set(0, .012, m.mid || 0); o.renderOrder = 1; this.group.add(o) }
+  // seen in a reflection, or not
+  mirrored(on) { for (const m of this.full) m.visible = !on; for (const m of this.slim) m.visible = on }
   top(up) { this.roofs?.forEach((g, i) => { g.visible = !!up === !!i }) }
   popups(t) { if (this.pop) for (const h of this.pop) h.rotation.x = (1 - t) * this.popA[1] - t * this.popA[0] }
   // the balance keeps its own time, the train follows the road wheels, the key follows the spring
