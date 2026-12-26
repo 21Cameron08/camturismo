@@ -6,9 +6,11 @@ WB = 2.56
 FX, RX = 1.33, -1.23
 R_ = .325
 DY = .345
+# the trim of the windscreen pillars as the driver sees it, a little inside the skin. The game draws it in the driver's view only
+PILLAR = [[0.347, 0.644, 0.916], [0.267, 0.633, 0.954], [0.194, 0.607, 1.005], [0.115, 0.584, 1.049], [0.033, 0.559, 1.087], [-0.049, 0.532, 1.121], [-0.14, 0.526, 1.14], [-0.232, 0.519, 1.158], [-0.322, 0.503, 1.176]]
 META = dict(id="notturno", len=4.42, w=1.76, h=1.27, mid=-.02, wb=WB,
             axles=[dict(x=FX, y=.715, r=R_, w=.185, kit="F", steer=True), dict(x=RX, y=.720, r=R_, w=.195, kit="R")],
-            exhaust=[[-2.23, .47, .283], [-2.23, -.47, .283]], head=[[1.98, .585, .615]], tail=[[-2.19, .535, .640]], eye=[-.46, DY, 1.045], rhd=False, popup=False)
+            exhaust=[[-2.23, .47, .283], [-2.23, -.47, .283]], head=[[1.98, .585, .615]], tail=[[-2.19, .535, .640]], eye=[-.46, DY, 1.045], inside=[dict(m="Interior", r=0.017, p=[[x, s * y, z] for x, y, z in PILLAR]) for s in (1, -1)], rhd=False, popup=False)
 
 
 def bear(hero):

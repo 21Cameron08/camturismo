@@ -138,6 +138,9 @@ One lap, in order: down Ninth Street past the Paragon; right at Division; round 
 ## Wheels and the ground
 The driving model treats a car as one point on a smooth road; what is drawn is stricter. `src/sim/stance.js` puts every wheel on the ground as it is modelled (`Track.touch`: road, kerbs, and through `Land` the terrain beside them), then lets the body lean inside its suspension travel without reaching the road. It never feeds back into the driving, so lap times do not depend on it. Ground must reach the barrier everywhere: `test/ground.test.mjs` drives every car on every track and fails on a sunken tyre, a body in the road or a hole in the verge.
 
+## What only the driver sees
+A car's `inside` list (in its META, exported to its json) is drawn in the driver's seat view and nowhere else: trim on the windscreen pillars, the marks on a white dial. It is there because the inner skin of a cabin pinches out between two windows, which cannot be seen from outside but leaves a gap or a ragged edge from the seat. `eye` is where the driver's head is, `hood` where the bonnet camera stands (along, up); a car with something on its bonnet needs its own.
+
 ## Mobile mode
 A switch in Settings, off by default, and nothing in the game looks at the device to guess it (`test/mobile.test.mjs` checks both). It lies over either style and leaves nothing behind when it is switched off.
 - `src/core/touch.js` turns tilt and thumbs into the same few numbers a controller gives, inside `drive()`. `lean()` works out where up is from the phone's two angles, so it works upright, leaned back and either way round; `level()` makes the way you are holding it straight ahead. No tilt, or permission refused: arrows appear by themselves.

@@ -8,7 +8,7 @@ FX, RX = 1.51, -1.36
 R = .338
 META = dict(id="follower", len=5.06, w=1.82, h=1.38, mid=-.07, wb=WB,
             axles=[dict(x=FX, y=.755, r=R, w=.210, kit="F", steer=True), dict(x=RX, y=.755, r=R, w=.210, kit="R")],
-            exhaust=[[-2.56, .50, .285], [-2.56, -.50, .285]], head=[[2.36, .660, .672], [2.38, .468, .662]], tail=[[-2.50, .690, .670]], eye=[-.02, -.37, 1.08], rhd=True, popup=False)
+            exhaust=[[-2.56, .50, .285], [-2.56, -.50, .285]], head=[[2.36, .660, .672], [2.38, .468, .662]], tail=[[-2.50, .690, .670]], eye=[-.02, -.37, 1.08], hood=[1.02, 1.12], rhd=True, popup=False)
 
 
 def build(hero=True):

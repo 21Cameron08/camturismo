@@ -6,7 +6,7 @@ WB = 2.95
 FX, RX = WB / 2, -WB / 2
 META = dict(id="hellbender", len=5.12, w=1.97, h=1.33, mid=-.12, wb=WB,
             axles=[dict(x=FX, y=.79, r=.345, w=.235, kit="F", steer=True), dict(x=RX, y=.79, r=.355, w=.275, kit="R")],
-            exhaust=[[-2.62, .56, .26], [-2.62, -.56, .26]], head=[[2.36, .68, .62]], tail=[[-2.66, .5, .74]], eye=[-.62, .38, 1.10])
+            exhaust=[[-2.62, .56, .26], [-2.62, -.56, .26]], head=[[2.36, .68, .62]], tail=[[-2.66, .5, .74]], eye=[-.62, .38, 1.10], hood=[.80, 1.17])
 
 
 def build(hero=True):

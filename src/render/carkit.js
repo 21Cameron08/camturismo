@@ -92,6 +92,14 @@ export class CarView {
     this.mats = { paint: this.paint, paint2: this.paint2, solid: this.solid, lamp: this.lamp, glass: this.glass, glassB: this.glassB, lens: this.lens, red: this.red, plate: this.plateM }
   }
   windows(on) { this.glass.visible = this.glassB.visible = on }
+  // what only the driver sees: the surround of the windscreen, the marks on a dial. Seen from outside, the car is exactly as it was
+  inside(on) {
+    if (on && !this.trim && this.meta.inside) {
+      const g = pack(this.meta.inside.map(({ m, r, p }) => { const P = p.map(([x, y, z]) => new THREE.Vector3(y, z, x)), ring = P[0].distanceTo(P[P.length - 1]) < 1e-4; if (ring) P.pop(); return { g: new THREE.TubeGeometry(P.length > 2 ? new THREE.CatmullRomCurve3(P, ring) : new THREE.LineCurve3(...P), P.length > 2 ? P.length * 3 : 1, r, P.length > 2 ? 10 : 6, ring), m: new THREE.Matrix4(), id: SOLID.indexOf(m) } }))
+      for (let i = 1, a = g.attributes.info.array; i < a.length; i += 2) a[i] = .1; this.trim = new THREE.Mesh(g, this.solid); this.body.add(this.trim) // as dark as what is round it
+    }
+    if (this.trim) this.trim.visible = on
+  }
   // slim: the same part from the light model. The full one is what you look at. Light bodywork stands in for it in wet roads and polished floors, light wheels cast the shadow of the full ones: neither can be told apart.
   // (Bodywork casts its own shadow, and wheels are reflected as they are: those two do show.)
   mesh(geos, parent, slim, body = true) {
@@ -172,5 +180,5 @@ export class CarView {
     this.group.position.set(v.x, st.y, v.z); this.group.rotation.set(-st.sl, v.yaw, st.bk, 'YXZ'); lean(v, this.meta.axles, st, this.fit ||= fitOf(this.kit)); this.body.position.y = st.heave; this.body.rotation.set(st.pitch, 0, st.roll)
     this.wheels.forEach((w, i) => { w.hub.position.y = w.a.r + st.up[i]; w.hub.rotation.y = w.a.steer ? v.delta : 0; w.spin.rotation.x = (w.a.kit === 'F' ? v.wheelRot[0] : v.wheelRot[1]) * w.s })
   }
-  dispose() { for (const k in this.mats) this.mats[k].dispose() }
+  dispose() { this.trim?.geometry.dispose(); for (const k in this.mats) this.mats[k].dispose() }
 }

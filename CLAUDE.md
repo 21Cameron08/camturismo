@@ -1,5 +1,7 @@
 # Cam Turismo
 
+**Before starting any car or track, read `docs/WORKFLOW.md` and follow every step. It also holds what the owner has decided and what is shelved.**
+
 Browser racing + car-collecting game (three.js + Vite). Cars, props and tracks are modelled by Blender Python scripts.
 
 ## Rules from the owner
@@ -11,4 +13,4 @@ Browser racing + car-collecting game (three.js + Vite). Cars, props and tracks a
 
 ## Layout
 - `blender/kit` modelling toolkit, `blender/cars/*.py` one file per car, `blender/tracks/*.py` one file per track
-- `src` game code, `public/assets` exported models, `docs/DESIGN.md` design decisions
+- `src` game code, `public/assets` exported models, `docs/DESIGN.md` design decisions, `docs/WORKFLOW.md` how things get built and checked

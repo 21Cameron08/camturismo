@@ -5,7 +5,7 @@ from kit import parts as pt
 FX, MX, RX = 1.42, -.72, -1.46
 META = dict(id="seigusti", len=4.62, w=1.92, h=3.02, mid=-.02, wb=2.51,
             axles=[dict(x=FX, y=.775, r=.315, w=.225, kit="F", steer=True), dict(x=MX, y=.775, r=.315, w=.245, kit="R"), dict(x=RX, y=.775, r=.315, w=.245, kit="R")],
-            exhaust=[[-2.0, .93, .32], [-2.0, -.93, .32]], head=[[2.02, .60, .72]], tail=[[-2.28, .74, .86]], eye=[.92, .40, 1.62])
+            exhaust=[[-2.0, .93, .32], [-2.0, -.93, .32]], head=[[2.02, .60, .72]], tail=[[-2.28, .74, .86]], eye=[.74, .40, 1.56])
 
 
 def wafer(p, n, hero):

@@ -10,9 +10,11 @@ ZP = .742                 # height of the main plate under the crystal
 # the going train: name, x, y, height above the plate, radius, teeth, spokes, turns per wheel turn
 TRAIN = [("barrel", .905, -.045, .020, .205, 72, 0, .10), ("centre", 1.180, .075, .052, .140, 60, 5, -.34), ("third", 1.335, -.085, .030, .105, 48, 5, .9), ("fourth", 1.480, .045, .062, .080, 40, 4, -2.2), ("escape", 1.590, -.070, .040, .056, 18, 4, 5.0)]
 BAL = (1.725, .015, .062)
+# the trim of the windscreen surround as the driver sees it, a little inside the skin. The game draws it in the driver's view only
+PANE = [[0.601, 0.045, 1.004], [0.58, 0.024, 1.049], [0.549, 0.023, 1.104], [0.515, 0.023, 1.158], [0.48, 0.023, 1.211], [0.445, 0.022, 1.258], [0.389, 0.024, 1.269], [0.328, 0.025, 1.286], [0.267, 0.035, 1.302], [0.269, 0.091, 1.3], [0.286, 0.151, 1.293], [0.297, 0.214, 1.287], [0.295, 0.276, 1.279], [0.303, 0.332, 1.264], [0.352, 0.359, 1.235], [0.39, 0.389, 1.197], [0.415, 0.419, 1.149], [0.433, 0.455, 1.099], [0.458, 0.476, 1.046], [0.497, 0.468, 1.004], [0.532, 0.416, 1.001], [0.558, 0.358, 1.001], [0.577, 0.297, 1.002], [0.589, 0.235, 1.002], [0.596, 0.172, 1.002], [0.6, 0.108, 1.003], [0.601, 0.045, 1.004]]
 META = dict(id="huitjours", len=4.98, w=1.86, h=1.42, mid=-.10, wb=WB,
             axles=[dict(x=FX, y=.735, r=.358, w=.175, kit="F", steer=True), dict(x=RX, y=.735, r=.358, w=.175, kit="R")],
-            exhaust=[], head=[[2.20, .655, .66]], tail=[[-2.40, .70, .55]], eye=[-.36, .28, 1.165], rhd=False, popup=False,
+            exhaust=[], head=[[2.20, .655, .66]], tail=[[-2.40, .70, .55]], eye=[-.36, .28, 1.165], inside=[dict(m="Interior", r=0.018, p=[[x, s * y, z] for x, y, z in PANE]) for s in (1, -1)], rhd=False, popup=False,
             spins=[dict(node="spin_key", pivot=[KX, 0, KZ], axis="x", kind="key", k=1.0)]
             + [dict(node="spin_" + n, pivot=[x, y, ZP + h], axis="z", kind="train", k=k) for n, x, y, h, r, t, s, k in TRAIN]
             + [dict(node="spin_balance", pivot=[BAL[0], BAL[1], ZP + BAL[2]], axis="z", kind="balance", k=1.0)])

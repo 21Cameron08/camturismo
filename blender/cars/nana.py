@@ -7,9 +7,15 @@ WB = 2.44
 FX, RX = 1.23, -1.21
 RF, RR = .316, .322
 POP = dict(x=1.560, y=.520, z=.681, a=.80)  # the lamps hinge here and rise by a radians
+def dial(y, z, x, r):
+    """Marks and a needle for the white rev counter, as strokes. Only the driver ever sees them."""
+    at = lambda a, k: [round(x, 4), round(y - r * k * math.cos(math.radians(a)), 4), round(z + r * k * math.sin(math.radians(a)), 4)]
+    return [dict(m="Accent" if k > 6 else "Gloss", r=.0011 if k % 2 else .0016, p=[at(225 - k * 33.75, .64), at(225 - k * 33.75, .90)]) for k in range(9)] + [dict(m="Accent", r=.0014, p=[at(198, -.14), at(198, .74)]), dict(m="Gloss", r=.0045, p=[at(0, -.05), at(0, .05)])]
+
+
 META = dict(id="nana", len=4.30, w=1.79, h=1.23, mid=-.02, wb=WB,
             axles=[dict(x=FX, y=.745, r=RF, w=.222, kit="F", steer=True), dict(x=RX, y=.752, r=RR, w=.255, kit="R")],
-            exhaust=[[-2.20, -.46, .235]], head=[[1.79, .518, .731]], tail=[[-2.12, .45, .690]], eye=[-.45, -.36, 1.000], rhd=True, popup=True, pop=[POP["x"], POP["y"], POP["z"], POP["a"]])
+            exhaust=[[-2.20, -.46, .235]], head=[[1.79, .518, .731]], tail=[[-2.12, .45, .690]], eye=[-.45, -.36, 1.000], inside=dial(-.407, .812, .1115, .039), rhd=True, popup=True, pop=[POP["x"], POP["y"], POP["z"], POP["a"]])
 
 
 def rotor(s, n=60):

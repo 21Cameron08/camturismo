@@ -9,9 +9,11 @@ FX, RX = WB / 2, -WB / 2
 R, W, RIM = .570, .320, .492
 AZ, AR = .935, .565          # the arches are struck from a point far above the axles
 Y = .882
+# the trim of the windscreen pillars as the driver sees it, a little inside the skin. The game draws it in the driver's view only
+PILLAR = [[0.678, 0.674, 1.529], [0.612, 0.665, 1.57], [0.549, 0.646, 1.614], [0.484, 0.626, 1.654], [0.418, 0.603, 1.692], [0.353, 0.578, 1.729], [0.287, 0.552, 1.764], [0.256, 0.507, 1.795], [0.206, 0.455, 1.827]]
 META = dict(id="ciguena", fine=True, len=4.62, w=2.10, h=1.92, mid=.07, wb=WB,
             axles=[dict(x=FX, y=Y, r=R, w=W, kit="F", steer=True), dict(x=RX, y=Y, r=R, w=W, kit="R")],
-            exhaust=[[-2.26, .285, 1.135], [-2.26, -.285, 1.135]], head=[[2.05, .72, 1.32]], tail=[[-2.12, .70, 1.47]], eye=[.02, .35, 1.665], hood=[1.02, 1.80])
+            exhaust=[[-2.26, .285, 1.135], [-2.26, -.285, 1.135]], head=[[2.05, .72, 1.32]], tail=[[-2.12, .70, 1.47]], eye=[.02, .35, 1.665], inside=[dict(m="Trim", r=0.019, p=[[x, s * y, z] for x, y, z in PILLAR]) for s in (1, -1)], hood=[1.02, 1.80])
 
 
 # ---------------------------------------------------------------- small geometry of its own
@@ -208,7 +210,10 @@ def build(hero=True):
     # the lid: two louvred wells and a gilded spine
     well = [np.array(rpoly([(-1.02, s * .085, .012), (-1.10, s * .355, .03), (-1.86, s * .300, .03), (-1.94, s * .070, .012)], 4)) for s in (1, -1)]
     ex += [G.pocket(prism(o, "z", 1.45, 2.1), .029, "Gloss", "Gap") for o in well]
-    glasshouse(c, G, [(ws, "x", .10, 1.8, False), (w1, "y", .40, 1.2, True), (w2, "y", .40, 1.2, True)], mat="Paint", extra=ex, frame=.013, frame_mat="Gloss")
+    sh = glasshouse(c, G, [(ws, "x", .10, 1.8, False), (w1, "y", .40, 1.2, True), (w2, "y", .40, 1.2, True)], mat="Paint", extra=ex, frame=.013, frame_mat="Gloss")
+    # the driver's knees: the floor of the cabin would cut the steering wheel in half, so it opens there. Only the floor is swapped, every other surface stays as it was
+    fl = lambda p: p.V[p.T][:, :, 2].max(1) < 1.4355; a = cut(sh, prism(rpoly([(.14, .13, .06), (.14, .57, .06), (.585, .57, .06), (.585, .13, .06)], 5), "z", 1.36, 1.47, "Interior")); a = a.keep(fl(a)); b = sh.keep(~fl(sh))
+    sh.V, sh.T, sh.M = np.vstack([b.V, a.V]), np.vstack([b.T, a.T + len(b.V)]), np.r_[b.M, a.M]
     for s, o in zip((1, -1), well):
         w_ = prism(o, "z", 1.45, 2.1, "Gloss")
         for k in range(7 if hero else 4):

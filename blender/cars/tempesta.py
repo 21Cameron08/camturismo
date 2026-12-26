@@ -4,9 +4,11 @@ from kit import parts as pt
 
 WB = 2.70
 FX, RX = WB / 2, -WB / 2
+# the trim of the windscreen pillars as the driver sees it, a little inside the skin. The game draws it in the driver's view only
+PILLAR = [[0.554, 0.67, 0.756], [0.467, 0.661, 0.785], [0.399, 0.623, 0.841], [0.323, 0.591, 0.889], [0.241, 0.562, 0.93], [0.159, 0.53, 0.967], [0.071, 0.507, 0.992], [0.033, 0.481, 1.007], [-0.042, 0.439, 1.031]]
 META = dict(id="tempesta", len=4.80, w=2.06, h=1.13, mid=.08, wb=WB,
             axles=[dict(x=FX, y=.86, r=.342, w=.265, kit="F", steer=True), dict(x=RX, y=.845, r=.358, w=.345, kit="R")],
-            exhaust=[[-2.26, .095, .605], [-2.26, -.095, .605]], head=[[2.0, .74, .60]], tail=[[-2.2, .6, .74]], eye=[.02, .34, .92])
+            exhaust=[[-2.26, .095, .605], [-2.26, -.095, .605]], head=[[2.0, .74, .60]], tail=[[-2.2, .6, .74]], eye=[.02, .34, .92], inside=[dict(m="Interior", r=0.02, p=[[x, s * y, z] for x, y, z in PILLAR]) for s in (1, -1)])
 
 
 def build(hero=True):
