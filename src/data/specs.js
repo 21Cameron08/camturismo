@@ -2,7 +2,7 @@
 const base = {
   idle: 900, launch: 3600, shift: .22, shiftAt: .965, cgh: .5, peakF: .135, peakR: .145, fall: .16, rearGrip: 1.05, down: .2, aeroF: .42,
   lock: .62, brake: 11.5, bias: .62, awd: 0, engBrake: 1.1, selfSteer: .8, iz: .25, stab: 2.6, under: .0004, powerOver: .8, offroad: .58, offDrag: .11,
-  susK: 90, susC: 11, pitchG: .0055, rollG: .0062, turbo: 0, hybrid: 0, vector: 0, steam: 0, spring: 0, volt: 0, wade: 0, traction: 1, fan: 0, fanF: .45, // volt: share of its pull an electric car loses when the battery is hot, knee: how full the reserve has to be for all of it; fan: newtons of pull towards the road at any speed; wade: share of the grip lost to rain that a car gets back; traction: grip along the car against grip across it
+  susK: 90, susC: 11, pitchG: .0055, rollG: .0062, turbo: 0, hybrid: 0, vector: 0, steam: 0, spring: 0, volt: 0, wade: 0, traction: 1, fan: 0, fanF: .45, nose: 0, boar: 0, // nose: what a car that follows by scent gains in pull behind another, boar: smells of wild boar; volt: share of its pull an electric car loses when the battery is hot, knee: how full the reserve has to be for all of it; fan: newtons of pull towards the road at any speed; wade: share of the grip lost to rain that a car gets back; traction: grip along the car against grip across it
 }
 const mk = o => ({ ...base, ...o })
 export const SPECS = {
@@ -13,7 +13,7 @@ export const SPECS = {
   hellbender: mk({ mass: 1740, wb: 2.95, front: .56, width: 1.95, len: 5.05, r: .355, torque: 655, redline: 5900, idle: 720, launch: 2400, curve: [.62, .84, .96, 1, .99, .96, .91, .84, .74, .60],
     gears: [2.66, 1.85, 1.34, 1.0], final: 3.35, grip: .99, drag: .62, brake: 9.6, cgh: .58, peakF: .16, peakR: .175, fall: .09, rearGrip: .98, stab: 1.6, powerOver: 1.0, selfSteer: .95, under: .0009, lock: .66, rollG: .0098, pitchG: .0088, susK: 55, susC: 7.2, shift: .34, hp: 425 }),
   // Nothing, nothing, everything. Turbo lag then four clawing wheels.
-  keiler: mk({ mass: 1130, wb: 2.22, front: .57, width: 1.86, len: 4.2, r: .318, torque: 520, redline: 8200, idle: 1100, launch: 5200, curve: [.30, .42, .58, .78, .95, 1, .99, .95, .88, .76],
+  keiler: mk({ boar: 1, mass: 1130, wb: 2.22, front: .57, width: 1.86, len: 4.2, r: .318, torque: 520, redline: 8200, idle: 1100, launch: 5200, curve: [.30, .42, .58, .78, .95, 1, .99, .95, .88, .76],
     gears: [3.3, 2.25, 1.68, 1.32, 1.08, .92], final: 4.35, grip: 1.14, drag: .74, brake: 12, cgh: .5, turbo: .62, turboUp: 1.9, awd: .38, vector: .9, down: .9, aeroF: .4, peakF: .14, peakR: .16, fall: .08, stab: 2.0, powerOver: .7, offroad: .82, offDrag: .05, rollG: .0066, pitchG: .0072, susK: 75, susC: 10, shift: .20, hp: 476 }),
   // Goes where you look, brakes like a wall, screams.
   tempesta: mk({ mass: 1270, wb: 2.70, front: .43, width: 2.02, len: 4.7, r: .358, torque: 760, redline: 9300, idle: 1100, launch: 5200, curve: [.45, .60, .73, .83, .91, .97, 1, .99, .95, .86],
@@ -52,7 +52,7 @@ export const SPECS = {
   homestead: mk({ mass: 2650, wb: 3.30, front: .50, width: 2.30, len: 5.10, r: .44, torque: 1120, redline: 5600, idle: 680, launch: 2200, curve: [.70, .88, .97, 1, 1, .97, .92, .86, .78, .66],
     gears: [2.60, 1.65, 1.20], final: 4.0, grip: 1.09, drag: 2.7, brake: 11, cgh: .92, peakF: .165, peakR: .18, fall: .06, rearGrip: 1.04, stab: 2.6, under: .0004, powerOver: .95, selfSteer: 1.0, lock: .74, iz: .19, rollG: .0185, pitchG: .0120, susK: 25, susC: 3.0, shift: .38, offroad: .66, offDrag: .07, tow: 1.8, hp: 620 }),
   // Pulled round by its nose. Tucks in on the brakes, cocks its tail on a lift, and drags itself straight again.
-  frischling: mk({ mass: 890, wb: 2.40, front: .62, width: 1.68, len: 3.88, r: .290, torque: 164, redline: 7300, idle: 900, launch: 4400, curve: [.50, .68, .82, .92, .98, 1, 1, .97, .90, .78],
+  frischling: mk({ boar: 1, mass: 890, wb: 2.40, front: .62, width: 1.68, len: 3.88, r: .290, torque: 164, redline: 7300, idle: 900, launch: 4400, curve: [.50, .68, .82, .92, .98, 1, 1, .97, .90, .78],
     gears: [3.45, 2.12, 1.50, 1.17, .95], final: 4.0, grip: 1.045, drag: .42, brake: 11.0, cgh: .50, awd: 1, peakF: .135, peakR: .145, fall: .08, rearGrip: 1.0, stab: 1.75, under: .0004, powerOver: .72, selfSteer: .84, lock: .70, iz: .215, rollG: .0088, pitchG: .0082, susK: 82, susC: 8.6, shift: .19, offroad: .64, hp: 139 }),
   // Weighs less than the people who laugh at it. Momentum is the whole of the engine.
   coppetta: mk({ mass: 540, wb: 1.92, front: .40, width: 1.38, len: 3.10, r: .262, torque: 70, redline: 7200, idle: 900, launch: 4400, curve: [.54, .74, .88, .96, 1, 1, .97, .93, .86, .74],
@@ -64,13 +64,13 @@ export const SPECS = {
   follower: mk({ mass: 1740, wb: 2.87, front: .54, width: 1.82, len: 5.06, r: .338, torque: 462, redline: 5700, idle: 620, launch: 2000, curve: [.76, .92, 1, 1, .99, .96, .92, .86, .78, .66],
     gears: [2.45, 1.45, 1.0], final: 3.2, grip: 1.065, drag: .53, brake: 10.6, cgh: .56, peakF: .150, peakR: .165, fall: .06, rearGrip: 1.06, stab: 3.0, under: .0006, powerOver: .84, selfSteer: 1.0, lock: .66, iz: .26, rollG: .0140, pitchG: .0125, susK: 34, susC: 4.6, shift: .36, offroad: .60, hp: 245 }),
   // Sits high and rocks like a boat at its mooring. Slow everywhere, and exactly as slow on grass, gravel and water as on the road.
-  bache: mk({ mass: 910, wb: 2.04, front: .47, width: 1.56, len: 3.80, r: .345, torque: 149, redline: 5200, idle: 780, launch: 2800, curve: [.66, .84, .95, 1, 1, .98, .94, .88, .80, .68],
+  bache: mk({ boar: 1, mass: 910, wb: 2.04, front: .47, width: 1.56, len: 3.80, r: .345, torque: 149, redline: 5200, idle: 780, launch: 2800, curve: [.66, .84, .95, 1, 1, .98, .94, .88, .80, .68],
     gears: [3.70, 2.20, 1.46, 1.05], final: 4.45, grip: 1.07, drag: .50, brake: 10.0, cgh: .74, awd: .50, peakF: .155, peakR: .175, fall: .05, rearGrip: 1.05, stab: 2.0, under: .0002, powerOver: .7, selfSteer: .92, lock: .80, iz: .20, rollG: .0175, pitchG: .0165, susK: 34, susC: 3.0, shift: .28, offroad: .96, offDrag: .012, wade: .65, open: true, hp: 88 }),
   // Breathes in twice. Turns the moment it is asked; the second turbo arrives at 4,500, and so had you better.
   nana: mk({ mass: 1240, wb: 2.44, front: .50, width: 1.79, len: 4.30, r: .320, torque: 382, redline: 8400, idle: 1050, launch: 5200, curve: [.42, .60, .74, .80, .70, .84, .97, 1, .98, .90],
     gears: [3.10, 2.02, 1.44, 1.10, .88], final: 4.1, grip: 1.12, drag: .47, brake: 12.6, cgh: .42, turbo: .26, turboUp: 3.4, down: .45, peakF: .125, peakR: .142, fall: .11, rearGrip: 1.02, stab: 1.95, under: .0002, powerOver: .92, selfSteer: .88, lock: .68, iz: .205, rollG: .0054, pitchG: .0052, susK: 108, susC: 11.5, shift: .17, offroad: .52, hp: 276 }),
   // The engine hangs out behind and swings like a bell. It squats and goes; lift off and it comes round to ask why.
-  uberlaufer: mk({ mass: 1120, wb: 2.272, front: .39, width: 1.88, len: 4.30, r: .316, torque: 586, redline: 8000, idle: 1050, launch: 5600, curve: [.26, .36, .48, .66, .88, .99, 1, .97, .90, .78],
+  uberlaufer: mk({ boar: 1, mass: 1120, wb: 2.272, front: .39, width: 1.88, len: 4.30, r: .316, torque: 586, redline: 8000, idle: 1050, launch: 5600, curve: [.26, .36, .48, .66, .88, .99, 1, .97, .90, .78],
     gears: [2.25, 1.58, 1.17, .92], final: 4.2, grip: 1.19, drag: .70, brake: 13.2, cgh: .44, turbo: .64, turboUp: 1.75, down: .95, aeroF: .36, peakF: .128, peakR: .150, fall: .10, rearGrip: 1.11, stab: 1.75, under: .0006, powerOver: .74, selfSteer: .86, lock: .66, iz: .285, traction: 1.06, rollG: .0044, pitchG: .0068, susK: 118, susC: 11, shift: .24, offroad: .50, hp: 485 }),
   // Nothing to say below 4,500. After that it never stops talking, and neither does the tail.
   cicada: mk({ mass: 1390, wb: 2.70, front: .555, width: 1.88, len: 4.62, r: .338, torque: 368, redline: 7700, idle: 980, launch: 5000, curve: [.40, .47, .55, .66, .82, .97, 1, .99, .96, .88],
@@ -93,6 +93,9 @@ export const SPECS = {
   // Four point nine tonnes with somewhere to be. Slow to turn, slower to stop, and snow is what it was built to stand on. Whatever it leans on will move.
   pardon: mk({ mass: 4900, wb: 3.30, front: .52, width: 2.36, len: 5.86, r: .490, torque: 3050, redline: 3200, idle: 620, launch: 1500, curve: [.62, .86, 1, 1, .99, .96, .92, .86, .78, .66],
     gears: [5.00, 3.35, 2.32, 1.68, 1.27, 1.0], final: 3.12, grip: 1.105, drag: 2.4, brake: 11.0, cgh: .98, turbo: .46, turboUp: 1.7, awd: .46, vector: .5, peakF: .160, peakR: .175, fall: .05, rearGrip: 1.05, stab: 2.9, under: .0003, powerOver: .80, selfSteer: .95, lock: .72, engBrake: 1.6, iz: .20, rollG: .0165, pitchG: .0118, susK: 28, susC: 4.4, shift: .30, offroad: .94, offDrag: .018, wade: .45, snow: 1.08, hp: 850 }),
+  // The front arrives, there is a short wait, and then the back does. Better behind somebody than in front of anybody.
+  waldmann: mk({ mass: 1560, wb: 3.87, front: .52, width: 1.94, len: 6.06, r: .352, torque: 338, redline: 5400, idle: 620, launch: 2100, curve: [.68, .86, .96, 1, 1, .98, .94, .88, .79, .67],
+    gears: [2.90, 1.78, 1.24, .96], final: 3.75, grip: 1.09, drag: .47, brake: 10.4, cgh: .46, nose: .30, peakF: .150, peakR: .175, fall: .05, rearGrip: 1.05, stab: 2.3, under: .0002, powerOver: .84, selfSteer: 1.0, lock: .78, iz: .24, rollG: .0088, pitchG: .0062, susK: 40, susC: 4.6, shift: .30, offroad: .74, offDrag: .06, hp: 172 }),
   // Two motors, one gear, no sound to speak of. Everything at once from the first centimetre, and then a warm battery, which is brought round by lifting early and braking long.
   boon: mk({ mass: 2020, wb: 2.95, front: .49, width: 1.95, len: 4.90, r: .352, torque: 10400, redline: 2100, idle: 0, launch: 0, curve: [1, 1, 1, .92, .72, .60, .51, .45, .40, .36, .33], gears: [1], final: 1,
     grip: 1.25, traction: 1.20, drag: .52, brake: 13, cgh: .40, awd: .46, volt: .52, knee: .66, use: .088, cool: .070, regen: .30, base: .30, down: .9, peakF: .130, peakR: .142, fall: .10, rearGrip: 1.05, stab: 2.8, under: .0003, powerOver: .72, vector: .55, selfSteer: .80, lock: .60, iz: .21, engBrake: 3.4, rollG: .0048, pitchG: .0050, susK: 80, susC: 11.5, offroad: .60, hp: 645 }),

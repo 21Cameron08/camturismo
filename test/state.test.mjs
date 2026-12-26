@@ -2,7 +2,7 @@ import test from 'node:test'; import assert from 'node:assert/strict'
 import * as St from '../src/game/state.js'; import { Auction } from '../src/game/auction.js'; import { EDITIONS, IDS, LEGENDS, MODELS, edition } from '../src/data/cars.js'; import { BRANDS } from '../src/data/brands.js'; import { EVENTS, CALLS } from '../src/data/events.js'; import { SPECS } from '../src/data/specs.js'; import fs from 'node:fs'; import { Track } from '../src/sim/track.js'; import { Vehicle } from '../src/sim/vehicle.js'
 const mem = () => { const m = {}; return { getItem: k => m[k] ?? null, setItem: (k, v) => { m[k] = String(v) } } }
 test('catalogue is complete: every car has a marque, a history and handling data', () => {
-  assert.equal(IDS.length, 90); assert.equal(LEGENDS.length, 30)
+  assert.equal(IDS.length, 93); assert.equal(LEGENDS.length, 31)
   for (const m in MODELS) { const M = MODELS[m]; assert.ok(BRANDS[M.brand], m); assert.ok(SPECS[m], m); assert.ok(M.essay.join(' ').split(' ').length > 130, m + ' essay'); assert.ok(M.timeline.length >= 5 && M.look4.length === 3 && M.colours.length >= 5, m) }
   for (const id of IDS) { const e = edition(id); if (e.kind !== 'new') assert.ok(e.story.length === 3 && e.look, id); if (e.kind === 'legend') assert.equal(e.diary.length, 2, id) }
   for (const m in MODELS) assert.deepEqual(['legend', 'new', 'works'], IDS.filter(i => EDITIONS[i].model === m).map(i => EDITIONS[i].kind).sort(), m)
@@ -16,8 +16,8 @@ test('nothing can be bought without the money, and the last car cannot be sold',
 test('used lot rotates, is cheaper than new and never profitable to flip', () => {
   const S = St.fresh(3), seen = new Set(); for (let d = 0; d < 120; d++) { for (const u of S.used) { seen.add(u.id); assert.ok(u.price < edition(u.id).price); assert.ok(St.valueOf({ ...u, paid: u.price, up: {} }) < u.price); assert.ok(u.cond >= .2 && u.cond <= 1) } St.nextDay(S) } assert.ok(seen.size >= 7, [...seen].join())
 })
-test('legends come round again until all thirty are home', () => {
-  const S = St.fresh(4); S.credits = 5e7; let d = 0; while (S.owned.length < 30 && d++ < 800) { if (St.auctionOpen(S)) St.auctionDone(S, S.day % 3 !== 0, 1000); St.nextDay(S) } assert.equal(S.owned.length, 30); assert.equal(S.diary.length, 30); St.nextDay(S); assert.equal(S.auction, null)
+test('legends come round again until all thirty-one are home', () => {
+  const S = St.fresh(4); S.credits = 5e7; let d = 0; while (S.owned.length < 31 && d++ < 800) { if (St.auctionOpen(S)) St.auctionDone(S, S.day % 3 !== 0, 1000); St.nextDay(S) } assert.equal(S.owned.length, 31); assert.equal(S.diary.length, 31); St.nextDay(S); assert.equal(S.auction, null)
 })
 test('auctions always end, and patience plus money wins', () => {
   for (let s = 1; s < 40; s++) { const a = new Auction(400000, 420000, s); let t = 0, ev; while (!a.over && t < 400) { ev = a.step(.1); t += .1; if (a.leader !== 'You' && a.t > 1.5) a.bid() } assert.ok(a.over); assert.equal(a.leader, 'You'); assert.ok(a.price > 150000 && a.price < 520000, 'price ' + a.price) }
@@ -84,4 +84,10 @@ test('no gearbox sits on the limiter with the wheels spinning: every edition, tu
 })
 test('a canvas roof and tall tyres: the rain takes less grip from the car that was built for it', () => {
   const T = { }, wet = m => new Vehicle(SPECS[m], T, { wet: .92 }).wet; assert.equal(wet('hachi'), .92); assert.ok(wet('bache') > .96 && wet('bache') < 1); assert.equal(new Vehicle(SPECS.bache, T, {}).wet, 1)
+})
+test('the Waldmann follows by scent: more pull behind another car, most of all behind a boar, and none in front', async () => {
+  const { draft } = await import('../src/game/field.js'), T = new Track(JSON.parse(fs.readFileSync(new URL('../public/assets/kiefernring.track.json', import.meta.url))))
+  const scent = (ahead, gap) => { const mk = (id, s) => { const v = new Vehicle(SPECS[id], T); v.place(s, 0); return { v, prog: s } }, a = mk('waldmann', 200), c = [a]; if (ahead) c.push(mk(ahead, 200 + gap)); for (let i = 0; i < 90; i++) draft(c, T); return a.v.trail }
+  assert.equal(scent(null), 0); assert.ok(scent('hachi', -25) < .01, 'behind it there is nothing to follow'); assert.ok(scent('hachi', 90) < .01); assert.ok(scent('hachi', 25) > .5); assert.ok(scent('bache', 25) > scent('hachi', 25) + .3, 'a boar is better')
+  const run = k => { const v = new Vehicle(SPECS.waldmann, T); v.place(100, 0); for (let i = 0; i < 960; i++) { v.trail = k; v.step(1 / 120, { steer: 0, throttle: 1, brake: 0 }) } return v.speed }; assert.ok(run(1) > run(0) + 1.5, `${run(1)} ${run(0)}`); assert.equal(Object.values(SPECS).filter(s => s.nose).length, 1)
 })

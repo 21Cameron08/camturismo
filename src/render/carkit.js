@@ -125,6 +125,7 @@ export class CarView {
     set(this.paint, L.paint || '#cc1111', L.finish, L.pearl); set(this.paint2, L.paint2 || '#111114', L.finish2 || 'gloss', L.pearl2)
     for (const n of SOLID) { const p = [...PAL[n]], c = L.pal?.[n]; if (c) { const q = Array.isArray(c) ? c : [c]; const k = lin(q[0]); p[0] = k.r; p[1] = k.g; p[2] = k.b; if (q[1] != null) p[3] = q[1]; if (q[2] != null) p[4] = q[2] } const i = SOLID.indexOf(n); this.u.uPal.value[i].set(p[0], p[1], p[2], p[3]); this.u.uMet.value[i] = p[4] }
     for (const m of [this.paint, this.paint2]) { m.userData.u.uLiv.value = L.livery || null; m.userData.u.uLivOn.value = L.livery ? 1 : 0 }
+    if (L.tan) this.paint2.userData.u.uLivOn.value = 0 // the scheme stops at the tan points
     this.plateM.map = L.plate || null; this.plateM.needsUpdate = true
   }
   lights({ head = 0, tail = 0, brake = 0, rev = 0, amber = 0, drl = 0, glow = 0, heat = 0 }) { const l = this.u.uLamp.value; l[0] = .06 + head; l[1] = .05 + tail + brake; l[2] = .04 + amber; l[3] = .08 + drl; l[4] = .05 + rev; l[5] = this.meta.glow ? 1.15 : .05 + glow; this.u.uHeat.value = heat }
@@ -149,6 +150,15 @@ export class CarView {
     }
     if (s.kind === 'valve') { // the weight on the steam valve: still when cool, restless when warm, dancing when hot
       const dt = Math.min(.05, Math.max(0, t - (s.t ?? t))), hot = v ? 1 - (v.boost ?? 1) : .30, e = hot * hot, p = s.pivot; s.t = t; s.n = (s.n || 0) + dt * (5 + 26 * hot); s.h.position.y = p[2] + Math.abs(Math.sin(s.n)) * (.0006 + .012 * e); s.h.rotation.set(Math.sin(s.n * 1.31) * .20 * e, (s.a = (s.a || 0) + dt * 7 * e), Math.cos(s.n * .87) * .20 * e); continue
+    }
+    if (s.kind === 'ear') { // blown back by speed, thrown outwards in a bend, never quite still
+      const dt = Math.min(.05, Math.max(0, t - (s.t ?? t))), air = v ? Math.min(1, v.speed / 48) ** 1.4 : 0; s.t = t; s.a ??= 0; s.w ??= 0; s.b ??= 0; s.o ??= 0
+      const back = v ? 1.02 * air + Math.sin(t * 21 + s.side * 1.2) * .10 * air + Math.max(-.12, Math.min(.12, v.ax * .012)) : Math.sin(t * .8 + s.side) * .012, out = v ? .03 + .15 * air + Math.min(.30, Math.max(0, -s.side * v.ay) * .032) + Math.sin(t * 17 + s.side * 2) * .05 * air : 0
+      s.w += ((back - s.a) * 62 - s.w * 6.5) * dt; s.a += s.w * dt; s.o += ((out - s.b) * 62 - s.o * 6.5) * dt; s.b = Math.max(0, s.b + s.o * dt); s.h.rotation.set(s.a, 0, s.side * s.b, 'ZYX'); continue
+    }
+    if (s.kind === 'tail') { // wags: slowly when nothing is happening, faster on a scent, and with all its might after a good result
+      const dt = Math.min(.05, Math.max(0, t - (s.t ?? t))), on = v ? v.trail || 0 : 0, g = this.glad || 0; s.t = t; s.k = (s.k ?? .9) + ((v ? 1.3 + 1.9 * on + 2.4 * g : .85) - (s.k ?? .9)) * Math.min(1, dt * 3); s.n = (s.n || 0) + dt * s.k * 6.283; s.b ??= 0
+      const wide = v ? .15 + .15 * on + .22 * g : .20 * (.25 + .75 * Math.max(0, Math.sin(t * .45)) ** .5), lean = v ? Math.max(-.22, Math.min(.22, v.ay * .020)) : 0; s.b += (lean - s.b) * Math.min(1, dt * 5); s.h.rotation.set(v ? -Math.min(.16, v.speed * .0032) : 0, 0, Math.sin(s.n) * wide + s.b); continue
     }
     if (s.kind === 'vane' || s.kind === 'rock') {
       const dt = Math.min(.05, Math.max(0, t - (s.t ?? t))), vane = s.kind === 'vane'; s.t = t; s.a ??= vane ? .7 : 0; s.w ??= 0

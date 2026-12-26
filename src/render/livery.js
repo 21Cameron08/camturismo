@@ -640,6 +640,38 @@ const LIV = {
     })
     S.rear((g, X, Y, k) => { g.save(); g.translate(X(0), Y(.575)); g.scale(1, S.kz / k); g.fillStyle = '#5b2110'; g.font = `500 ${.040 * k}px ${DISP}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Kopf bitte zurücklehnen', -.60 * k, 0); g.fillText('4 Minuten', .60 * k, 0); g.restore() })
   },
+  strick(S) { // a cardigan. Every stitch is drawn; the rows run round the dog, as they would
+    const Gr = '#3c4d2c', Cr = '#efe4c9', Re = '#a5232a', Br = '#4b2a1c', DX = .0175, DZ = .0235, X0 = -.192, NX = 78, mix = (c, k) => { const v = parseInt(c.slice(1), 16), f = u => Math.max(0, Math.min(255, u * k)) | 0; return `rgb(${f(v >> 16)},${f(v >> 8 & 255)},${f(v & 255)})` }
+    const DOG = ['...........##', '#.........###', '#........####', '.###########.', '.##########..', '.#.#....#.#..'], BONE = ['#.....#', '#######', '#.....#'], NINE = ['.#####.', '#######', '##...##', '##...##', '##...##', '#######', '.######', '.....##', '.....##', '##...##', '#######', '.#####.']
+    const hit = (M, c, r) => M[r]?.[c] === '#', shade = {}
+    // i counts back from the collar, j round the body; up is the way the picture stands on this side
+    const yarn = (i, j, side) => {
+      if (i < 7) return (j % 4 < 2) ? Cr : mix(Cr, .80); if (i > NX - 9) return (j % 4 < 2) ? Cr : mix(Cr, .80); if (i === 7 || i === NX - 9) return Br
+      if (i === 9 || i === 10 || i === 26 || i === 27) return Re; if (i > 11 && i < 25) { const c = side > 0 ? 24 - i : i - 12, r = 7 - (j % 9); return hit(DOG, c, r) ? Br : Cr }
+      if (i > 58 && i < 67) { const r = 7 - (j % 6), c = i - 59; return hit(BONE, c, r - 2) ? Br : Cr } if (i === 57 || i === 68) return Re
+      return i % 4 === 1 && (j + (i % 8 > 3 ? 3 : 0)) % 6 === 0 ? Cr : Gr }
+    const work = (g, X, Y, kx, ky, z0, z1, side, over) => { const ax = Math.abs(X(1) - X(0)), dir = Math.sign(X(0) - X(1)) // which way is back
+      g.fillStyle = mix(Gr, .45); g.fillRect(Math.min(X(X0), X(X0 - NX * DX)), Y(z1), NX * DX * ax, Y(z0) - Y(z1)); g.lineCap = 'round'
+      for (let i = 0; i < NX; i++) for (let j = Math.floor(z0 / DZ); j < z1 / DZ; j++) { const c = over?.(i, j) || yarn(i, ((j % 90) + 90) % 90, side), x = X(X0 - (i + .5) * DX), y = Y((j + .5) * DZ), w = DX * ax, h = DZ * ky, k = .93 + .14 * (((i * 7919 + j * 104729) % 97 + 97) % 97) / 97
+        for (const f of [-1, 1]) { const m = c.startsWith('#') ? (shade[c + (k * 20 | 0)] ||= [mix(c, k * .78), mix(c, k * 1.06)]) : [c, c]; const x0 = x - dir * w * .62, x1 = x + dir * w * .52, y0 = y + f * h * .43, y1 = y + f * h * .10; g.strokeStyle = m[0]; g.lineWidth = h * .44; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.strokeStyle = m[1]; g.lineWidth = h * .26; g.beginPath(); g.moveTo(x0, y0 - h * .04); g.lineTo(x1, y1 - h * .04); g.stroke() } } }
+    S.both((g, X, Y, k, side) => { const jc = Math.round(.735 / DZ), n = 2 // the nine, on the back door, two stitches to the square
+      work(g, X, Y, S.kx, S.kz, 0, 1.50, side, (i, j) => { const u = i - 35, v = jc + 12 - j; if (u < -3 || u >= 17 || v < -3 || v >= 27) return null; const c = Math.floor((side > 0 ? u : u) / n), r = Math.floor(v / n); return u >= 0 && u < 14 && v >= 0 && v < 24 && hit(NINE, side > 0 ? c : 6 - c, r) ? Cr : Gr }) })
+    S.top((g, X, Y) => { work(g, X, Y, S.kx, S.ky, -.99, .99, 1, (i, j) => Math.abs(j + .5) < 3 ? ((j & 1) ? Cr : mix(Cr, .80)) : null)
+      for (let i = 0; i < 6; i++) S.at(g, X(X0 - .12 - i * .225), Y(0), S.kx, S.ky, 0, g => { const d = (r, c, x = 0, y = 0) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill() }; d(3.6, 'rgba(30,18,10,.5)', .5, .5); d(3.3, '#5e3a20'); d(2.5, '#7c5130'); for (const [a, b] of [[-.8, -.8], [.8, -.8], [-.8, .8], [.8, .8]]) d(.42, '#22130a', a, b); g.strokeStyle = Cr; g.lineWidth = .45; g.beginPath(); g.moveTo(-.8, -.8); g.lineTo(.8, .8); g.moveTo(.8, -.8); g.lineTo(-.8, .8); g.stroke() }) })
+  },
+  sofa(S) { // a dapple: silver, with the black put on afterwards by somebody who was not looking. Hair by hair, and every hair lies backwards
+    let q = 1961; const rnd = () => (q = (q * 16807) % 2147483647) / 2147483647, P = new Uint8Array(512), sm = t => t * t * (3 - 2 * t), G = []; for (let i = 0; i < 256; i++) { P[i] = i; G[i] = rnd() } for (let i = 255; i > 0; i--) { const j = rnd() * (i + 1) | 0;[P[i], P[j]] = [P[j], P[i]] } for (let i = 0; i < 256; i++) P[i + 256] = P[i]
+    const nz = (x, y, z) => { const a = Math.floor(x), b = Math.floor(y), c = Math.floor(z), u = sm(x - a), v = sm(y - b), w = sm(z - c), h = (i, j, k) => G[P[P[P[(a + i) & 255] + ((b + j) & 255)] + ((c + k) & 255)]], L = (p, r, t) => p + (r - p) * t; return L(L(L(h(0, 0, 0), h(1, 0, 0), u), L(h(0, 1, 0), h(1, 1, 0), u), v), L(L(h(0, 0, 1), h(1, 0, 1), u), L(h(0, 1, 1), h(1, 1, 1), u), v), w) }
+    // how wide the body is at a height, so that a mark which goes over the shoulder arrives on the other side of the seam
+    const HW = [[0, .55], [.35, .65], [.45, .75], [.6, .81], [.8, .825], [.9, .81], [1.0, .78], [1.1, .725], [1.2, .66], [1.3, .60], [1.4, .49], [1.45, .33], [1.488, 0]], wide = z => { for (let i = 1; i < HW.length; i++) if (z < HW[i][0]) { const [a, b] = HW[i - 1], [c, d] = HW[i]; return b + (d - b) * (z - a) / (c - a) } return 0 }, high = y => { y = Math.abs(y); for (let i = HW.length - 1; i > 4; i--) if (y < HW[i - 1][1]) { const [a, b] = HW[i], [c, d] = HW[i - 1]; return a + (c - a) * (y - b) / (d - b) } return .8 }
+    const black = (x, y, z) => .62 * nz(x * 2.3 + 9, y * 2.3 + 4, z * 2.6 + 7) + .28 * nz(x * 5.7 + 31, y * 6 + 12, z * 6.4 + 3) + .10 * nz(x * 13, y * 15, z * 15) + (x > 1.9 ? -.05 : 0)
+    const hair = (g, x, y, l, a, c, w) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke() }
+    const coat = (g, X, Y, u0, u1, v0, v1, n, at, back) => { g.lineCap = 'round'; for (let i = 0; i < n; i++) { const u = u0 + rnd() * (u1 - u0), v = v0 + rnd() * (v1 - v0), [x, y, z] = at(u, v), f = black(x, y, z), e = (rnd() - .5) * .035; const px = X(u), py = Y(v), a = back + (rnd() - .5) * .5
+        if (f + e > .535) { const d = 14 + rnd() * 20 | 0; hair(g, px, py, 8 + rnd() * 6, a, `rgb(${d + 4},${d + 1},${d})`, 3.4) } else { const d = 128 + 62 * nz(x * 9, y * 9, z * 9 + 40) + rnd() * 26 | 0; hair(g, px, py, 7 + rnd() * 5, a, `rgba(${d},${d + 1},${d + 5},.55)`, 2.2) } } }
+    S.both((g, X, Y, k, side) => coat(g, X, Y, -3.05, 3.05, .02, 1.52, 90000, (x, z) => [x, side * wide(z), z], side > 0 ? 0 : Math.PI))
+    S.top((g, X, Y) => coat(g, X, Y, -3.05, 3.05, -.99, .99, 90000, (x, y) => [x, y, high(y)], Math.PI))
+    S.front((g, X, Y) => coat(g, X, Y, -.99, .99, .02, 1.52, 24000, (y, z) => [2.35, y, z], Math.PI / 2)); S.rear((g, X, Y) => coat(g, X, Y, -.99, .99, .02, 1.52, 24000, (y, z) => [-2.65, y, z], Math.PI / 2))
+  },
   six(S) { // the front of a rice cooker, enlarged. The time on it is when breakfast was
     const K = N / (4 * S.W), Cr = '#ece6da', Bk = '#141213', Am = '#ff9d2e', Dim = '#33231a', Cu = '#c0703a', Wi = '#6d0f1d'
     const rr = (g, x, y, w, h, r, c) => { g.fillStyle = c; g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, r); g.fill() }

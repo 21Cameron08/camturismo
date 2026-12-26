@@ -1,4 +1,4 @@
-// The seventeen marques. Everything here is presented to the player as fact.
+// The eighteen marques. Everything here is presented to the player as fact.
 export const BRANDS = {
   kazehaya: {
     name: 'Kazehaya', full: 'Kazehaya Motor Works', jp: '風早', country: 'Japan', city: 'Iwatobi, Gunma', founded: 1951, founder: 'Kazehaya Tetsuo', motto: 'Arrive before the wind', colour: '#b3161c', ink: '#f6f1e6', plate: 'jp', plateText: '群馬 86-08', wing: 'East Wing',
@@ -247,6 +247,22 @@ export const BRANDS = {
       [2023, 'A competitor asks how Achim makes a battery last the night. It is sent a quilt.'],
     ],
     archive: ['Instructions, 1965, complete: "Rice. Water to the first knuckle. Press. Go and do something else."', 'Service department, telephone log, 14 February 2006: "Customer in Daegu says that it told her to step back and she was already back. Advised her that it cannot see. She will tell it."', 'Internal memorandum, 2016: "It has been asked why the car needs a steam valve, as it makes very little steam. Mrs Min has replied. How will they know?"'],
+  },
+  krummbein: {
+    name: 'Krummbein', full: 'Krummbein Karosseriebau', country: 'Germany', city: 'Dachsloh, Hesse', founded: 1949, founder: 'Adelheid Krummbein', motto: 'Nicht wecken', colour: '#6a6b3a', ink: '#f6f0df', plate: 'eu', plateText: 'DA CK 72', wing: 'The Basket',
+    blurb: 'For twenty-three years they made other people\'s cars longer. Then they made one of their own, and it was long already. The motto means "Do not wake him". It is embroidered on the inside of the boot, where one sees it when one is putting the shopping in.',
+    history: [
+      [1949, 'A man with five children brings Adelheid Krummbein a small saloon. She is a coachbuilder, she is twenty-eight, and it is her first week. She cuts it in half behind the front seats and puts in another metre. He asks whether he can have that in blue.'],
+      [1954, 'By now she lengthens anything: taxis, ambulances, hearses, a library. A gentleman brings in an accordion. It is ready on the Thursday.'],
+      [1961, 'A load of ash planks comes from the sawmill, with a dachshund asleep on top. He is not on the delivery note. The sawmill is asked, and says that it had been wondering.'],
+      [1969, 'The firm decides to build a whole car. The drawing is made full size and laid out on the floor of the loft, in the sun. The dog lies down on it.'],
+      [1970, 'A builder of motor launches gives up motor launches. There are nine hundred of his engines left. They have eight cylinders, all in one row, and nobody else has anywhere to put them.'],
+      [1971, 'Eleven thousand tyres arrive from Herr O. in the next valley but one. They say herro. It is explained in the archive.'],
+      [1972, 'The Waldmann goes on sale. The first customer asks how one shuts the boot, and is told about the dream.'],
+      [1974, 'The town of Dachsloh sends a demand for dog tax. Frau Krummbein thinks about it, and pays. Every car has been delivered with a tag on its collar since then.'],
+      [1983, 'The last of the engines is used up, and so is the car. Eight hundred and ninety-eight were made. The other two engines are kept in the cellar, in case there are puppies.'],
+    ],
+    archive: ['Letter from O. Ostermann, tyres, 1971: "You asked for my name on the side, small, as people say it: Herr O. The young man who cuts the moulds has been to a school of design, where they have done away with capital letters. It seems that they have also done away with the gap and the full stop. A new mould is four thousand marks." Underneath, in pencil: "Leave it. People are saying it back."', 'Letter to the kennel club, 1973, complete: "You write that the correct name for the colour is red. I have been outside and had another look. It is orange."', 'Service bulletin no. 1, 1972: "The hub caps are bowls. This is on purpose. They may be washed with the plates."'],
   },
 }
 export const TIERS = [

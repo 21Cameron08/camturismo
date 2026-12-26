@@ -4,7 +4,7 @@ import numpy as np
 from .core import *
 
 
-def tyre(R, W, rim_r, hero=True, sidewall="flat", letters=None, tread="road", ink="White"):
+def tyre(R, W, rim_r, hero=True, sidewall="flat", letters=None, tread="road", ink="White", size=.34, bold=0.0, track=1.0, far=False):
     """Tyre centred at origin, axle along y, outer face +y."""
     h = R - rim_r; hw = W / 2
     b = .012 if sidewall == "flat" else .02
@@ -24,7 +24,9 @@ def tyre(R, W, rim_r, hero=True, sidewall="flat", letters=None, tread="road", in
         if letters:
             two = letters.split("|")  # a word above and another below
             for k, word in enumerate(two):
-                t = join(t, arc_text(word, (rim_r + h * .5), hw + b * .62 + .001, h * .34, 90 + k * 180, ink, 2 if len(two) == 1 else 1))
+                t = join(t, arc_text(word, (rim_r + h * .5), hw + b * .62 + .001, h * size, 90 + k * 180, ink, 2 if len(two) == 1 else 1, track, bold, 5 if far else 2))
+    elif far and letters:  # lettering that has to be read on the light model too
+        CFG["low"] = False; t = join(t, arc_text(letters, rim_r + h * .5, hw + b * .62 + .003, h * size, 90, ink, 2, track, bold, 0)); CFG["low"] = True
     return t
 
 
@@ -54,7 +56,7 @@ def curve_loop(pts, sub):
     return bsp(pts, 34)
 
 
-def arc_text(s, r, y, size, start=90, mat="White", repeat=2, track=1.0):
+def arc_text(s, r, y, size, start=90, mat="White", repeat=2, track=1.0, bold=0.0, res=2):
     out = []
     for k in range(repeat):
         w = size * .72 * track
@@ -63,7 +65,7 @@ def arc_text(s, r, y, size, start=90, mat="White", repeat=2, track=1.0):
             if ch == " ":
                 continue
             a = start + k * 360 / repeat - math.degrees(tot / 2 - (i + .5) * w / r)
-            t = text(ch, size, .0008, mat)  # faces -y
+            t = text(ch, size, .0008 if res else 0, mat, bold=bold, res=res)  # faces -y
             t = t.scale(-1, -1, 1).move(0, y, r).rot("y", -(a - 90))
             t.ang = 0
             out.append(t)

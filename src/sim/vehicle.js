@@ -14,7 +14,7 @@ export class Vehicle {
     this.pitch = 0; this.roll = 0; this.pitchV = 0; this.rollV = 0; this.heave = 0; this.heaveV = 0
     this.speed = 0; this.vf = 0; this.vl = 0; this.slipF = 0; this.slipR = 0; this.spin = 0; this.lockF = 0; this.ax = 0; this.ay = 0
     this.seal = spec.fan ? 1 : 0; this.surface = 0; this.wheelRot = [0, 0]; this.air = false; this.hit = 0; this.hitSide = 0; this.offroad = false; this.beta = 0; this.wet = 1 - (1 - (opt.wet || 1)) * (1 - Math.max(spec.wade, opt.snow ? spec.snow ?? (spec.awd ? .4 : 0) : 0)); this.local = opt.local && track.rainK ? opt.local * (1 - spec.wade) : 0 // driven front wheels win back part of what snow takes; local: a shower over one part of the lap
-    this.mods = { power: 1, grip: 1 }; this.dist = 0; this.scrape = 0; this.delta = 0; this.draft = 0
+    this.mods = { power: 1, grip: 1 }; this.dist = 0; this.scrape = 0; this.delta = 0; this.draft = 0; this.trail = 0
   }
   place(s, d, v = 0) {
     const p = this.track.at(s, d); this.x = p.x; this.z = p.z; this.yaw = Math.atan2(p.tx, p.tz); this.vx = p.tx * v; this.vz = p.tz * v
@@ -88,6 +88,7 @@ export class Vehicle {
         this.boost = clamp(this.boost + ((thr < .08 ? S.coast : 0) + S.wind * this.brake * clamp(sp / 24, 0, 1.4) - S.use / Math.sqrt(this.mods.power) * thr * (.4 + .6 * clamp(this.rpm / S.redline, 0, 1))) * dt, 0, 1); tq *= 1 - S.spring * (1 - this.boost) }
       if (S.volt) { // a battery gives everything it has while it is cool; work warms it, a pause cools it, and the brakes pay back what they take
         this.boost = clamp(this.boost + ((thr < .08 ? S.cool : 0) + S.regen * this.brake * clamp(sp / 28, 0, 1.3) - S.use / Math.sqrt(this.mods.power) * thr * (.3 + .7 * clamp(this.rpm / S.redline / S.base, 0, 1))) * dt, 0, 1); tq *= 1 - S.volt * clamp(1 - this.boost / S.knee, 0, 1) }
+      if (S.nose) tq *= 1 + S.nose * this.trail // on the scent of something
       if (S.hybrid) tq += S.hybrid * clamp(1.25 - this.rpm / S.redline, .1, 1) * thr
       const cut = this.rpm > S.redline ? .0 : 1, eng = this.shiftT > 0 ? 0 : 1
       let Fd = tq * thr * ratio / wR * .9 * cut * eng
