@@ -4,11 +4,11 @@ from kit import parts as pt
 
 WB = 2.70
 FX, RX = WB / 2, -WB / 2
-# the trim of the windscreen pillars as the driver sees it, a little inside the skin. The game draws it in the driver's view only
-PILLAR = [[0.554, 0.67, 0.756], [0.467, 0.661, 0.785], [0.399, 0.623, 0.841], [0.323, 0.591, 0.889], [0.241, 0.562, 0.93], [0.159, 0.53, 0.967], [0.071, 0.507, 0.992], [0.033, 0.481, 1.007], [-0.042, 0.439, 1.031]]
+# the trim of the windscreen pillars as the driver sees it, a little inside the skin, a strip along each window. The game draws it in the driver's view only
+PILLAR = [[[0.583, 0.7, 0.708], [0.485, 0.656, 0.786], [0.388, 0.613, 0.854], [0.291, 0.572, 0.911], [0.196, 0.533, 0.957], [0.101, 0.495, 0.993], [0.008, 0.458, 1.018], [-0.085, 0.424, 1.032], [-0.176, 0.391, 1.035]], [[0.524, 0.686, 0.744], [0.433, 0.648, 0.807], [0.346, 0.613, 0.862], [0.262, 0.581, 0.909], [0.181, 0.552, 0.947], [0.104, 0.527, 0.977], [0.031, 0.505, 0.999], [-0.039, 0.486, 1.013], [-0.106, 0.471, 1.019]]]
 META = dict(id="tempesta", len=4.80, w=2.06, h=1.13, mid=.08, wb=WB,
             axles=[dict(x=FX, y=.86, r=.342, w=.265, kit="F", steer=True), dict(x=RX, y=.845, r=.358, w=.345, kit="R")],
-            exhaust=[[-2.26, .095, .605], [-2.26, -.095, .605]], head=[[2.0, .74, .60]], tail=[[-2.2, .6, .74]], eye=[.02, .34, .92], inside=[dict(m="Interior", r=0.02, p=[[x, s * y, z] for x, y, z in PILLAR]) for s in (1, -1)])
+            exhaust=[[-2.26, .095, .605], [-2.26, -.095, .605]], head=[[2.0, .74, .60]], tail=[[-2.2, .6, .74]], eye=[.02, .34, .92], inside=[dict(m="Interior", r=0.017, p=[[x, s * y, z] for x, y, z in q]) for q in PILLAR for s in (1, -1)])
 
 
 def build(hero=True):

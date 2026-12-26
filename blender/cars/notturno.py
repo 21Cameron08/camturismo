@@ -6,11 +6,11 @@ WB = 2.56
 FX, RX = 1.33, -1.23
 R_ = .325
 DY = .345
-# the trim of the windscreen pillars as the driver sees it, a little inside the skin. The game draws it in the driver's view only
-PILLAR = [[0.347, 0.644, 0.916], [0.267, 0.633, 0.954], [0.194, 0.607, 1.005], [0.115, 0.584, 1.049], [0.033, 0.559, 1.087], [-0.049, 0.532, 1.121], [-0.14, 0.526, 1.14], [-0.232, 0.519, 1.158], [-0.322, 0.503, 1.176]]
+# the trim of the windscreen pillars as the driver sees it, a little inside the skin, a strip along each window. The game draws it in the driver's view only
+PILLAR = [[[0.338, 0.632, 0.935], [0.256, 0.603, 0.991], [0.169, 0.578, 1.039], [0.079, 0.556, 1.08], [-0.015, 0.539, 1.112], [-0.113, 0.525, 1.137], [-0.216, 0.516, 1.153], [-0.322, 0.51, 1.162], [-0.433, 0.508, 1.163]], [[0.266, 0.662, 0.908], [0.197, 0.627, 0.971], [0.123, 0.597, 1.025], [0.046, 0.571, 1.07], [-0.037, 0.549, 1.106], [-0.123, 0.531, 1.134], [-0.214, 0.518, 1.153], [-0.31, 0.509, 1.164], [-0.409, 0.505, 1.165]]]
 META = dict(id="notturno", len=4.42, w=1.76, h=1.27, mid=-.02, wb=WB,
             axles=[dict(x=FX, y=.715, r=R_, w=.185, kit="F", steer=True), dict(x=RX, y=.720, r=R_, w=.195, kit="R")],
-            exhaust=[[-2.23, .47, .283], [-2.23, -.47, .283]], head=[[1.98, .585, .615]], tail=[[-2.19, .535, .640]], eye=[-.46, DY, 1.045], inside=[dict(m="Interior", r=0.017, p=[[x, s * y, z] for x, y, z in PILLAR]) for s in (1, -1)], rhd=False, popup=False)
+            exhaust=[[-2.23, .47, .283], [-2.23, -.47, .283]], head=[[1.98, .585, .615]], tail=[[-2.19, .535, .640]], eye=[-.46, DY, 1.045], inside=[dict(m="Interior", r=0.015, p=[[x, s * y, z] for x, y, z in q]) for q in PILLAR for s in (1, -1)], rhd=False, popup=False)
 
 
 def bear(hero):

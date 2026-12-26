@@ -4,11 +4,11 @@ from kit import parts as pt
 
 WB = 2.22
 FX, RX = WB / 2, -WB / 2
-# the trim of the windscreen pillars as the driver sees it, a little inside the skin. The game draws it in the driver's view only
-PILLAR = [[0.464, 0.702, 0.926], [0.408, 0.689, 0.973], [0.352, 0.671, 1.021], [0.295, 0.652, 1.069], [0.239, 0.633, 1.117], [0.181, 0.614, 1.163], [0.124, 0.593, 1.207], [0.057, 0.573, 1.236], [-0.012, 0.551, 1.26]]
+# the trim of the windscreen pillars as the driver sees it, a little inside the skin, a strip along each window. The game draws it in the driver's view only
+PILLAR = [[[0.453, 0.671, 0.951], [0.395, 0.654, 1.004], [0.335, 0.638, 1.054], [0.274, 0.622, 1.103], [0.212, 0.606, 1.149], [0.147, 0.59, 1.192], [0.082, 0.576, 1.233], [0.014, 0.561, 1.272], [-0.055, 0.547, 1.309]], [[0.398, 0.71, 0.938], [0.348, 0.692, 0.992], [0.297, 0.672, 1.043], [0.245, 0.652, 1.093], [0.192, 0.63, 1.14], [0.139, 0.607, 1.186], [0.084, 0.582, 1.229], [0.029, 0.556, 1.271], [-0.027, 0.529, 1.311]]]
 META = dict(id="keiler", len=4.24, w=1.90, h=1.36, mid=-.06, wb=WB,
             axles=[dict(x=FX, y=.785, r=.318, w=.245, kit="F", steer=True), dict(x=RX, y=.785, r=.318, w=.245, kit="R")],
-            exhaust=[[-2.18, .50, .27]], head=[[1.98, .64, .66]], tail=[[-2.12, .62, .74]], eye=[-.28, .36, 1.12], inside=[dict(m="Interior", r=0.02, p=[[x, s * y, z] for x, y, z in PILLAR]) for s in (1, -1)])
+            exhaust=[[-2.18, .50, .27]], head=[[1.98, .64, .66]], tail=[[-2.12, .62, .74]], eye=[-.28, .36, 1.12], inside=[dict(m="Interior", r=0.017, p=[[x, s * y, z] for x, y, z in q]) for q in PILLAR for s in (1, -1)])
 
 
 def build(hero=True):

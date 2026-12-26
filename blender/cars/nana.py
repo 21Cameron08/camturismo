@@ -7,6 +7,10 @@ WB = 2.44
 FX, RX = 1.23, -1.21
 RF, RR = .316, .322
 POP = dict(x=1.560, y=.520, z=.681, a=.80)  # the lamps hinge here and rise by a radians
+# the trim of the windscreen pillars as the driver sees it, a little inside the skin, a strip along each window. The game draws it in the driver's view only
+PILLAR = [[[0.582, 0.637, 0.822], [0.504, 0.617, 0.87], [0.425, 0.596, 0.916], [0.345, 0.573, 0.961], [0.264, 0.549, 1.004], [0.183, 0.524, 1.045], [0.101, 0.498, 1.085], [0.019, 0.47, 1.124], [-0.064, 0.442, 1.16]], [[0.517, 0.668, 0.834], [0.445, 0.649, 0.878], [0.372, 0.628, 0.921], [0.299, 0.605, 0.963], [0.226, 0.581, 1.003], [0.154, 0.555, 1.043], [0.081, 0.526, 1.082], [0.008, 0.496, 1.119], [-0.065, 0.464, 1.156]]]
+
+
 def dial(y, z, x, r):
     """Marks and a needle for the white rev counter, as strokes. Only the driver ever sees them."""
     at = lambda a, k: [round(x, 4), round(y - r * k * math.cos(math.radians(a)), 4), round(z + r * k * math.sin(math.radians(a)), 4)]
@@ -15,7 +19,7 @@ def dial(y, z, x, r):
 
 META = dict(id="nana", len=4.30, w=1.79, h=1.23, mid=-.02, wb=WB,
             axles=[dict(x=FX, y=.745, r=RF, w=.222, kit="F", steer=True), dict(x=RX, y=.752, r=RR, w=.255, kit="R")],
-            exhaust=[[-2.20, -.46, .235]], head=[[1.79, .518, .731]], tail=[[-2.12, .45, .690]], eye=[-.45, -.36, 1.000], inside=dial(-.407, .812, .1115, .039), rhd=True, popup=True, pop=[POP["x"], POP["y"], POP["z"], POP["a"]])
+            exhaust=[[-2.20, -.46, .235]], head=[[1.79, .518, .731]], tail=[[-2.12, .45, .690]], eye=[-.45, -.36, 1.000], inside=dial(-.407, .812, .1115, .039) + [dict(m="Interior", r=0.016, p=[[x, s * y, z] for x, y, z in q]) for q in PILLAR for s in (1, -1)], rhd=True, popup=True, pop=[POP["x"], POP["y"], POP["z"], POP["a"]])
 
 
 def rotor(s, n=60):

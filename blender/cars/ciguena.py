@@ -9,11 +9,11 @@ FX, RX = WB / 2, -WB / 2
 R, W, RIM = .570, .320, .492
 AZ, AR = .935, .565          # the arches are struck from a point far above the axles
 Y = .882
-# the trim of the windscreen pillars as the driver sees it, a little inside the skin. The game draws it in the driver's view only
-PILLAR = [[0.678, 0.674, 1.529], [0.612, 0.665, 1.57], [0.549, 0.646, 1.614], [0.484, 0.626, 1.654], [0.418, 0.603, 1.692], [0.353, 0.578, 1.729], [0.287, 0.552, 1.764], [0.256, 0.507, 1.795], [0.206, 0.455, 1.827]]
+# the trim of the windscreen pillars as the driver sees it, a little inside the skin, a strip along each window. The game draws it in the driver's view only
+PILLAR = [[[0.734, 0.665, 1.512], [0.652, 0.652, 1.563], [0.574, 0.635, 1.611], [0.5, 0.614, 1.656], [0.432, 0.589, 1.697], [0.367, 0.56, 1.735], [0.308, 0.527, 1.77], [0.253, 0.49, 1.802], [0.202, 0.449, 1.83]], [[0.696, 0.679, 1.517], [0.625, 0.667, 1.563], [0.556, 0.65, 1.606], [0.489, 0.631, 1.648], [0.426, 0.607, 1.687], [0.365, 0.581, 1.725], [0.306, 0.55, 1.759], [0.25, 0.517, 1.792], [0.197, 0.48, 1.823]], [[0.662, 0.691, 1.519], [0.599, 0.68, 1.56], [0.538, 0.665, 1.6], [0.478, 0.647, 1.639], [0.42, 0.626, 1.676], [0.362, 0.602, 1.712], [0.306, 0.574, 1.747], [0.25, 0.542, 1.78], [0.196, 0.508, 1.812]]]
 META = dict(id="ciguena", fine=True, len=4.62, w=2.10, h=1.92, mid=.07, wb=WB,
             axles=[dict(x=FX, y=Y, r=R, w=W, kit="F", steer=True), dict(x=RX, y=Y, r=R, w=W, kit="R")],
-            exhaust=[[-2.26, .285, 1.135], [-2.26, -.285, 1.135]], head=[[2.05, .72, 1.32]], tail=[[-2.12, .70, 1.47]], eye=[.02, .35, 1.665], inside=[dict(m="Trim", r=0.019, p=[[x, s * y, z] for x, y, z in PILLAR]) for s in (1, -1)], hood=[1.02, 1.80])
+            exhaust=[[-2.26, .285, 1.135], [-2.26, -.285, 1.135]], head=[[2.05, .72, 1.32]], tail=[[-2.12, .70, 1.47]], eye=[.02, .35, 1.665], inside=[dict(m="Trim", r=0.02, p=[[x, s * y, z] for x, y, z in q]) for q in PILLAR for s in (1, -1)], hood=[1.02, 1.80])
 
 
 # ---------------------------------------------------------------- small geometry of its own
