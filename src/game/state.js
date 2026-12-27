@@ -68,6 +68,9 @@ export const auctionOpen = S => !!S.auction && S.day >= S.auction.opens && S.day
 export function auctionDone(S, won, price) { const a = S.auction; if (!a) return null; let car = null; if (won) { S.credits -= price; car = add(S, { id: a.id, paint: 0, km: 41000, cond: 1, paid: price, how: 'auction' }); loyal(S, edition(a.id).brand, 400) } else S.sold[a.id] = S.day + 6; S.auction = nextLot(S, 3); return car }
 
 // ---- race days
+// a number as a word, so that whatever counts cars and houses on the page counts them from the data
+const ONES = ' one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' '), TENS = '  twenty thirty forty fifty sixty seventy eighty ninety'.split(' ')
+export const word = n => n > 0 && n < 20 ? ONES[n] : n >= 20 && n < 100 ? TENS[n / 10 | 0] + (n % 10 ? '-' + ONES[n % 10] : '') : String(n), Word = n => word(n).replace(/^./, c => c.toUpperCase())
 export const list = a => a.length < 3 ? a.join(' and ') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1)
 export const podiums = S => EVENTS.filter(e => S.events[e.id]?.best <= 3).length
 export const tierOpen = (S, t) => podiums(S) >= TIERS_E[t].need

@@ -91,3 +91,8 @@ test('the Waldmann follows by scent: more pull behind another car, most of all b
   assert.equal(scent(null), 0); assert.ok(scent('hachi', -25) < .01, 'behind it there is nothing to follow'); assert.ok(scent('hachi', 90) < .01); assert.ok(scent('hachi', 25) > .5); assert.ok(scent('bache', 25) > scent('hachi', 25) + .3, 'a boar is better')
   const run = k => { const v = new Vehicle(SPECS.waldmann, T); v.place(100, 0); for (let i = 0; i < 960; i++) { v.trail = k; v.step(1 / 120, { steer: 0, throttle: 1, brake: 0 }) } return v.speed }; assert.ok(run(1) > run(0) + 1.5, `${run(1)} ${run(0)}`); assert.equal(Object.values(SPECS).filter(s => s.nose).length, 1)
 })
+test('cars and houses are counted, never typed in by hand', async () => {
+  assert.deepEqual([1, 4, 13, 18, 20, 31, 99].map(St.word), ['one', 'four', 'thirteen', 'eighteen', 'twenty', 'thirty-one', 'ninety-nine'])
+  const { EPILOGUE } = await import('../src/data/stories.js'); assert.ok(EPILOGUE[0].includes(St.word(LEGENDS.length)), 'the last letter knows how many legends there are')
+  const fs = await import('node:fs'); for (const f of ['app', 'turismo']) { const s = fs.readFileSync(new URL(`../src/ui/${f}.js`, import.meta.url), 'utf8'); assert.doesNotMatch(s, /\b(two|three|four|five|twelve|sixteen|eighteen|twenty|thirty[a-z-]*)'? *(\}|:)? *(marques|houses|cars|are home|that belonged)/i, f + '.js has a count typed in') }
+})
