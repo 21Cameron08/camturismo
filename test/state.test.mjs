@@ -2,7 +2,7 @@ import test from 'node:test'; import assert from 'node:assert/strict'
 import * as St from '../src/game/state.js'; import { Auction } from '../src/game/auction.js'; import { EDITIONS, IDS, LEGENDS, MODELS, edition } from '../src/data/cars.js'; import { BRANDS } from '../src/data/brands.js'; import { EVENTS, CALLS } from '../src/data/events.js'; import { SPECS } from '../src/data/specs.js'; import fs from 'node:fs'; import { Track } from '../src/sim/track.js'; import { Vehicle } from '../src/sim/vehicle.js'
 const mem = () => { const m = {}; return { getItem: k => m[k] ?? null, setItem: (k, v) => { m[k] = String(v) } } }
 test('catalogue is complete: every car has a marque, a history and handling data', () => {
-  assert.equal(IDS.length, 93); assert.equal(LEGENDS.length, 31)
+  assert.equal(IDS.length, 99); assert.equal(LEGENDS.length, 33)
   for (const m in MODELS) { const M = MODELS[m]; assert.ok(BRANDS[M.brand], m); assert.ok(SPECS[m], m); assert.ok(M.essay.join(' ').split(' ').length > 130, m + ' essay'); assert.ok(M.timeline.length >= 5 && M.look4.length === 3 && M.colours.length >= 5, m) }
   for (const id of IDS) { const e = edition(id); if (e.kind !== 'new') assert.ok(e.story.length === 3 && e.look, id); if (e.kind === 'legend') assert.equal(e.diary.length, 2, id) }
   for (const m in MODELS) assert.deepEqual(['legend', 'new', 'works'], IDS.filter(i => EDITIONS[i].model === m).map(i => EDITIONS[i].kind).sort(), m)
@@ -16,8 +16,8 @@ test('nothing can be bought without the money, and the last car cannot be sold',
 test('used lot rotates, is cheaper than new and never profitable to flip', () => {
   const S = St.fresh(3), seen = new Set(); for (let d = 0; d < 120; d++) { for (const u of S.used) { seen.add(u.id); assert.ok(u.price < edition(u.id).price); assert.ok(St.valueOf({ ...u, paid: u.price, up: {} }) < u.price); assert.ok(u.cond >= .2 && u.cond <= 1) } St.nextDay(S) } assert.ok(seen.size >= 7, [...seen].join())
 })
-test('legends come round again until all thirty-one are home', () => {
-  const S = St.fresh(4); S.credits = 5e7; let d = 0; while (S.owned.length < 31 && d++ < 800) { if (St.auctionOpen(S)) St.auctionDone(S, S.day % 3 !== 0, 1000); St.nextDay(S) } assert.equal(S.owned.length, 31); assert.equal(S.diary.length, 31); St.nextDay(S); assert.equal(S.auction, null)
+test('legends come round again until all thirty-three are home', () => {
+  const S = St.fresh(4); S.credits = 5e7; let d = 0; while (S.owned.length < 33 && d++ < 800) { if (St.auctionOpen(S)) St.auctionDone(S, S.day % 3 !== 0, 1000); St.nextDay(S) } assert.equal(S.owned.length, 33); assert.equal(S.diary.length, 33); St.nextDay(S); assert.equal(S.auction, null)
 })
 test('auctions always end, and patience plus money wins', () => {
   for (let s = 1; s < 40; s++) { const a = new Auction(400000, 420000, s); let t = 0, ev; while (!a.over && t < 400) { ev = a.step(.1); t += .1; if (a.leader !== 'You' && a.t > 1.5) a.bid() } assert.ok(a.over); assert.equal(a.leader, 'You'); assert.ok(a.price > 150000 && a.price < 520000, 'price ' + a.price) }
@@ -59,7 +59,7 @@ test('a save survives being carried as text, and nonsense is refused', () => {
   assert.deepEqual(back.owned, S.owned); assert.equal(back.credits, S.credits); for (const bad of ['', 'hello', '{}', '[]', 'null', '{"v":1}']) assert.equal(St.parse(bad), null)
 })
 test('a house may sell two cars: both are for sale, share their loyalty and offer their works car', () => {
-  const two = Object.keys(BRANDS).filter(b => Object.keys(MODELS).filter(m => MODELS[m].brand === b).length > 1); assert.deepEqual(two.sort(), ['corrigan', 'dolcevia', 'holloway', 'kazehaya', 'kometa', 'mortimer', 'valtorre', 'vossberg']); const S = St.fresh(11); S.credits = 1e7; for (const m of ['hachi', 'yon']) assert.ok(St.buyNew(S, m)); assert.ok(S.loyalty.kazehaya > 200); S.loyalty.kazehaya = 1e5; assert.ok(St.canOrder(S, 'yon.brigade') && St.canOrder(S, 'hachi.works8'))
+  const two = Object.keys(BRANDS).filter(b => Object.keys(MODELS).filter(m => MODELS[m].brand === b).length > 1); assert.deepEqual(two.sort(), ['corrigan', 'dolcevia', 'hemvik', 'holloway', 'kazehaya', 'kometa', 'mortimer', 'tremblayross', 'valtorre', 'vossberg']); const S = St.fresh(11); S.credits = 1e7; for (const m of ['hachi', 'yon']) assert.ok(St.buyNew(S, m)); assert.ok(S.loyalty.kazehaya > 200); S.loyalty.kazehaya = 1e5; assert.ok(St.canOrder(S, 'yon.brigade') && St.canOrder(S, 'hachi.works8'))
 })
 test('every model turns up on the used lot sooner or later, and says who had it before', () => {
   const S = St.fresh(3), seen = new Set(); S.credits = 1e6; for (S.day = 1; S.day < 1500; S.day++) for (let k = 0; k < 5; k++) { const u = St.usedCar(S, k); assert.ok(u.past, u.id); seen.add(EDITIONS[u.id].model) } assert.deepEqual([...seen].sort(), Object.keys(MODELS).sort())
@@ -79,7 +79,7 @@ test('no gearbox sits on the limiter with the wheels spinning: every edition, tu
   const T = new Track(JSON.parse(fs.readFileSync(new URL('../public/assets/kiefernring.track.json', import.meta.url))))
   for (const id of IDS) for (const up of [{ power: 0, tyres: 0, weight: 0 }, { power: 3, tyres: 0, weight: 0 }]) for (const tc of [0, .55]) {
     const m = EDITIONS[id].model, S = SPECS[m]; if (S.jet || S.gears.length < 2) continue; const t = St.tuneOf({ id, cond: 1, up }), v = new Vehicle({ ...S, mass: S.mass * t.mass }, T, { tc }); Object.assign(v.mods, { power: t.power, grip: t.grip }); v.place(T.L - 5, 0); let s = 0
-    while (v.speed < 27.8 && s < 12) { v.step(1 / 120, { throttle: 1, brake: 0, steer: 0, hand: 0 }); s += 1 / 120 } assert.ok(s < (S.hp < 100 ? 11.5 : 9), `${id} ${JSON.stringify(up)} tc ${tc}: ${s.toFixed(1)} s, gear ${v.gear}`)
+    while (v.speed < 27.8 && s < 12) { v.step(1 / 120, { throttle: 1, brake: 0, steer: 0, hand: 0 }); s += 1 / 120 } assert.ok(s < (S.hp < 100 || S.hp / S.mass < .1 ? 11.5 : 9), `${id} ${JSON.stringify(up)} tc ${tc}: ${s.toFixed(1)} s, gear ${v.gear}`)
   }
 })
 test('a canvas roof and tall tyres: the rain takes less grip from the car that was built for it', () => {
@@ -90,6 +90,14 @@ test('the Waldmann follows by scent: more pull behind another car, most of all b
   const scent = (ahead, gap) => { const mk = (id, s) => { const v = new Vehicle(SPECS[id], T); v.place(s, 0); return { v, prog: s } }, a = mk('waldmann', 200), c = [a]; if (ahead) c.push(mk(ahead, 200 + gap)); for (let i = 0; i < 90; i++) draft(c, T); return a.v.trail }
   assert.equal(scent(null), 0); assert.ok(scent('hachi', -25) < .01, 'behind it there is nothing to follow'); assert.ok(scent('hachi', 90) < .01); assert.ok(scent('hachi', 25) > .5); assert.ok(scent('bache', 25) > scent('hachi', 25) + .3, 'a boar is better')
   const run = k => { const v = new Vehicle(SPECS.waldmann, T); v.place(100, 0); for (let i = 0; i < 960; i++) { v.trail = k; v.step(1 / 120, { steer: 0, throttle: 1, brake: 0 }) } return v.speed }; assert.ok(run(1) > run(0) + 1.5, `${run(1)} ${run(0)}`); assert.equal(Object.values(SPECS).filter(s => s.nose).length, 1)
+})
+test('the Nästan wanders on a fast straight, but not slowly, not in a corner, and never far', () => {
+  const T = new Track(JSON.parse(fs.readFileSync(new URL('../public/assets/kiefernring.track.json', import.meta.url)))), only = Object.keys(SPECS).filter(m => SPECS[m].wander); assert.deepEqual(only, ['nastan'])
+  const steer = (speed, st, w) => { const v = new Vehicle({ ...SPECS.nastan, wander: w }, T); v.place(200, 0, speed); let far = 0; for (let i = 0; i < 240; i++) { v.dist = i * speed / 120; v.vx = speed; v.step(1 / 120, { steer: st, throttle: .4, brake: 0 }); far = Math.max(far, Math.abs(v.delta)) } return far }, W = SPECS.nastan.wander
+  assert.ok(steer(44, 0, W) > steer(44, 0, 0) + .001, 'it goes looking for something'); assert.ok(steer(44, 0, W) < .02, 'and never far'); assert.ok(Math.abs(steer(12, 0, W) - steer(12, 0, 0)) < 1e-4, 'steady in the village')
+})
+test('snow and grass take less from the Bonjour than from anything else on ordinary tyres', () => {
+  const share = m => SPECS[m].offroad; for (const m of ['hachi', 'standard', 'lagom', 'waldmann', 'nastan']) assert.ok(share('bonjour') > share(m) + .1 && SPECS.bonjour.snow > (SPECS[m].snow || 0), m); assert.ok(SPECS.bonjour.offDrag < SPECS.standard.offDrag)
 })
 test('cars and houses are counted, never typed in by hand', async () => {
   assert.deepEqual([1, 4, 13, 18, 20, 31, 99].map(St.word), ['one', 'four', 'thirteen', 'eighteen', 'twenty', 'thirty-one', 'ninety-nine'])

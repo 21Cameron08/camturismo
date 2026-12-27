@@ -63,6 +63,7 @@ export class Vehicle {
     // the front tyres are never asked for much more than their peak: full lock stays useful instead of scrubbing
     const vA = Math.atan2(vl + L * (1 - S.front) * this.r, Math.max(Math.abs(vf), 3)), win = S.peakF * (this.opt.ai ? 1.02 : 1.16) + clamp(1 - sp / 9, 0, 1) * .5
     if (vf > 0) delta = clamp(delta, vA - win, vA + win)
+    if (S.wander && !this.air) { const u = this.dist; delta += S.wander * clamp((sp - 18) / 30, 0, 1) * (1 - clamp(Math.abs(this.ay) / 4.5, 0, 1)) * (Math.sin(u * .071) + .6 * Math.sin(u * .163 + 1.3) + .35 * Math.sin(u * .39 + .5)) } // very light cars follow the creases in the road, until a corner leans on them
     delta = clamp(delta, -S.lock, S.lock); this.delta = delta
     // ---- drivetrain
     let Fx = 0, FxF = 0, FxR = 0; const wheelV = Math.max(Math.abs(vf), .5)

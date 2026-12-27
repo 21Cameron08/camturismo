@@ -168,6 +168,12 @@ export class CarView {
       const dt = Math.min(.05, Math.max(0, t - (s.t ?? t))), on = v ? v.trail || 0 : 0, g = this.glad || 0; s.t = t; s.k = (s.k ?? .9) + ((v ? 1.3 + 1.9 * on + 2.4 * g : .85) - (s.k ?? .9)) * Math.min(1, dt * 3); s.n = (s.n || 0) + dt * s.k * 6.283; s.b ??= 0
       const wide = v ? .15 + .15 * on + .22 * g : .20 * (.25 + .75 * Math.max(0, Math.sin(t * .45)) ** .5), lean = v ? Math.max(-.22, Math.min(.22, v.ay * .020)) : 0; s.b += (lean - s.b) * Math.min(1, dt * 5); s.h.rotation.set(v ? -Math.min(.16, v.speed * .0032) : 0, 0, Math.sin(s.n) * wide + s.b); continue
     }
+    if (s.kind === 'hang') { // a coat hanger on its rail, a tag on its cord: left behind when the car goes, first to arrive when it stops, and never quite still in the wind
+      const dt = Math.min(.05, Math.max(0, t - (s.t ?? t))), q = 9.81 / s.k, air = v ? Math.min(1, v.speed / 45) ** 2 : 0, n = Math.sin(t * 13 + s.side) * .6 + Math.sin(t * 21.7) * .4; s.t = t; s.a ??= 0; s.w ??= 0; s.b ??= 0; s.o ??= 0
+      const ax = v ? v.ax / s.k + air * q * (.30 + .16 * n) : Math.sin(t * .8) * q * .012, ay = v ? (s.side > 0 ? -.35 : -1) * v.ay / s.k : 0
+      s.w += (ax - q * Math.sin(s.a) - s.w * 2.2) * dt; s.a = Math.max(-1.25, Math.min(1.25, s.a + s.w * dt)); s.o += (ay - q * Math.sin(s.b) - s.o * 2.6) * dt; s.b = Math.max(-.9, Math.min(.9, s.b + s.o * dt))
+      s.side > 0 ? s.h.rotation.set(s.a, s.b * .8, 0, 'YXZ') : s.h.rotation.set(s.a, 0, s.b); continue // the hanger turns on its hook, the tag swings
+    }
     if (s.kind === 'vane' || s.kind === 'rock') {
       const dt = Math.min(.05, Math.max(0, t - (s.t ?? t))), vane = s.kind === 'vane'; s.t = t; s.a ??= vane ? .7 : 0; s.w ??= 0
       if (vane) { const gx = 1.9 + Math.sin(t * .37) * 1.1, gz = 1.2 + Math.sin(t * .53 + 2) * 1.6, x = (v ? v.vx : 0) + gx, z = (v ? v.vz : 0) + gz, k = Math.hypot(x, z); let e = Math.atan2(x, z) - (v ? v.yaw : 0) - s.a; e = Math.atan2(Math.sin(e), Math.cos(e)); s.w += (e * Math.min(70, 1 + k * 1.6) - s.w * (.9 + k * .10) + (v ? Math.sin(t * 13) * Math.min(4, k * .10) : 0)) * dt; s.a += s.w * dt; s.h.rotation.y = s.a }
