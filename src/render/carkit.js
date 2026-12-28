@@ -1,6 +1,6 @@
 // Turns an exported car into a handful of draw calls and dresses it in a look (paint, second colour, rims, livery).
 import * as THREE from 'three'
-import { glb, json, once } from '../core/assets.js'
+import { drop, glb, json, once } from '../core/assets.js'
 import { mat, G } from './mat.js'
 import { lean, measure } from '../sim/stance.js'
 
@@ -16,12 +16,13 @@ const SOLID = Object.keys(PAL), LAMPS = ['Head', 'Tail', 'Amber', 'Drl', 'Revers
 const LAMP_COL = [[1, .93, .80], [1, .015, .008], [1, .30, .02], [.82, .92, 1], [.95, .95, .92], [.30, .50, 1]]
 const kindOf = n => n === 'Paint' ? 'paint' : n === 'Paint2' ? 'paint2' : n === 'Glass' ? 'glass' : n === 'Lens' ? 'lens' : n === 'RedLens' ? 'red' : n === 'Plate' ? 'plate' : LAMPS.includes(n) ? 'lamp' : 'solid'
 
-function pack(prims) { // merge primitives into one plain float geometry
+function* packing(prims) { // merge primitives into one plain float geometry, stopping for breath every few thousand corners
   let nv = 0, ni = 0; for (const { g } of prims) { nv += g.attributes.position.count; ni += g.index.count }
   const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), info = new Float32Array(nv * 2), idx = new Uint32Array(ni); let v = 0, k = 0; const p = new THREE.Vector3(), n = new THREE.Vector3(), N = new THREE.Matrix3()
   for (const { g, m, id } of prims) {
     const A = g.attributes; N.getNormalMatrix(m)
     for (let i = 0; i < A.position.count; i++) {
+      if (!(i & 4095)) yield
       p.fromBufferAttribute(A.position, i).applyMatrix4(m).toArray(pos, (v + i) * 3); n.fromBufferAttribute(A.normal, i).applyMatrix3(N).normalize().toArray(nor, (v + i) * 3)
       if (A.uv) { uv[(v + i) * 2] = A.uv.getX(i); uv[(v + i) * 2 + 1] = A.uv.getY(i) } info[(v + i) * 2] = id; info[(v + i) * 2 + 1] = A.color ? A.color.getX(i) : 1
     }
@@ -30,16 +31,21 @@ function pack(prims) { // merge primitives into one plain float geometry
   }
   const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.BufferAttribute(pos, 3)); o.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); o.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); o.setAttribute('info', new THREE.BufferAttribute(info, 2)); o.setIndex(new THREE.BufferAttribute(idx, 1)); return o
 }
-export const loadKit = (id, low = false) => once(`kit:${id}:${low}`, async () => {
+const pack = prims => { const g = packing(prims); let r; do r = g.next(); while (!r.done); return r.value }
+// the same, a few milliseconds at a time, for somebody who is walking about meanwhile
+const packSlowly = async prims => { const g = packing(prims); let r, t = performance.now(); do { if (performance.now() - t > 3) { await new Promise(f => setTimeout(f)); t = performance.now() } r = g.next() } while (!r.done); return r.value }
+export const loadKit = (id, low = false, slowly = false) => once(`kit:${id}:${low}`, async () => {
   const [scene, meta] = await Promise.all([glb(id + (low ? '.low' : '') + '.glb'), json(id + '.json')]); const nodes = {}
   scene.traverse(o => {
     if (!o.isMesh) return; const name = /^(body|driver|wheel_|caliper_|popup_|spin_|roof_)/.test(o.name) ? o.name : o.parent.name, nk = name.replace(/_\d+$/, '')
     const kind = kindOf(o.material.name), id2 = kind === 'lamp' ? LAMPS.indexOf(o.material.name) : Math.max(0, SOLID.indexOf(o.material.name));
     ((nodes[nk] ||= {})[kind] ||= []).push({ g: o.geometry, m: o.matrixWorld, id: id2 })
   })
-  const out = {}; for (const n in nodes) { out[n] = {}; for (const k in nodes[n]) out[n][k] = pack(nodes[n][k]) }
+  const out = {}; for (const n in nodes) { out[n] = {}; for (const k in nodes[n]) out[n][k] = slowly ? await packSlowly(nodes[n][k]) : pack(nodes[n][k]) }
   return { id, meta, nodes: out, low }
 })
+// give the memory of a car back. Whoever still shows it keeps it; it is fetched again when it is wanted again
+export function dropKit(kit) { const f = kit.id + (kit.low ? '.low' : '') + '.glb'; drop(`kit:${kit.id}:${kit.low}`); drop('glb:' + f); for (const n in kit.nodes) for (const k in kit.nodes[n]) kit.nodes[n][k].dispose() }
 
 const AO_F = `float cAO = mix(vInfo.y, 1., uCab); reflectedLight.indirectDiffuse *= cAO * uAmb; reflectedLight.indirectSpecular *= mix(cAO * cAO, 1., .15) * mix(uAmb, 1., .4); reflectedLight.directDiffuse *= mix(cAO, 1., .55) * uSunK; reflectedLight.directSpecular *= uSunK;
 #ifdef USE_CLEARCOAT
@@ -138,6 +144,8 @@ export class CarView {
   }
   lights({ head = 0, tail = 0, brake = 0, rev = 0, amber = 0, drl = 0, glow = 0, heat = 0 }) { const l = this.u.uLamp.value; l[0] = .06 + head; l[1] = .05 + tail + brake; l[2] = .04 + amber; l[3] = .08 + drl; l[4] = .05 + rev; l[5] = this.meta.glow ? 1.15 : .05 + glow; this.u.uHeat.value = heat }
   shade(k) { const m = this.meta; const o = this.sh ||= new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: shadeTexture(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); o.material.opacity = k; o.scale.set(m.w * 1.62, 1, m.len * 1.2); o.position.set(0, .012, m.mid || 0); o.renderOrder = 1; this.group.add(o) }
+  // the room it stands in, for its paint to reflect
+  env(t, k = 1) { for (const n in this.mats) { this.mats[n].envMap = t; this.mats[n].envMapIntensity = k } }
   // seen in a reflection, or not
   mirrored(on) { for (const m of this.full) m.visible = !on; for (const m of this.slim) m.visible = on }
   top(up) { this.roofs?.forEach((g, i) => { g.visible = !!up === !!i }) }

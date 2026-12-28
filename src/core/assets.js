@@ -12,3 +12,5 @@ const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
 const cache = new Map()
 export const once = (key, fn) => { if (!cache.has(key)) cache.set(key, fn().catch(e => { cache.delete(key); throw e })); return cache.get(key) }
 export const glb = name => once('glb:' + name, async () => { const g = await loader.parseAsync(await bytes(name), ''); g.scene.updateMatrixWorld(true); return g.scene })
+// let go of something that can be fetched again
+export const drop = key => cache.delete(key)

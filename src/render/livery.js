@@ -814,3 +814,5 @@ const LIV = {
 }
 const cache = new Map()
 export function livery(name, meta) { const k = name + meta.id; if (!LIV[name]) return null; if (!cache.has(k)) { const S = new Sheet(meta); LIV[name](S); cache.set(k, texture(S.c, { gltf: true })) } return cache.get(k) }
+// a painted scheme is a large picture: let it go when the car has been out of sight for a while
+export function wash(name, model) { const k = name + model, t = cache.get(k); if (t) { cache.delete(k); t.dispose() } }

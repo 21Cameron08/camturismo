@@ -11,7 +11,8 @@ fs.mkdirSync(out, { recursive: true })
 const only = process.argv.slice(2)
 await Promise.all(fs.readdirSync(src).filter(f => !only.length || only.some(o => f.startsWith(o))).map(async f => {
   const p = path.join(src, f), q = path.join(out, f)
-  if (!f.endsWith('.glb')) return fs.copyFileSync(p, q)
+  if (f.endsWith('.npz')) return // working files of the light baker
+  if (!f.endsWith('.glb') || /^(museum|garage)\.glb/.test(f)) return fs.copyFileSync(p, q) // the two buildings are a few hundred corners: kept exact, so that no light shows through a joint
   const doc = await io.read(p); doc.setLogger(new Logger(Verbosity.SILENT))
   if (f.includes('.track.') ) { // kilometre-wide meshes keep float positions so the road stays exact
     await doc.transform(weld(), prune({ keepAttributes: true }), reorder({ encoder: MeshoptEncoder }), quantize({ pattern: /^(NORMAL|COLOR)/, quantizeNormal: 10, quantizeColor: 8 }))
