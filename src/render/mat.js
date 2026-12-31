@@ -14,7 +14,7 @@ const HAZE_F = `{ vec3 hv = vWP - cameraPosition; float hd = length(hv); vec3 hr
   float hk = uHaze.x * exp(-max(min(cameraPosition.y, vWP.y) - uHaze.y, 0.) / uHaze.z); float hf = 1. - exp(-hd * hk * (1. + hd * hk * .6));
   float hs = pow(max(dot(hr, uSun), 0.), 6.); gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(uHorizon, uSunCol, hs * uHaze.w), hf); }`
 let uid = 0
-// patch keys: uniforms, defines, vHead, vMain (after begin_vertex), vNormal, fHead, fColor, fRough, fNormal, fEmis, fAO, fEnd
+// patch keys: uniforms, defines, vHead, vMain (after begin_vertex), vNormal, fHead, fColor, fRough, fNormal, fEmis, fLit, fAO, fEnd
 export function mat(Type, params, p = {}, haze = true) {
   const m = new Type(params), key = 'ct' + (p.key || uid++) + haze
   m.onBeforeCompile = s => {
@@ -29,6 +29,7 @@ export function mat(Type, params, p = {}, haze = true) {
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\n${p.fMetal || ''}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${p.fNormal || ''}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${p.fEmis || ''}`)
+      .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>\n${p.fLit || ''}`)
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>\n${p.fAO || ''}`)
       .replace('#include <opaque_fragment>', `${p.fOut || ''}\n#include <opaque_fragment>\n${p.fEnd || ''}`)
       .replace('#include <fog_fragment>', '').replace('#include <tonemapping_fragment>', `${haze ? HAZE_F : ''}\n${p.fPost || ''}\n#include <tonemapping_fragment>`)

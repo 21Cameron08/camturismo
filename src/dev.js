@@ -8,12 +8,13 @@ window.shot = async o => {
   if (o.car) {
     await document.fonts.ready; const m = window.mus ||= new Museum(stage, o.theme || 'gallery'); if (m.theme !== (o.theme || 'gallery')) m.build(o.theme || 'gallery')
     const kit = await loadKit(o.car, !!o.low), look = o.look || (await import('./render/look.js')).lookOf(o.ed || o.car, o.paint || 0, kit.meta)
-    const v = new CarView(kit, look, { driver: !!o.driver }); v.lights({ drl: 1.5, head: o.head || 0, tail: o.tail || 0 }); v.popups(o.pop || 0); m.show(v); m.dress(o.dress || { colour: '#7a1f24', title: o.car, sub: 'Cam Turismo' })
+    if (o.fx) look.fx = o.fx; const v = new CarView(kit, look, { driver: !!o.driver }); window.cv = v; if (o.win === 0) v.windows(false); v.lights({ drl: 1.5, head: o.head || 0, tail: o.tail || 0 }); v.popups(o.pop || 0); m.show(v); m.dress(o.dress || { colour: '#7a1f24', title: o.car, sub: 'Cam Turismo' })
     const p = VIEWS[o.v || 'f34']; const k = kit.meta.len / 4.4 * (o.zoom || 1); cam.position.set(p[0] * k, p[1] * (o.zoom || 1) + .14, p[2] * k); cam.lookAt(0, p[3] + .14, (o.v === 'nose' || o.v === 'wheel') ? kit.meta.len * .28 : o.v === 'tail' ? -kit.meta.len * .3 : 0); if (o.eye) { cam.position.set(...o.eye); cam.lookAt(...o.aim) } cam.updateProjectionMatrix()
     stage.grade({ uTone: 0, uExp: m.T.exposure, bloom: { strength: .10, radius: .5, threshold: 1.5 } }); m.update(0, cam); stage.render(m.scene, cam); m.update(0, cam); stage.render(m.scene, cam); return stage.renderer.info.render
   }
   return (await import('./devtrack.js')).shot(stage, cam, o)
 }
+window.again = () => { const m = window.mus; m.update(0, cam); stage.render(m.scene, cam) }
 window.ready = true
 // Cut-out photographs for the catalogue: rendered on white and on black, difference gives the transparency
 window.thumb = async (ed, paint = 0, W = 460, H = 260) => {
