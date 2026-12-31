@@ -38,10 +38,11 @@ export class Crowd {
     const { P } = this, p = s.pose, R = P.rooms[s.room], leg = s.kind === 'legend', a = (this.rnd() - .5) * 1.5 + (leg ? .5 : -.35) * R.k * 0, r = (p ? max(p.l, p.w) : 2.2) + .9 + this.rnd() * 1.1, cx = p?.cx ?? s.at[0], cz = p?.cz ?? s.at[1]; const mx = R.at(s.u, 0), bx = atan2(mx[0] - cx, mx[1] - cz) + a, q = Plan.step(P, this.solid_, cx + sin(bx) * r, cz + cos(bx) * r, cx + sin(bx) * r, cz + cos(bx) * r, .3); return { x: q[0], z: q[1], face: atan2(cx - q[0], cz - q[1]) }
   }
   // what there is to look at from here without going through a shut door
+  // and two to a car is company: rooms with more than that are left for later
   choice(v, me, first) {
-    const { P, house } = this, R = P.rooms, here = R.find(r => r.cell === v.cell), full = r => r.slots.filter(s => s.uid != null); let to = null
-    if (here && (this.rnd() < .72 || !(here.t > .95)) && !first) { const L = full(here); to = L[floor(this.rnd() * L.length)] }
-    if (!to) { const open = R.filter(r => r.open && r !== here && (first || r.t > .95) && full(r).length && (first || hypot(r.door[0] - v.x, r.z0 - v.z) < 34)); if (open.length && this.rnd() < .85) { const r = open[floor(this.rnd() * open.length)], L = full(r); to = L[floor(this.rnd() * L.length)] } }
+    const { P, house } = this, R = P.rooms, here = R.find(r => r.cell === v.cell), full = r => r.slots.filter(s => s.uid != null); let to = null; const room = r => this.all.filter(o => o !== v && (o.way && o.goal?.s ? o.goal.s.room === r.i : o.cell === r.cell)).length < full(r).length * 2
+    if (here && (this.rnd() < .72 && room(here) || !(here.t > .95)) && !first) { const L = full(here); to = L[floor(this.rnd() * L.length)] }
+    if (!to) { const open = R.filter(r => r.open && r !== here && (first || r.t > .95) && full(r).length && room(r) && (first || hypot(r.door[0] - v.x, r.z0 - v.z) < 34)); if (open.length && this.rnd() < .85) { const r = open[floor(this.rnd() * open.length)], L = full(r); to = L[floor(this.rnd() * L.length)] } }
     if (to) return { ...this.view(to), s: to }
     // else about the arms and the hall: at a door, on the way, or round the plinth
     if (here) { const p = here.at(2 + this.rnd() * 5, (this.rnd() - .5) * 3); return { x: p[0], z: p[1], face: this.rnd() * 6 } }
@@ -50,17 +51,21 @@ export class Crowd {
   }
   // everybody somewhere sensible, as if they had been here all along
   settle(me, slots) {
-    this.slots = slots; this.fix(); const R = this.P.rooms, act = R.filter(r => r.near && r.open); for (const v of this.all) { let q = null; const here = R.find(r => r.cell === me.cell), pool = here && v.i % 3 !== 2 ? [here] : act.length ? act : R.filter(r => r.open); if (pool.length && (v.i % 4 !== 3 || here)) { const L = pool[floor(this.rnd() * pool.length)].slots.filter(s => s.uid != null); if (L.length) q = this.view(L[floor(this.rnd() * L.length)]) } q ||= this.choice({ x: me.x, z: me.z, cell: 'hall' }, me); this.place(v, q); for (let i = 0; i < 8 && (hypot(v.x - me.x, v.z - me.z) < 3.2 || this.all.some(o => o !== v && o.i < v.i && hypot(o.x - v.x, o.z - v.z) < .8)); i++) this.place(v, this.choice(v, me)) }
+    this.slots = slots; this.fix(); const R = this.P.rooms, act = R.filter(r => r.near && r.open); for (const v of this.all) { let q = null; const here = R.find(r => r.cell === me.cell), pool = here && v.i % 3 !== 2 && v.i < here.slots.filter(s => s.uid != null).length * 3 ? [here] : act.length ? act : R.filter(r => r.open); if (pool.length && (v.i % 4 !== 3 || here)) { const L = pool[floor(this.rnd() * pool.length)].slots.filter(s => s.uid != null); if (L.length) q = this.view(L[floor(this.rnd() * L.length)]) } q ||= this.choice({ x: me.x, z: me.z, cell: 'hall' }, me); this.place(v, q); for (let i = 0; i < 8 && (hypot(v.x - me.x, v.z - me.z) < 3.2 || this.blocks(v, me) || this.all.some(o => o !== v && o.i < v.i && hypot(o.x - v.x, o.z - v.z) < .8)); i++) this.place(v, this.choice(v, me)) }
   }
+  // in the way of what you are looking at
+  blocks(v, me) { const x = v.x - me.x, z = v.z - me.z, d = hypot(x, z); return d < 6.5 && abs(wrap(atan2(x, z) - atan2(-sin(me.yaw), -cos(me.yaw)))) < .20 + .32 / max(d, .7) }
   place(v, q) { v.x = q.x; v.z = q.z; v.yaw = q.face; v.face = q.face; v.v = 0; v.a = 0; v.way = null; v.wait = 3 + this.rnd() * 16; v.cell = this.house.cellAt(v.x, v.z) }
   fix() { this.solid_ = [...this.house.things]; for (const s of this.slots) if (s.pose && s.uid != null) this.solid_.push({ x: s.pose.cx, z: s.pose.cz, yaw: s.pose.yaw, l: s.pose.l, w: s.pose.w }) }
+  // somebody has sounded a horn. People look
+  hear(s) { const p = s.pose; if (p) for (const v of this.all) if (v.cell === s.cell && this.rnd() < .8) { v.way = null; v.face = atan2(p.cx - v.x, p.cz - v.z); v.wait = 2.5 + this.rnd() * 4 } }
   solid(me) { const L = []; for (const v of this.all) if (abs(v.x - me.x) < 2 && abs(v.z - me.z) < 2) L.push({ x: v.x, z: v.z, r: .20 }); return L }
   update(dt, me, vis, slots) {
     this.slots = slots; this.t = (this.t || 0) + dt; if (!this.fixed || this.t - this.fixed > .5) { this.fixed = this.t; this.fix() }
     for (const v of this.all) {
       const far = hypot(v.x - me.x, v.z - me.z), seen = vis?.has(v.cell); // those out of sight and far behind come back to where the visitor is
       if (!seen && far > 40) { v.lost = (v.lost || 0) + dt; if (v.lost > 4 + v.i % 5) { v.lost = 0; const L = this.P.rooms.filter(r => r.open && r.near && !vis?.has(r.cell)); if (L.length) { const r = L[floor(this.rnd() * L.length)], F = r.slots.filter(s => s.uid != null); if (F.length) this.place(v, this.view(F[floor(this.rnd() * F.length)])) } } }
-      if (!v.way) { v.wait -= dt; if (far < .85 && v.wait > .4) v.wait = .4; const d = wrap(v.face - v.yaw); v.yaw += d * (1 - Math.exp(-dt * 3)); v.v = 0; if (v.wait <= 0) { const q = this.choice(v, me); v.goal = q; v.way = Plan.route(this.P, [v.x, v.z], [q.x, q.z]).slice(1); v.stuck = 0; v.life = 0 } }
+      if (!v.way) { v.wait -= dt; if (far < .85 && v.wait > .4) v.wait = .4; if (v.wait > 1.4 && me.still > .5 && this.blocks(v, me)) v.wait = .3 + this.rnd() /* excuse me */; const d = wrap(v.face - v.yaw); v.yaw += d * (1 - Math.exp(-dt * 3)); v.v = 0; if (v.wait <= 0) { let q = this.choice(v, me); for (let i = 0; i < 6 && this.blocks(q, me); i++) q = this.choice(v, me); v.goal = q; v.way = Plan.route(this.P, [v.x, v.z], [q.x, q.z]).slice(1); v.stuck = 0; v.life = 0 } }
       else {
         const g = v.way[0], dx = g[0] - v.x, dz = g[1] - v.z, d = hypot(dx, dz), last = v.way.length === 1; v.life += dt; if (d < (last ? .12 : .55)) { v.way.shift(); if (!v.way.length) { v.way = null; v.face = v.goal.face; v.wait = 6 + this.rnd() * 15 } }
         else {
@@ -81,5 +86,5 @@ export class Crowd {
     }
     for (const k of KINDS) { const S = this.sets[k], c = min((n[k] ?? -1) + 1, S.o.instanceMatrix.count); S.o.count = c; S.o.visible = c > 0; if (c) { S.o.instanceMatrix.needsUpdate = S.st.needsUpdate = S.dy.needsUpdate = true } } this.sh.count = sh; this.sh.visible = sh > 0; this.sh.instanceMatrix.needsUpdate = true
   }
-  dispose() { for (const k of KINDS) this.sets[k].o.dispose(); this.m.dispose(); this.sh.material.map.dispose(); this.sh.dispose() }
+  dispose() { for (const k of KINDS) { const o = this.sets[k].o; o.removeFromParent(); o.dispose(); o.geometry.dispose() } this.m.dispose(); this.sh.material.map.dispose(); this.sh.dispose() }
 }

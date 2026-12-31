@@ -8,7 +8,7 @@
     "build": "vite build && node tools/single.mjs",
     "preview": "vite preview",
     "assets": "node tools/assets.mjs",
-    "pictures": "node tools/pictures.mjs thumbs && node tools/pictures.mjs posters",
+    "pictures": "node tools/pictures.mjs thumbs && node tools/pictures.mjs posters && node tools/pictures.mjs doors",
     "test": "node --test test/*.test.mjs"
   },
   "dependencies": {

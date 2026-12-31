@@ -1,4 +1,4 @@
-import '@fontsource-variable/bodoni-moda'; import '@fontsource-variable/bodoni-moda/wght-italic.css'; import '@fontsource-variable/archivo/standard.css'; import './ui/style.css'; import './ui/turismo.css'; import './ui/mobile.css'
+import '@fontsource-variable/bodoni-moda'; import '@fontsource-variable/bodoni-moda/wght-italic.css'; import '@fontsource-variable/archivo/standard.css'; import './ui/style.css'; import './ui/turismo.css'; import './ui/mobile.css'; import './ui/stroll.css'
 import { Stage } from './render/stage.js'; import { Pace } from './render/pace.js'; import { fonts } from './render/signs.js'; import { json } from './core/assets.js'; import { menuPad, flush } from './core/input.js'; import { touch } from './core/touch.js'
 import * as A from './core/audio.js'
 import { Hall } from './game/hall.js'; import { Race } from './game/race.js'; import { tuned } from './game/field.js'; import { tuneOf, load } from './game/state.js'; import { MODELS, edition } from './data/cars.js'; import { TRACKS, WX } from './data/events.js'
@@ -22,7 +22,7 @@ async function loading(o) {
   const ev = o.event, T = TRACKS[ev.track], el = document.createElement('section'); el.className = 'load'; el.innerHTML = `<div><h1>${T.name}</h1><p style="margin-top:16px;font-size:18px">${T.where}. ${WX[ev.weather]}.</p></div><div><p class="tip">${o.free ? MODELS[edition(o.car.id).model].feel : T.blurb}</p><p class="tip" style="margin-top:14px;color:var(--soft)">${tip}</p><div class="bar"><i></i></div><p style="margin-top:8px;color:var(--soft)" class="st"></p></div>`; root.innerHTML = ''; root.append(el); const bar = el.querySelector('i'), st = el.querySelector('.st'); await new Promise(r => setTimeout(r, 30)); return { step(k, t) { bar.style.width = k * 100 + '%'; if (t) st.textContent = t }, done() { bar.style.width = '100%'; el.remove() } }
 }
 async function startRace(o, back) {
-  if (busy) return; busy = true; if (autoQ && pace.heavy) { pace.heavy = false; const q = stage.quality === 'high' ? 'medium' : 'low'; if (q !== stage.quality) { stage.auto = q; quality('auto') } } app.hidden = true; A.music(null); const L = await loading(o), S = app.S.settings
+  if (busy) return; busy = true; if (autoQ && pace.heavy) { pace.heavy = false; const q = stage.quality === 'high' ? 'medium' : 'low'; if (q !== stage.quality) { stage.auto = q; quality('auto') } } app.hidden = true; app.endWalk(); A.music(null); const L = await loading(o), S = app.S.settings
   try {
     race = await Race.load(stage, { ...o, settings: S, hud: null, onEnd: res => endRace(o, back, res), onPause: () => pause(true) }, (k, t) => L.step(k, t)); L.step(1); race.world.scene.updateMatrixWorld(true); race.draw(0); L.done(); root.innerHTML = ''; hud = new Hud(root, race); race.o.hud = hud; race.sound(); if (autoQ) { pace.enter(o.event.track); stage.step(pace.rung) } A.music(o.event.track === 'yorugawa' ? 'city' : 'forest'); flush(); race.t = 0; race.cur = { o, back }
   } catch (e) { console.error(e); L.done(); race?.dispose(); race = null; app.hidden = false; back(null); app.toast('That circuit would not open. Please try again.') } busy = false
@@ -31,7 +31,7 @@ function leave() { hud?.dispose(); hud = null; race?.dispose(); race = null; app
 function endRace(o, back, res) { leave(); back(o.free ? null : res) }
 function pause(on) { if (!race) return; race.paused = on; pace.clear(60); app.hidden = !on; app.pause(on, race); A.musicDuck(on ? .35 : 1); if (A.ctx()) race.ears?.concat(race.near || []).forEach(e => e.e.g.gain.setTargetAtTime(0, A.ctx().currentTime, .05)); if (on) race.shore?.mute(true); else flush() }
 const hooks = {
-  spec, quality, race: startRace, resume: () => pause(false), live: s => { race.me.v.opt.tc = s.tc; race.me.v.manual = s.manual && !race.me.v.spec.jet },
+  spec, quality, race: startRace, pace: k => { if (autoQ && !race) { pace.enter(k); stage.step(pace.rung) } }, resume: () => pause(false), live: s => { race.me.v.opt.tc = s.tc; race.me.v.manual = s.manual && !race.me.v.spec.jet },
   restart: () => { const c = race.cur; pause(false); leave(); startRace(c.o, c.back) }, quit: () => { const c = race.cur; pause(false); leave(); c.back(null) },
 }
 function frame(now) {
@@ -42,8 +42,8 @@ function frame(now) {
 }
 async function boot() {
   const n = 900, a = v => Array(n).fill(v); flat = new Track({ n, length: n * 4, ds: 4, name: 'flat', env: 'forest', corners: [], sectors: [], kerbs: [], x: Array.from({ length: n }, (_, i) => i * 4), y: a(0), z: a(0), w: a(20), bl: a(30), br: a(30), bank: a(0), rl: a(0), rk: a(0) })
-  const [, thumbs, posters] = await Promise.all([fonts(), json('thumbs.json'), json('posters.json')]); const save = load()?.settings || {}
-  stage = new Stage(canvas, 'high'); const want = Q.get('q') || save.quality || 'auto'; hall = new Hall(stage, save.theme || 'gallery'); hall.grade(); app = new App(root, hall, { thumbs, posters }, hooks); pace.enter('hall'); quality(want); app.go('title')
+  const [, thumbs, posters, doors] = await Promise.all([fonts(), json('thumbs.json'), json('posters.json'), json('doors.json').catch(() => null)]); const save = load()?.settings || {}
+  stage = new Stage(canvas, 'high'); const want = Q.get('q') || save.quality || 'auto'; hall = new Hall(stage, save.theme || 'gallery'); hall.grade(); app = new App(root, hall, { thumbs, posters, doors }, hooks); pace.enter('hall'); quality(want); app.go('title')
   let d = null; addEventListener('pointerdown', e => { if (!race && !e.target.closest('button,.plac,.sheet,.top')) d = [e.clientX, e.clientY] }); addEventListener('pointermove', e => { if (d) { hall.look((e.clientX - d[0]) * .006, (e.clientY - d[1]) * .002); d = [e.clientX, e.clientY] } }); addEventListener('pointerup', () => { d = null }); root.style.pointerEvents = 'none'
   addEventListener('keydown', e => { if (e.code === 'Escape' && race?.paused) pause(false) }); document.addEventListener('visibilitychange', () => { if (document.hidden) { app.save(); if (race && race.state !== 'finish' && !race.paused) pause(true) } })
   matchMedia('(orientation: portrait)').addEventListener('change', e => { if (touch.on && e.matches && race && race.state !== 'finish' && !race.paused) { pause(true); app.toast('Turn the phone sideways, then carry on') } })

@@ -73,12 +73,13 @@ export function step(P, things, x, z, nx, nz, r) {
 // a good place to look at a slot from, and the spot to look at
 export function lookout(P, slot, meta = { len: 4.3, w: 1.75, h: 1.3 }) {
   const s = stand(P, slot, meta), big = Math.max(0, meta.len - 4.4) * .5 + Math.max(0, (meta.h || 1.3) - 1.8) * .8
-  if (P.kind === 'garage') { const I = P.info; if (slot.out) return { x: I.VIEW[0], z: I.VIEW[1], tx: s.cx, tz: s.cz }; return { x: slot.side * -Math.min(I.LANE, .9 + big), z: s.cz + 1.9, tx: s.cx, tz: s.cz } }
-  const R = P.rooms[slot.room], [x, z] = slot.kind === 'legend' ? R.at(slot.u - 2.9, -1.2 - big * .6) : R.at(slot.u - 2.5, .62 + big * .6); return { x, z, tx: s.cx, tz: s.cz }
+  if (P.kind === 'garage') { const I = P.info; if (slot.out) return { x: I.VIEW[0], z: I.VIEW[1], tx: s.cx, tz: s.cz }; return { x: slot.side * -Math.min(1.15, .9 + big), z: s.cz + 1.9 + big * .5, tx: s.cx, tz: s.cz } }
+  const R = P.rooms[slot.room], [x, z] = slot.kind === 'legend' ? R.at(slot.u - 2.8 - big * .35, -.75) : R.at(slot.u - 2.4 - big * .5, .62 - slot.side * big * .4); return { x, z, tx: s.cx, tz: s.cz }
 }
 // the way from one place to another through the doors, as corners to walk round
 export function route(P, a, b) {
-  if (P.kind === 'garage') return [a, b]; const I = P.info, room = q => P.rooms.find(r => r.open && inside({ x0: Math.min(r.x0, r.x0 + r.k * r.D), x1: Math.max(r.x0, r.x0 + r.k * r.D), z0: r.z0 - I.RZ, z1: r.z0 + I.RZ }, q[0], q[1], 0)), A = room(a), B = room(b); if (A && A === B) return [a, b]
+  const I = P.info; if (P.kind === 'garage') { const f = q => q[1] < I.Z0; if (f(a) !== f(b)) return [a, [0, I.Z0 - .8], [0, I.Z0 + 1], b]; return f(a) || Math.abs(a[1] - b[1]) < 7 ? [a, b] : [a, [0, a[1] + Math.sign(b[1] - a[1]) * 2.4], [0, b[1] - Math.sign(b[1] - a[1]) * 2.4], b] }
+  const room = q => P.rooms.find(r => r.open && inside({ x0: Math.min(r.x0, r.x0 + r.k * r.D), x1: Math.max(r.x0, r.x0 + r.k * r.D), z0: r.z0 - I.RZ, z1: r.z0 + I.RZ }, q[0], q[1], 0)), A = room(a), B = room(b); if (A && A === B) return [a, b]
   const out = [a]; if (A) { out.push(A.at(1.6, 0), [A.k * 2.2, A.z0]) } const from = out[out.length - 1], z1 = B ? B.z0 : b[1], round = z => Math.abs(z) < I.HZ
   if (!A && round(a[1]) || !B && round(b[1]) || (A ? A.s : Math.sign(a[1])) !== (B ? B.s : Math.sign(b[1]))) { // past the plinth in the middle of the hall, on the side that is nearer
     const k = (from[0] + (B ? B.k : b[0])) >= 0 ? 1 : -1, za = from[1], sa = Math.sign(za) || 1; if (Math.abs(za) > I.HZ) out.push([k * 1.6, sa * (I.HZ + .5)]); if (Math.min(za, z1) < 2 && Math.max(za, z1) > -2) out.push([k * 4.7, clamp(za, -3, 3)], [k * 4.7, clamp(z1, -3, 3)]); if (Math.abs(z1) > I.HZ) out.push([k * 1.6, Math.sign(z1) * (I.HZ + .5)])

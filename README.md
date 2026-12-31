@@ -19,6 +19,8 @@ Open **`dist/Cam Turismo.html`** by double-click after a build. It is one file w
 
 **Two styles, one game.** Settings, Style: *Museum* (the default) or *Turismo*, a dark studio with a main menu. Same save, cars, races and stories. In Turismo, Settings also offers the main menu as your garage or as a map of the circuits.
 
+**Walk round your cars.** The first tile in your row of cars. In Museum style it opens the museum on foot: a room for every marque, more of them as you collect, and visitors. In Turismo it opens your garage. Walk with W A S D or the left stick, look with the mouse or the right stick, Enter for a car's card, E and Q for the next and the last one, M for the plan, H for the horn. You can sit in every car.
+
 **On a phone.** Settings, Mobile mode: *On*. It is off until you switch it on; the game never decides by itself. Tilt the phone like a steering wheel, accelerate with the right pedal, brake with the left. Every page and the race display are laid out again for a small screen, in either style. Tilt needs the page to come from a secure address (https), and an iPhone asks once for permission. Without tilt there are two arrows instead. The setting belongs to the device: a save carried over from another one does not change it.
 
 If it feels slow, choose Medium or Low under Settings, Picture. Automatic steps down by itself.
@@ -41,15 +43,16 @@ pip install bpy==5.3.1 shapely scipy
 python blender/build.py hachi --export            # one car from blender/cars
 (cd blender && python -m tracks.stillwald)        # one track from blender/tracks
 (cd blender && python -m tracks.props)            # trees, houses, boats, crowds
+python blender/halls/museum.py 64 room3          # light for one part of the walk-through museum (garage.py for the garage)
 npm run assets                       # compress into public/assets
 npm run pictures                     # catalogue cut-outs and posters, with `npm run dev` running
 ```
 
 ## Where things live
 
-- `blender/kit` modelling toolkit, `blender/cars`, `blender/tracks`
+- `blender/kit` modelling toolkit, `blender/cars`, `blender/tracks`, `blender/halls` the walk-through museum and garage
 - `src/sim` driving physics, AI and track geometry, free of any graphics
-- `src/game` economy, auctions, races, the hall
+- `src/game` economy, auctions, races, the hall, walking round
 - `src/render` materials, lighting, weather, effects
 - `src/data` every car, marque, event and story
 - `src/ui` screens and race display

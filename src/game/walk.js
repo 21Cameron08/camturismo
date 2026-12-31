@@ -23,7 +23,7 @@ class Fleet {
   async bring(s, full) {
     const c = this.w.S.owned.find(o => o.uid === s.uid), model = EDITIONS[s.id].model, gen = this.w.gen; if (!c) return; await this.meta(s)
     const low = await this.kit(model, true), kit = full ? await this.kit(model, false) : low; if (this.w.gone || gen !== this.w.gen) return; const look = lookOf(s.id, c.paint, kit.meta), v = new CarView(kit, look, full ? { slim: low } : {}), D = this.w.house.dark
-    v.full_ = full; v.top(this.w.roof); v.lights({ drl: 1.4, head: D ? 1.2 : 0, tail: D ? .6 : .1 }); v.popups(D ? 1 : 0); v.shade(D ? .80 : .62); const p = s.pose ||= Plan.stand(this.w.P, s, kit.meta); v.group.position.set(p.x, p.y, p.z); v.group.rotation.y = p.yaw; v.group.updateMatrixWorld()
+    v.full_ = full; v.top(this.w.roof); v.lights({ drl: 1.4, head: D ? 1.2 : 0, tail: D ? .6 : .1 }); v.popups(D ? 1 : 0); v.shade(D ? .80 : .92); this.feet(v); const p = s.pose ||= Plan.stand(this.w.P, s, kit.meta); v.group.position.set(p.x, p.y, p.z); v.group.rotation.y = p.yaw; v.group.updateMatrixWorld()
     const e = this.w.house.envFor(s); v.env(e.t, e.k); const old = this.on.get(s); const o = { v, full, kits: full ? [kit, low] : [low], look, s, k: old ? old.k : 0 }; this.dress(o); this.w.scene.add(v.group); this.on.set(s, o); if (old) this.away(old); this.w.shadow = true
   }
   async kit(id, low) { const k = await loadKit(id, low, true); const i = this.kits.indexOf(k); if (i >= 0) this.kits.splice(i, 1); this.kits.push(k); return k }
@@ -31,12 +31,17 @@ class Fleet {
   // put away: the car, then its paint scheme if nothing else is wearing it, then models nobody has looked at for longest
   clear(s) { const o = this.on.get(s); if (!o) return; this.on.delete(s); this.away(o); const L = lookData(s.id, 0).livery; if (L && ![...this.on.values()].some(q => q.s.id === s.id)) wash(L, EDITIONS[s.id].model) }
   tidy() { const used = new Set([...this.on.values()].flatMap(o => o.kits)), spare = this.kits.filter(k => !k.low && !used.has(k)); while (spare.length > 3) { const k = spare.shift(); this.kits.splice(this.kits.indexOf(k), 1); if (k !== this.w.keep?.()) dropKit(k) } }
-  dress(o) { const q = this.w.house.lightFor(o.s) * o.k; o.v.u.uAmb.value = q; o.v.u.uSunK.value = q; if (o.v.sh) o.v.sh.material.opacity = (this.w.house.dark ? .80 : .62) * min(1, q * 1.4) }
+  dress(o) { const q = this.w.house.lightFor(o.s) * o.k; o.v.u.uAmb.value = q; o.v.u.uSunK.value = q; if (o.v.sh) o.v.sh.material.opacity = (this.w.house.dark ? .80 : .92) * min(1, q * 1.4) }
   update(dt) {
     const L = this.sort(); for (const [s, o] of this.on) { if (!s.near) { this.clear(s); continue } if (o.full && !s.fine && s.d > 12) { const low = o.kits[1]; this.swapDown(s, o, low) } o.k = min(1, o.k + dt * 1.6); this.dress(o) }
     if (!this.busy) { const job = this.next(L); if (job) { this.busy = true; job().catch(e => { console.error(e) }).finally(() => { this.busy = false; this.tidy() }) } }
   }
-  swapDown(s, o, low) { const v = new CarView(low, o.look, {}); v.full_ = false; v.top(this.w.roof); const D = this.w.house.dark, p = s.pose; v.lights({ drl: 1.4, head: D ? 1.2 : 0, tail: D ? .6 : .1 }); v.popups(D ? 1 : 0); v.shade(.6); v.group.position.set(p.x, p.y, p.z); v.group.rotation.y = p.yaw; const e = this.w.house.envFor(s); v.env(e.t, e.k); const n = { v, full: false, kits: [low], look: o.look, s, k: o.k }; this.dress(n); this.w.scene.add(v.group); this.on.set(s, n); this.away(o) }
+  swapDown(s, o, low) { const v = new CarView(low, o.look, {}); v.full_ = false; v.top(this.w.roof); const D = this.w.house.dark, p = s.pose; v.lights({ drl: 1.4, head: D ? 1.2 : 0, tail: D ? .6 : .1 }); v.popups(D ? 1 : 0); v.shade(.6); this.feet(v); v.group.position.set(p.x, p.y, p.z); v.group.rotation.y = p.yaw; const e = this.w.house.envFor(s); v.env(e.t, e.k); const n = { v, full: false, kits: [low], look: o.look, s, k: o.k }; this.dress(n); this.w.scene.add(v.group); this.on.set(s, n); this.away(o) }
+  // seen from this close a tyre needs a dark patch of its own where it meets the floor. All of them go into the one shadow
+  feet(v) {
+    const m = v.meta, w = m.w * 1.62, l = m.len * 1.2, z0 = m.mid || 0, P = [], U = [], X = [], quad = (x, z, a, b, y) => { const i = P.length / 3; for (const [p, q] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { P.push((x + p * a) / w, y, (z - z0 + q * b) / l); U.push((p + 1) / 2, (q + 1) / 2) } X.push(i, i + 3, i + 2, i, i + 2, i + 1) }
+    quad(0, z0, w / 2, l / 2, 0); for (const a of m.axles) for (const s of [1, -1]) quad(a.y * s, a.x, (a.w || .2) * .95, a.r * .86, .002); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(X); v.sh.geometry.dispose(); v.sh.geometry = g
+  }
   settled(s) { return !!this.on.get(s) }
 }
 
@@ -51,7 +56,7 @@ export class Walk {
   }
   // where to begin: in front of a car, or in the entrance
   async begin(at, onStep = () => {}) {
-    const s = at != null && this.slots.find(q => q.uid === at) || null, q = s ? await this.lookout(s) : this.house.entrance(); this.put(q); this.house.settle(this.me); for (const s of this.slots) if (s.uid != null && s.id) this.fleet.meta(s).then(m => { s.pose ||= Plan.stand(this.P, s, m) }); this.tick(0); let n = 0; const L = () => this.slots.filter(q => q.uid != null && q.near && (q.cell === this.me.cell || q.d < 14)), all = max(1, min(6, L().length))
+    const s = at != null && this.slots.find(q => q.uid === at) || null, q = s ? await this.lookout(s) : this.o.spot || this.house.entrance(); this.put(q); this.house.settle(this.me); for (const s of this.slots) if (s.uid != null && s.id) this.fleet.meta(s).then(m => { s.pose ||= Plan.stand(this.P, s, m) }); this.tick(0); let n = 0; const L = () => this.slots.filter(q => q.uid != null && q.near && (q.cell === this.me.cell || q.d < 14)), all = max(1, min(6, L().length))
     for (let i = 0; i < 400 && L().slice(0, 6).some(q => !this.fleet.settled(q)); i++) { this.fleet.update(0); await new Promise(r => setTimeout(r, 10)); const k = L().filter(q => this.fleet.settled(q)).length; if (k !== n) { n = k; onStep(.5 + .4 * min(1, k / all)) } }
     for (const o of this.fleet.on.values()) o.k = 1; this.house.settle(this.me, this.slots); const r = this.stage.renderer; r.setRenderTarget(this.stage.rt); const all_ = r.compileAsync(this.scene, this.cam); r.setRenderTarget(null); await all_; onStep(.97); if (s) this.near = s
   }
@@ -70,17 +75,18 @@ export class Walk {
   at(C, d) { d = clamp(d, 0, C[C.length - 1].at); let i = 1; while (i < C.length - 1 && C[i].at < d) i++; const a = C[i - 1], b = C[i] || a, t = b.at > a.at ? (d - a.at) / (b.at - a.at) : 1; return [lerp(a.x, b.x, t), lerp(a.z, b.z, t)] }
   ride(dt) {
     const T = this.trip, me = this.me; if (T.hop) { T.k += dt * 3.4; if (T.k >= 1 && !T.done) { T.done = 1; this.put(T.hop); this.house.settle(me) } this.fade = T.k < 1 ? 1 - T.k : min(1, T.k - 1); if (T.k >= 2) { this.fade = 1; this.trip = null; T.then?.() } return }
-    const left = T.len - T.at, top = min(7.5, 2.2 + T.len * .28); T.v = min(T.v + dt * 7, top, Math.sqrt(max(0, 2 * 4.2 * left)) + .12); T.at += T.v * dt; let x = 0, z = 0; for (let i = -2; i <= 2; i++) { const p = this.at(T.C, T.at + i * min(.7, T.len * .12, max(.01, left * .5), max(.01, T.at * .5))); x += p[0] / 5; z += p[1] / 5 } // the corners cut a little, as anybody would
+    const left = T.len - T.at, top = min(7.5, 2.2 + T.len * .28); T.v = min(T.v + dt * 7, top, Math.sqrt(max(0, 2 * 4.2 * left)) + .12); T.at += T.v * dt; let x = 0, z = 0; for (let i = -2; i <= 2; i++) { const p = this.at(T.C, T.at + i * min(.7, T.len * .12, max(.01, left * .5), max(.01, T.at * .5))); x += p[0] / 5; z += p[1] / 5 } /* the corners cut a little, as anybody would, and never through a car */ [x, z] = Plan.step(this.P, T.round ||= this.things(T.q.s), x, z, x, z, .30)
     const dx = x - me.x, dz = z - me.z, end = clamp(1 - left / min(5, T.len * .7 + .01), 0, 1), e = end * end * (3 - 2 * end); me.vx = me.vz = 0; me.step += hypot(dx, dz); me.x = x; me.z = z; const ahead = this.at(T.C, T.at + 1.6), go = hypot(ahead[0] - x, ahead[1] - z) > .3 ? atan2(-(ahead[0] - x), -(ahead[1] - z)) : T.q.yaw; const to = go + wrap(T.q.yaw - go) * e, k = 1 - exp(-dt * (2.6 + 3 * e)); me.yaw += wrap(to - me.yaw) * k; me.pitch = lerp(me.pitch, (T.q.pitch ?? 0) * e, k)
     if (left < .02) { me.x = T.q.x; me.z = T.q.z; if (abs(wrap(T.q.yaw - me.yaw)) < .02) { this.trip = null; T.then?.() } }
   }
   look(dx, dy) { if (this.mode === 'sit') { this.sy = clamp(this.sy + dx, -1.35, 1.35); this.sp = clamp(this.sp + dy, -.55, .5); return } if (this.trip && !this.trip.hop) this.trip = null; this.me.yaw += dx; this.me.pitch = clamp(this.me.pitch + dy, -.9, .7) }
   // in and out of a car
-  async sit(s) { this.sat = s; this.sy = 0; this.sp = 0; for (let i = 0; i < 500 && !this.fleet.on.get(s)?.full; i++) await new Promise(r => setTimeout(r, 20)); if (this.gone || this.sat !== s || !this.fleet.on.get(s)?.full) { this.sat = null; return false } this.mode = 'sit'; const v = this.fleet.on.get(s).v; v.windows(false); v.inside(true); v.u.uCab.value = .30; this.near = s; return true }
+  async sit(s) { this.sat = s; this.sy = 0; this.sp = 0; for (let i = 0; i < 500 && !this.fleet.on.get(s)?.full; i++) await new Promise(r => setTimeout(r, 20)); if (this.gone || this.sat !== s || !this.fleet.on.get(s)?.full) { this.sat = null; return false } this.mode = 'sit'; const v = this.fleet.on.get(s).v; v.windows(false); v.inside(true); v.u.uCab.value = this.house.dark ? .55 : .85; this.near = s; return true }
   stand() { if (this.mode !== 'sit') return; const v = this.fleet.on.get(this.sat)?.v; if (v) { v.windows(true); v.inside(false); v.u.uCab.value = 0 } this.mode = 'walk'; this.sat = null }
   // one step of the clock
   tick(dt) {
     const { me, inp, house } = this; this.t += dt
+    me.still = me.cell && hypot(me.vx || 0, me.vz || 0) < .2 && !this.trip ? (me.still || 0) + dt : 0
     const moving = abs(inp.f) + abs(inp.s) + abs(inp.t) + abs(inp.u) > .02; if (moving && this.trip && !this.trip.hop) this.trip = null
     if (this.mode === 'sit') { this.sy = clamp(this.sy - inp.t * dt * 1.6 - inp.s * dt * 1.6, -1.35, 1.35); this.sp = clamp(this.sp + inp.u * dt * 1.2, -.55, .5) }
     else if (this.trip) this.ride(dt)
@@ -92,7 +98,8 @@ export class Walk {
   }
   // what you are standing in front of
   focus() {
-    if (this.mode === 'sit') return; const me = this.me, fx = -sin(me.yaw), fz = -cos(me.yaw); let best = null, bs = 1e9; for (const s of this.slots) { if (s.cell !== me.cell && !(s.lane && /^s/.test(me.cell))) continue; const p = s.pose, x = (p?.cx ?? s.at[0]) - me.x, z = (p?.cz ?? s.at[1]) - me.z, d = hypot(x, z), a = abs(wrap(atan2(x, z) - atan2(fx, fz))); if (d > (this.near === s ? 8.6 : 7.8) || a > .62) continue; const q = a * 2.4 + d * .16 - (this.near === s ? .18 : 0); if (q < bs) { bs = q; best = s } } this.near = best
+    if (this.mode === 'sit') return; const me = this.me, fx = -sin(me.yaw), fz = -cos(me.yaw); let best = null, bs = 1e9; for (const s of this.slots) { if (s.cell !== me.cell && !(s.lane && /^s/.test(me.cell))) continue; const p = s.pose, x = (p?.cx ?? s.at[0]) - me.x, z = (p?.cz ?? s.at[1]) - me.z, d = hypot(x, z), a = abs(wrap(atan2(x, z) - atan2(fx, fz))); if (d > (this.near === s ? 8.6 : 7.8) || a > .62) continue; const q = a * 2.4 + d * .16 - (this.near === s ? .18 : 0); if (q < bs) { bs = q; best = s } }
+    for (const s of this.house.notes) { if (s.cell !== me.cell) continue; const x = s.at[0] - me.x, z = s.at[1] - me.z, d = hypot(x, z), a = abs(wrap(atan2(x, z) - atan2(fx, fz))); if (d > (this.near === s ? 3.6 : 3.1) || a > .55) continue; const q = a * 2.4 + d * .1; if (q < bs) { bs = q; best = s } } this.near = best
   }
   // the next or the previous place, in the order in which one would go round
   beside(dir) { const L = this.house.tour; if (!L.length) return null; const i = this.near ? L.indexOf(this.near) : -1; if (i >= 0) return L[(i + dir + L.length) % L.length]; let b = 0, bd = 1e9; L.forEach((s, j) => { const d = hypot(s.at[0] - this.me.x, s.at[1] - this.me.z); if (d < bd) { bd = d; b = j } }); return L[b] }
@@ -104,7 +111,7 @@ export class Walk {
     const { me, cam, stage } = this, asp = stage.w / stage.h; cam.aspect = asp; this.shift = lerp(this.shift, this.want, 1 - exp(-dt * 6))
     if (this.mode === 'sit') { const v = this.fleet.on.get(this.sat).v, e = v.meta.eye || [0, 0, 1.1]; v.body.updateWorldMatrix(true, false); cam.position.set(e[1], e[2], e[0]).applyMatrix4(v.body.matrixWorld); cam.quaternion.copy(v.body.getWorldQuaternion(new THREE.Quaternion())); cam.rotateY(PI + this.sy); cam.rotateX(-(e[3] || .035) + this.sp); cam.near = .035; cam.fov = 62 }
     else { const v = hypot(me.vx, me.vz), bob = min(1, v / 2.5) * .011 * abs(sin(me.step * 2.1)); cam.position.set(me.x, me.y + bob, me.z); cam.rotation.set(me.pitch, me.yaw, 0, 'YXZ'); cam.near = .08; cam.fov = clamp(2 * Math.atan(Math.tan(33 * RAD) / asp) / RAD, 50, 74) }
-    const s = this.mode === 'sit' ? 0 : this.shift; if (abs(s) > .001) cam.setViewOffset(stage.w, stage.h, s * stage.w, 0, stage.w, stage.h); else if (cam.view) cam.clearViewOffset(); cam.updateProjectionMatrix(); cam.updateMatrixWorld()
+    const s = this.mode === 'sit' ? 0 : this.shift; this.down = lerp(this.down || 0, this.mode === 'sit' ? 0 : this.low || 0, 1 - exp(-dt * 6)); if (abs(s) + this.down > .001) cam.setViewOffset(stage.w, stage.h, s * stage.w, this.down * stage.h, stage.w, stage.h); else if (cam.view) cam.clearViewOffset(); cam.updateProjectionMatrix(); cam.updateMatrixWorld()
   }
   update(dt) { this.tick(dt); this.draw(dt) }
   draw(dt = 0) {

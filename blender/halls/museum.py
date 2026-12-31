@@ -53,7 +53,7 @@ def bay():
         x0, x1 = sorted((sx * AX, sx * (AX + WALL))); Q("Wall", (x0, 0, c - DW), (x1 - x0, 0, 0), (0, DH, 0)); Q("Wall", (x1, 0, c + DW), (x0 - x1, 0, 0), (0, DH, 0)); Q("Wall", (x0, DH, c - DW), (x1 - x0, 0, 0), (0, 0, 2 * DW)); Q("Floor", (x0, 0, c + DW), (x1 - x0, 0, 0), (0, 0, -2 * DW))
     # a rib across the vault, and the pilasters that carry it
     F = np.vstack([A, A[::-1] * [-1, 1]]); w, t = .28, .16; r = (AX ** 2 + (AV - AH) ** 2) / (2 * (AV - AH)); o = np.array([0, AV - r]); F = np.vstack([F[:17], [[0, AV]], F[17:]]); I = o + (F - o) * (r - t) / r
-    s.roll("Ceil", I, 0, w); s.grid("Ceil", np.stack([np.c_[F, np.full(len(F), w)], np.c_[I, np.full(len(F), w)]])); s.grid("Ceil", np.stack([np.c_[I, np.full(len(F), 0)], np.c_[F, np.full(len(F), 0)]]))
+    s.roll("Ceil", I, 0, w, flip=True); s.grid("Ceil", np.stack([np.c_[F, np.full(len(F), w)], np.c_[I, np.full(len(F), w)]])); s.grid("Ceil", np.stack([np.c_[I, np.full(len(F), 0)], np.c_[F, np.full(len(F), 0)]]))
     for sx in (-1, 1): x0, x1 = sorted((sx * AX, sx * (AX - t))); s.box("Wall", x0, x1, 0, AH + .02, 0, w, ("X" if sx < 0 else "x") + "Zz")
     return s.pack()
 

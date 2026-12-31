@@ -19,7 +19,7 @@ const CONCRETE = `vec2 cw = abs(gl_FragCoord.x) >= 0. ? vec2(vWP.x + vWP.z, vWP.
   vec2 ch = (abs(abs(fract(cp) - .5) - vec2(.30, .24))) * vec2(2.3, 1.45); float cd = length(ch), ct = 1. - smoothstep(.014, .022 + length(fwidth(cw)), cd); diffuseColor.rgb *= (.86 + .22 * fbm(cw * 1.6 + floor(cp) * 7.)) * (.95 + .09 * h21(floor(cp) + 3.)) * (1. - .30 * cj) * (1. - .45 * ct);`
 
 export class Garage {
-  constructor(stage, b, plan, S) { this.stage = stage; this.b = b; this.I = b.info; this.P = plan; this.S = S; this.scene = new THREE.Scene(); this.kind = 'garage'; this.dark = true; this.exposure = 1.0; this.cells = {}; this.floors = []; this.things = []; this.lanes = []; this.build() }
+  constructor(stage, b, plan, S) { this.stage = stage; this.b = b; this.I = b.info; this.P = plan; this.S = S; this.scene = new THREE.Scene(); this.kind = 'garage'; this.dark = true; this.exposure = 1.0; this.cells = {}; this.floors = []; this.things = []; this.notes = []; this.lanes = []; this.build() }
   group(id) { const g = new THREE.Group(); this.scene.add(g); this.cells[id] = { doors: [], g }; return g }
   shell(part, g, L, colours, extra = {}) { const G = this.b.parts[part]; for (const k in G) { const m = new THREE.Mesh(G[k], face(k === 'Floor' ? 'FloorG' : k === 'Wall' ? 'Concrete' : k, colours[k] || '#ffffff', L, { slab: RESIN, shine: GLOSS, colour: k === 'Wall' ? CONCRETE : '', ...extra })); m.matrixAutoUpdate = false; g.add(m); if (k === 'Floor') this.floors.push(m) } }
   build() {
@@ -32,7 +32,7 @@ export class Garage {
     const e = new THREE.Scene(), bm = (c, k = 1) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.DoubleSide }), put = (w, h, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); e.add(o) }
     put(30, 8, 40, new THREE.MeshBasicMaterial({ color: '#0d0e11', side: THREE.BackSide }), 0, 3.2, 0); for (const x of [-2.4, 2.4]) put(.5, .05, 34, bm('#fff6ea', 26), x, 5.4, 0); put(.1, 1.5, 30, bm('#eef2ff', 1.1), -14, 2.2, 0); put(.1, 1.5, 30, bm('#eef2ff', 1.1), 14, 2.2, 0)
     put(.1, 1.0, 34, new THREE.MeshBasicMaterial({ color: col.clone().multiplyScalar(2.6) }), -13.8, .3, 0); put(.1, 1.0, 34, new THREE.MeshBasicMaterial({ color: col.clone().multiplyScalar(2.6) }), 13.8, .3, 0); put(22, 2.4, .1, bm('#9fb4d8', 1.6), 0, 2.4, -19); put(30, .1, 40, bm('#0f1012'), 0, -1, 0)
-    const t = this.stage.pmrem.fromScene(e, .010, .1, 60).texture; e.traverse(o => { o.geometry?.dispose(); o.material?.dispose() }); return t
+    const rt = this.stage.pmrem.fromScene(e, .010, .1, 60), t = rt.texture; (this.studios ||= []).push(rt); e.traverse(o => { o.geometry?.dispose(); o.material?.dispose() }); return t
   }
   line(w, h, d, c, k, x, y, z, g) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k) })); m.position.set(x, y, z); g.add(m); return m }
   front(on, col) {
@@ -86,13 +86,15 @@ export class Garage {
   cellAt(x, z) { const { I, P } = this; return z < I.Z0 ? 'front' : 's' + clamp(Math.floor((z - I.Z0) / I.SP), 0, P.sections - 1) }
   entrance() { return { x: this.I.VIEW[0] + 1.2, z: this.I.VIEW[1] + 1.6, yaw: 1.0, pitch: -.04 } }
   get tour() { return this.tour_ ||= [...this.P.slots.filter(s => s.out), ...this.P.slots.filter(s => s.uid != null && !s.out)] }
-  near(s, me) { const d = Math.hypot(s.at[0] - me.x, s.at[1] - me.z); if (s.out) return me.z < this.I.Z0 + 16; return d < (s.near ? 22 : 17.5) }
+  // from the front hall you look down the whole first section, so it is lit and full by the time you turn round
+  reach(me) { return me.z < this.I.Z0 ? 1.55 : 1 }
+  near(s, me) { const d = Math.hypot(s.at[0] - me.x, s.at[1] - me.z), r = this.reach(me); if (s.out) return me.z < this.I.Z0 + 16; return d < (s.near ? 22 : 17.5) * r }
   envFor(s) { if (s.out) return { t: this.scene.environment, k: .62 }; const k = edition(s.id).brand; this.envs ||= new Map(); if (!this.envs.has(k)) this.envs.set(k, this.studio(s.col)); return { t: this.envs.get(k), k: .62 } }
   lightFor(s) { return s.out ? 1 : .03 + .97 * s.k }
-  settle(me) { for (const l of this.lanes) for (const q of l.bays) q.k = Math.hypot(q.at[0] - me.x, q.at[1] - me.z) < 15 ? 1 : 0; this.lit() }
+  settle(me) { for (const l of this.lanes) for (const q of l.bays) q.k = Math.hypot(q.at[0] - me.x, q.at[1] - me.z) < 15 * this.reach(me) ? 1 : 0; this.lit() }
   lit() {
     for (const { bays, U, top } of this.lanes) { let sum = 0; for (const q of bays) { const v = (q.side > 0 ? U.uBR : U.uBL).value[q.row], full = q.id && !q.out, k = LEVEL.wash * q.k * (full ? 1 : .10) * top[q.side > 0 ? 2 : 1]; v.set(q.col.r * k, q.col.g * k, q.col.b * k); q.strip.material.color.copy(q.col).multiplyScalar((full ? 2.6 : .8) * (.03 + .97 * q.k)); q.plate.material.opacity = .25 + .75 * q.k; sum = Math.max(sum, q.k) } const t = LEVEL.tubes * (.18 + .82 * sum) * top[0]; U.uTube.value.set(t, t * .955, t * .88) }
   }
-  update(dt, me, walk) { for (const l of this.lanes) for (const q of l.bays) { const d = Math.hypot(q.at[0] - me.x, q.at[1] - me.z), on = d < (q.k > .5 ? 17 : 14) && (q.uid == null || q.out || walk.fleet.settled(q)); q.k = clamp(q.k + (on ? dt / .55 : -dt / 1.4), 0, 1) } this.lit() }
-  dispose() { this.scene.traverse(o => { if (o.isMesh) { if (!Object.values(this.b.parts).some(p => Object.values(p).includes(o.geometry))) o.geometry.dispose(); o.material.map?.dispose(); o.material.dispose() } }); this.scene.environment?.dispose(); for (const e of this.envs?.values() || []) e.dispose(); this.scene.clear() }
+  update(dt, me, walk) { for (const l of this.lanes) for (const q of l.bays) { const d = Math.hypot(q.at[0] - me.x, q.at[1] - me.z), on = d < (q.k > .5 ? 17 : 14) * this.reach(me) && (q.uid == null || q.out || walk.fleet.settled(q)); q.k = clamp(q.k + (on ? dt / .55 : -dt / 1.4), 0, 1) } this.lit() }
+  dispose() { this.scene.traverse(o => { if (o.isMesh) { if (!Object.values(this.b.parts).some(p => Object.values(p).includes(o.geometry))) o.geometry.dispose(); o.material.map?.dispose(); o.material.dispose() } }); for (const e of this.studios) e.dispose(); this.scene.clear() }
 }

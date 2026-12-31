@@ -176,7 +176,11 @@ def clean(A, uvs, px):
         dev.commit()
         for uv in uvs:
             a, b = uv.reshape(-1, 2).min(0) * n, uv.reshape(-1, 2).max(0) * n; x0, y0 = np.maximum(np.floor(a).astype(int), 0); x1, y1 = np.minimum(np.ceil(b).astype(int), n)
-            if x1 - x0 < 12 or y1 - y0 < 12: continue
+            if x1 - x0 < 15 or y1 - y0 < 15: # an edge or a frame: smoothed along its length
+                from scipy.ndimage import gaussian_filter, distance_transform_edt
+                lum = A[y0:y1, x0:x1].sum(2); hid = lum < .25 * np.median(lum); near = distance_transform_edt(hid, return_distances=False, return_indices=True) if hid.any() and not hid.all() else None; B = A[y0:y1, x0:x1] if near is None else A[y0:y1, x0:x1][near[0], near[1]] # what is buried in the next piece takes the light of what is not
+                w = np.stack([gaussian_filter(B[..., c], (.7, 5) if x1 - x0 > y1 - y0 else (5, .7), mode="nearest") for c in range(A.shape[2])], -1)
+                Y0, Y1, X0, X1 = max(y0 - 3, 0), min(y1 + 3, n), max(x0 - 3, 0), min(x1 + 3, n); out[Y0:Y1, X0:X1] = np.pad(w, ((y0 - Y0, Y1 - y1), (x0 - X0, X1 - x1), (0, 0)), mode="edge"); continue
             for c in range(A.shape[2]):
                 p = np.pad(A[y0:y1, x0:x1, c], 24, mode="reflect" if min(x1 - x0, y1 - y0) > 26 else "edge").astype(np.float32); k = max(float(np.percentile(p, 99)), 1e-6); src = np.ascontiguousarray(np.repeat(p[..., None] / k, 3, 2)); dst = np.zeros_like(src)
                 with D.Filter(dev, D.OIDN_FILTER_TYPE_RT_LIGHTMAP) as f: f.set_image("color", src, D.OIDN_FORMAT_FLOAT3); f.set_image("output", dst, D.OIDN_FORMAT_FLOAT3); f.commit(); f.execute()
