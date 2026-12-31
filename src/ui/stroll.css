@@ -7,7 +7,7 @@
 .cap{display:grid;grid-template-columns:auto auto;align-items:center;column-gap:14px;padding:13px 20px 14px;max-width:min(560px,70vw)}.cap b{font:500 25px/1.1 var(--disp);letter-spacing:-.01em}.cap span{grid-row:2;color:var(--soft);font-size:15px;font-weight:450;margin-top:3px}.cap kbd{grid-row:1/3;grid-column:2}.cap:hover{background:var(--wash)}[data-style=turismo] .cap b{font-stretch:112%;font-weight:620;font-size:22px}
 .seat{margin:0;justify-content:center}
 .how{position:absolute;left:50%;top:calc(var(--gut) + 62px);transform:translateX(-50%);background:var(--card);padding:10px 16px;font-size:15px;white-space:nowrap;pointer-events:none!important;box-shadow:var(--sh)}.how:empty{display:none}
-.ring{position:absolute;left:0;top:0;width:116px;height:116px;margin:-58px 0 0 -58px;border:2px solid var(--card);border-radius:50%;opacity:.75;pointer-events:none!important;box-shadow:0 0 0 1px rgba(0,0,0,.25)}.ring[hidden]{display:none}.ring i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:var(--card);box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+.stroll .ring{position:absolute;left:0;top:0;width:116px;height:116px;margin:-58px 0 0 -58px;border:2px solid var(--card);border-radius:50%;opacity:.75;pointer-events:none!important;box-shadow:0 0 0 1px rgba(0,0,0,.25)}.stroll .ring[hidden]{display:none}.stroll .ring i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:var(--card);box-shadow:0 0 0 1px rgba(0,0,0,.25)}
 /* with a panel open there is only the panel */
 .stroll:has(~.veil) :is(.how,.foot),.stroll.seated :is(.how,.ways){visibility:hidden}
 /* the panel beside a car */
