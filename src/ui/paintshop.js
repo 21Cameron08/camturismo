@@ -38,7 +38,7 @@ export const PaintShop = {
 
   s_paint(uid, key) {
     const S = this.S, c = this.ptOpen(+uid || undefined); if (!c) return this.ptNone(); this.sel = c.uid; const m = c.id, e = edition(m), part = key && partOf(m, key); this.args = part ? [c.uid, key] : [c.uid]; this.parent = part ? ['paint', c.uid] : null; this.ptKey = part ? key : null; if (part) this.ptLast = key; else if (!partOf(m, this.ptLast)) this.ptLast = 'body'
-    this.hall.light(this.ptLight || null); this.hall.part(part ? part.mats : null, part?.at); this.ptShow(); this.hall.want = part && !this.mob ? 0 : .14; this.hall.zoom = this.tur ? .92 : 1; this.hall.rise = part ? .075 : 0; if (!part) this.hall.closer = this.ptZoom || 1
+    this.hall.light(this.ptLight || null); this.hall.part(part ? part.key : null, part?.at); this.ptShow(); this.hall.want = part && !this.mob ? 0 : .14; this.hall.zoom = this.tur ? .92 : 1; this.hall.rise = part ? .075 : 0; if (!part) this.hall.closer = this.ptZoom || 1
     return part ? this.ptDesk(c, e, part) : this.ptList(c, e)
   },
   ptNone() {
