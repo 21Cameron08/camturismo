@@ -4,6 +4,7 @@ import { drop, glb, json, once } from '../core/assets.js'
 import { mat, G } from './mat.js'
 import { lean, measure } from '../sim/stance.js'
 import { FX_F, FX_V, FX_VM, cook } from './finish.js'
+import { SPARE, rulesOf } from '../data/paint.js'
 
 // Palette entry: colour (linear), roughness, metalness
 const P = (r, g, b, ro, me = 0) => [r, g, b, ro, me]
@@ -13,7 +14,7 @@ const PAL = {
   Seat: P(.10, .06, .035, .55), Gap: P(.002, .002, .002, .9), Liner: P(.008, .008, .008, .95), Accent: P(.8, .25, .02, .28), Wood: P(.16, .055, .02, .18), Cone: P(.62, .33, .11, .6), Cream: P(.90, .84, .70, .3),
   White: P(.85, .85, .83, .25), Suit: P(.12, .13, .16, .8), Helmet: P(.85, .85, .83, .12), Curtain: P(.16, .02, .05, .85), Brass: P(.75, .50, .18, .18, 1), Mesh: P(.012, .012, .013, .5, .3), Skin: P(.5, .5, .5, .5), Cut: P(.5, .5, .5, .5),
 }
-const SOLID = Object.keys(PAL), LAMPS = ['Head', 'Tail', 'Amber', 'Drl', 'Reverse', 'Glow']
+export const SOLID = Object.keys(PAL), SOLIDX = [...SOLID, ...SPARE]; const LAMPS = ['Head', 'Tail', 'Amber', 'Drl', 'Reverse', 'Glow']
 const LAMP_COL = [[1, .93, .80], [1, .015, .008], [1, .30, .02], [.82, .92, 1], [.95, .95, .92], [.30, .50, 1]]
 const kindOf = n => n === 'Paint' ? 'paint' : n === 'Paint2' ? 'paint2' : n === 'Glass' ? 'glass' : n === 'Lens' ? 'lens' : n === 'RedLens' ? 'red' : n === 'Plate' ? 'plate' : LAMPS.includes(n) ? 'lamp' : 'solid'
 
@@ -46,8 +47,26 @@ export const loadKit = (id, low = false, slowly = false) => once(`kit:${id}:${lo
   return { id, meta, nodes: out, low }
 })
 // give the memory of a car back. Whoever still shows it keeps it; it is fetched again when it is wanted again
-export function dropKit(kit) { const f = kit.id + (kit.low ? '.low' : '') + '.glb'; drop(`kit:${kit.id}:${kit.low}`); drop('glb:' + f); for (const n in kit.nodes) for (const k in kit.nodes[n]) kit.nodes[n][k].dispose() }
+export function dropKit(kit) { const f = kit.id + (kit.low ? '.low' : '') + '.glb'; drop(`kit:${kit.id}:${kit.low}`); drop('glb:' + f); for (const n in kit.nodes) for (const k in kit.nodes[n]) kit.nodes[n][k].dispose(); if (kit.apart) for (const n in kit.apart) kit.apart[n].solid?.dispose() }
 
+// A car from the paint shop needs some pieces told apart that share a material by accident: the glass of a mirror and the chrome round it. Everything but
+// the numbers of the materials is shared with the car as it was, and a car in its own colours never comes here
+export function apart(kit) {
+  if (kit.apart) return kit.apart; const out = {}, all = rulesOf(kit.id)
+  for (const n in kit.nodes) {
+    const g = kit.nodes[n].solid, rules = g ? all.filter(r => r.node.test(n)) : []; out[n] = kit.nodes[n]; if (!rules.length) continue
+    const P = g.attributes.position.array, was = g.attributes.info.array, I = g.index.array, info = was.slice(), boxed = new Set(rules.filter(r => r.box).map(r => SOLID.indexOf(r.from))), N = was.length / 2
+    for (const r of rules) if (!r.box) { const a = SOLID.indexOf(r.from), b = SOLIDX.indexOf(r.to); for (let i = 0; i < N; i++) if (was[i * 2] === a) info[i * 2] = b }
+    if (boxed.size) { // loose pieces, by the corners they share
+      const up = new Int32Array(N), f = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i }; for (let i = 0; i < N; i++) up[i] = i; for (let t = 0; t < I.length; t += 3) if (boxed.has(was[I[t] * 2])) { const a = f(I[t]); up[f(I[t + 1])] = a; up[f(I[t + 2])] = f(a) }
+      const C = new Map(); for (let i = 0; i < N; i++) if (boxed.has(was[i * 2])) { const k = f(i); let q = C.get(k); if (!q) C.set(k, q = [9, -9, 9, -9, 9, -9]); for (let j = 0; j < 3; j++) { const v = P[i * 3 + j]; if (v < q[j * 2]) q[j * 2] = v; if (v > q[j * 2 + 1]) q[j * 2 + 1] = v } }
+      const to = new Map(); for (const [k, q] of C) { const x0 = q[0] <= 0 && q[1] >= 0 ? 0 : Math.min(Math.abs(q[0]), Math.abs(q[1])), x1 = Math.max(Math.abs(q[0]), Math.abs(q[1])), a = was[k * 2], r = rules.find(r => r.box && SOLID.indexOf(r.from) === a && x0 >= r.box[0] && x1 <= r.box[1] && q[2] >= r.box[2] && q[3] <= r.box[3] && q[4] >= r.box[4] && q[5] <= r.box[5]); if (r) to.set(k, SOLIDX.indexOf(r.to)) }
+      for (let i = 0; i < N; i++) if (boxed.has(was[i * 2])) { const b = to.get(f(i)); if (b != null) info[i * 2] = b }
+    }
+    const o = new THREE.BufferGeometry(); for (const k in g.attributes) o.setAttribute(k, k === 'info' ? new THREE.BufferAttribute(info, 2) : g.attributes[k]); o.setIndex(g.index); out[n] = { ...kit.nodes[n], solid: o }
+  }
+  return kit.apart = out
+}
 const AO_F = `float cAO = mix(vInfo.y, 1., uCab); reflectedLight.indirectDiffuse *= cAO * uAmb; reflectedLight.indirectSpecular *= mix(cAO * cAO, 1., .15) * mix(uAmb, 1., .4); reflectedLight.directDiffuse *= mix(cAO, 1., .55) * uSunK; reflectedLight.directSpecular *= uSunK;
 #ifdef USE_CLEARCOAT
 clearcoatSpecularIndirect *= mix(cAO * cAO, 1., .12) * mix(uAmb, 1., .4); clearcoatSpecularDirect *= uSunK;
@@ -62,6 +81,13 @@ const LAMPS_F = (coat) => `{ vec3 Rw = inverseTransformDirection(reflect(-geomet
 
 export const FINISH = { gloss: [.42, 0, 1, .03], candy: [.36, .97, .24, .03], metal: [.38, .62, 1, .03], pearl: [.34, .45, 1, .02], matte: [.62, .1, 0, .3], satin: [.4, .5, .35, .25], chrome: [.06, 1, 1, .02] }
 const lin = c => new THREE.Color(c)
+// what a part is as it leaves the works: its colour, and the finish on the shop's list that comes closest
+export function factory(look, id, slot) {
+  if (slot === 'Glass') return { c: '#7d8a8c', d: .25 }; if (slot === 'PaintW') slot = id === 'seigusti' ? 'Paint2' : 'Paint'
+  if (slot === 'Paint') return { f: look.finish || 'gloss', c: look.paint, ...(look.pearl ? { c2: look.pearl } : {}) }; if (slot === 'Paint2') return { f: look.finish2 || 'gloss', c: look.paint2 || '#111114', ...(look.pearl2 ? { c2: look.pearl2 } : {}) }
+  const from = SPARE.includes(slot) ? rulesOf(id).find(r => r.to === slot)?.from : slot, q = [look.pal?.[from]].flat(), b = PAL[from] || PAL.Trim, ro = q[1] ?? b[3], me = q[2] ?? b[4], c = q[0] ? '#' + lin(q[0]).getHexString() : '#' + new THREE.Color(b[0], b[1], b[2]).getHexString()
+  return { f: from === 'Carbon' ? 'carbon' : from === 'Wood' ? 'wood' : me > .6 ? (ro < .12 ? 'chrome' : ro < .4 ? 'metal' : 'satin') : ro < .2 ? 'gloss' : ro < .5 ? 'satin' : 'matte', c }
+}
 // Soft dark patch under a car: a blurred rounded box, computed so every browser draws the same one
 let shadeT, streakT; const streaks = () => { // light smeared round a circle
   if (streakT) return streakT; const N = 256, d = new Uint8Array(N * N * 4), h = i => { const x = Math.sin(i * 127.1) * 43758.5; return x - Math.floor(x) }; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const a = Math.atan2(y - N / 2 + .5, x - N / 2 + .5), r = Math.hypot(x - N / 2 + .5, y - N / 2 + .5) / (N / 2), u = (a / (2 * Math.PI) + .5 + r * .06) * 11, k = Math.floor(u), f = u - k, m = (.5 + .5 * Math.cos(f * 2 * Math.PI)) ** 2, i = (y * N + x) * 4, c = 60 + 150 * m * (.6 + .4 * h(k)); d[i] = d[i + 1] = d[i + 2] = c; d[i + 3] = 40 + 120 * m }
@@ -76,8 +102,8 @@ const fitOf = kit => kit.fit ||= (() => { const T = []; for (const g of Object.v
 export class CarView {
   constructor(kit, look = {}, opt = {}) {
     this.kit = kit; this.meta = kit.meta; this.group = new THREE.Group(); this.body = new THREE.Group(); this.group.add(this.body); this.wheels = []; this.opt = opt
-    this.u = { uCab: { value: 0 }, uPal: { value: SOLID.map(n => new THREE.Vector4(...PAL[n].slice(0, 4))) }, uMet: { value: SOLID.map(n => PAL[n][4]) }, uLamp: { value: new Float32Array(6).fill(.08) }, uGlowC: { value: new THREE.Vector3(...(kit.meta.glow || LAMP_COL[5])) }, uTop: { value: new THREE.Color(0, 0, 0) }, uAmb: { value: 1 }, uSunK: { value: 1 }, uLampP: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uLampC: { value: Array.from({ length: 6 }, () => new THREE.Color(0, 0, 0)) }, uHeat: { value: 0 } }
-    this.fx = !!look.fx; this.makeMaterials(); this.build(); this.setLook(look)
+    this.u = { uCab: { value: 0 }, uPal: { value: (look.fx ? SOLIDX : SOLID).map(n => new THREE.Vector4(...(PAL[n] || PAL.Trim).slice(0, 4))) }, uMet: { value: (look.fx ? SOLIDX : SOLID).map(n => (PAL[n] || PAL.Trim)[4]) }, uLamp: { value: new Float32Array(6).fill(.08) }, uGlowC: { value: new THREE.Vector3(...(kit.meta.glow || LAMP_COL[5])) }, uTop: { value: new THREE.Color(0, 0, 0) }, uAmb: { value: 1 }, uSunK: { value: 1 }, uLampP: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uLampC: { value: Array.from({ length: 6 }, () => new THREE.Color(0, 0, 0)) }, uHeat: { value: 0 } }
+    this.fx = !!look.fx; this.nodes = this.fx ? apart(kit) : kit.nodes; this.makeMaterials(); this.build(); this.setLook(look)
   }
   makeMaterials() {
     const U = this.u, lamps = 'uniform vec4 uLampP[6]; uniform vec3 uLampC[6]; uniform vec3 uTop; uniform float uAmb, uSunK;' // uAmb and uSunK: how much of the room's light, and of the sun, reaches this car
@@ -91,16 +117,18 @@ export class CarView {
       fColor: `livA = 0.; vec3 lvC = vec3(0.); if (uLivOn > .5) { vec4 lv = texture2D(uLiv, vLuv); livA = lv.a; lvC = lv.rgb / max(livA, .001); }`,
       fNormal: 'float flp = pow(1. - saturate(dot(normal, normalize(vViewPosition))), 1.6); diffuseColor.rgb = mix(diffuseColor.rgb, uFlop, flp * uFlopA); { vec3 n0 = normal; float r0 = roughnessFactor; fxShade(int(uFx2.w + .5), uFxA, uFx2.rgb, uFx3, vInfo.y, diffuseColor.rgb, roughnessFactor, metalnessFactor, normal); diffuseColor.rgb = mix(diffuseColor.rgb, lvC, livA); metalnessFactor *= 1. - livA; roughnessFactor = mix(roughnessFactor, r0, livA); normal = normalize(mix(normal, n0, livA)); }',
       fEmis: '#ifdef USE_CLEARCOAT\nclearcoatNormal = fxCoatN;\n#endif', fAO: AO_F + GLOW_F + '\n#ifdef USE_CLEARCOAT\n' + LAMPS_F(true) + '\n#endif', fOut: 'outgoingLight = min(outgoingLight, vec3(2.6));' }); m.userData.u = u; return m }
-    this.paint = this.fx ? mkFx() : mk(); this.paint2 = this.fx ? mkFx() : mk()
+    this.paint = this.fx ? mkFx() : mk(); this.paint2 = this.fx ? mkFx() : mk(); if (this.fx) this.paintW = mkFx() // wheels in the colour of the body can be told otherwise
+    const plain = U => mat(THREE.MeshStandardMaterial, {}, { key: 'solid', noise: false, uniforms: U, vHead: INFO_V + `uniform vec4 uPal[${SOLID.length}]; uniform float uMet[${SOLID.length}]; varying vec4 vPal; varying float vMet; varying float vDisc;`, vMain: `vInfo = info; int pi = int(info.x + .5); vPal = uPal[pi]; vMet = uMet[pi]; vDisc = abs(info.x - ${SOLID.indexOf('Disc')}.) < .5 ? 1. : 0.;`,
+      fHead: INFO_F + lamps + 'varying vec4 vPal; varying float vMet; varying float vDisc; uniform float uHeat;', fColor: 'diffuseColor.rgb = vPal.rgb;', fRough: 'roughnessFactor = vPal.a;', fMetal: 'metalnessFactor = vMet;', fEmis: 'totalEmissiveRadiance += vDisc * vec3(1.6, .22, .03) * uHeat;', fAO: AO_F + GLOW_F + LAMPS_F(false), fOut: 'outgoingLight = min(outgoingLight, vec3(3.));' })
     if (this.fx) { // the smaller parts, each with a recipe of its own
-      const n = SOLID.length, v4 = () => ({ value: Array.from({ length: n }, () => new THREE.Vector4()) }), u = this.sfx = { ...U, uSxA: v4(), uSx2: v4(), uSx3: v4() }
+      const n = SOLIDX.length, v4 = () => ({ value: Array.from({ length: n }, () => new THREE.Vector4()) }), u = this.sfx = { ...U, uSxA: v4(), uSx2: v4(), uSx3: v4() }
       this.solid = mat(THREE.MeshPhysicalMaterial, { clearcoat: 1, clearcoatRoughness: .03 }, { key: 'solidfx', uniforms: u, vHead: INFO_V + `uniform vec4 uPal[${n}]; uniform float uMet[${n}]; varying vec4 vPal; varying float vMet; varying float vDisc; varying float vIx;` + FX_V, vMain: `vInfo = info; int pi = int(info.x + .5); vIx = info.x; vPal = uPal[pi]; vMet = uMet[pi]; vDisc = abs(info.x - ${SOLID.indexOf('Disc')}.) < .5 ? 1. : 0.;` + FX_VM,
         fHead: INFO_F + lamps + `varying vec4 vPal; varying float vMet; varying float vDisc; varying float vIx; uniform float uHeat; uniform vec4 uSxA[${n}], uSx2[${n}], uSx3[${n}]; int sxi;` + FX_F, fColor: 'diffuseColor.rgb = vPal.rgb; sxi = int(vIx + .5);', fRough: 'roughnessFactor = vPal.a;', fMetal: 'metalnessFactor = vMet;',
         fNormal: 'fxCoat = uSx3[sxi].w; fxCoatR = abs(uSxA[sxi].w); { vec4 fa = uSxA[sxi]; fa.w = fa.w < 0. ? -fa.w : 0.; if (fa.w > 0.) fxCoatR = .02; fxShade(int(uSx2[sxi].w + .5), fa, uSx2[sxi].rgb, uSx3[sxi].rgb, vInfo.y, diffuseColor.rgb, roughnessFactor, metalnessFactor, normal); }',
         fEmis: 'totalEmissiveRadiance += vDisc * vec3(1.6, .22, .03) * uHeat;\n#ifdef USE_CLEARCOAT\nclearcoatNormal = fxCoatN;\n#endif', fLit: '#ifdef USE_CLEARCOAT\nmaterial.clearcoat = fxCoat; material.clearcoatRoughness = max(fxCoatR, .0525);\n#endif',
         fAO: AO_F + GLOW_F + '{ vec3 ir = (reflectedLight.directDiffuse + reflectedLight.indirectDiffuse) / max(diffuseColor.rgb, vec3(.01)); reflectedLight.indirectDiffuse += ir * fxSheen; }' + LAMPS_F(false), fOut: 'outgoingLight = min(outgoingLight, vec3(3.));' })
-    } else this.solid = mat(THREE.MeshStandardMaterial, {}, { key: 'solid', noise: false, uniforms: U, vHead: INFO_V + `uniform vec4 uPal[${SOLID.length}]; uniform float uMet[${SOLID.length}]; varying vec4 vPal; varying float vMet; varying float vDisc;`, vMain: `vInfo = info; int pi = int(info.x + .5); vPal = uPal[pi]; vMet = uMet[pi]; vDisc = abs(info.x - ${SOLID.indexOf('Disc')}.) < .5 ? 1. : 0.;`,
-      fHead: INFO_F + lamps + 'varying vec4 vPal; varying float vMet; varying float vDisc; uniform float uHeat;', fColor: 'diffuseColor.rgb = vPal.rgb;', fRough: 'roughnessFactor = vPal.a;', fMetal: 'metalnessFactor = vMet;', fEmis: 'totalEmissiveRadiance += vDisc * vec3(1.6, .22, .03) * uHeat;', fAO: AO_F + GLOW_F + LAMPS_F(false), fOut: 'outgoingLight = min(outgoingLight, vec3(3.));' })
+      this.dressU = { ...U, uPal: { value: SOLID.map(() => new THREE.Vector4()) }, uMet: { value: SOLID.map(() => 0) } }; this.dress = plain(this.dressU) // whoever drives it keeps their own overalls
+    } else this.solid = plain(U)
     this.lamp = mat(THREE.MeshStandardMaterial, { roughness: .18 }, { key: 'lamp', noise: false, uniforms: U, vHead: INFO_V + 'uniform float uLamp[6]; uniform vec3 uGlowC; varying float vLm; varying vec3 vLc;', vMain: `vInfo = info; int li = int(info.x + .5); vLm = uLamp[li]; vLc = li == 0 ? vec3(${LAMP_COL[0]}) : li == 1 ? vec3(${LAMP_COL[1]}) : li == 2 ? vec3(${LAMP_COL[2]}) : li == 3 ? vec3(${LAMP_COL[3]}) : li == 4 ? vec3(${LAMP_COL[4]}) : uGlowC;`,
       fHead: INFO_F + 'varying float vLm; varying vec3 vLc;', fColor: 'diffuseColor.rgb = mix(vLc, vec3(.8), .12) * .55;', fEmis: 'totalEmissiveRadiance += vLc * vLm;' })
     // far panes first, then near ones: two materials that stay as they are. One double-sided material would be rebuilt by three.js twice a frame, for every car
@@ -109,7 +137,7 @@ export class CarView {
     this.lens = mat(THREE.MeshPhysicalMaterial, { color: 0xffffff, roughness: .02, transparent: true, opacity: .10, depthWrite: false, ior: 1.5 }, { key: 'lens', noise: false, uniforms: U, fOut: 'outgoingLight = min(outgoingLight, vec3(3.)); float gs = max(max(outgoingLight.r, outgoingLight.g), outgoingLight.b); float up = smoothstep(.55, .9, inverseTransformDirection(normal, viewMatrix).y); diffuseColor.a = clamp(diffuseColor.a * (1. - .6 * up) + gs * mix(.5, .07, up), 0., mix(.9, .42, up));' }) // lamp glass glints; a pane facing the ceiling stays clear enough to see the works underneath
     this.red = mat(THREE.MeshPhysicalMaterial, { color: 0x7a0000, roughness: .06, transparent: true, opacity: .72, depthWrite: false }, { key: 'red', noise: false, uniforms: U })
     this.plateM = mat(THREE.MeshStandardMaterial, { roughness: .35 }, { key: 'plate', noise: false, uniforms: U })
-    this.mats = { paint: this.paint, paint2: this.paint2, solid: this.solid, lamp: this.lamp, glass: this.glass, glassB: this.glassB, lens: this.lens, red: this.red, plate: this.plateM }
+    this.mats = { paint: this.paint, paint2: this.paint2, solid: this.solid, lamp: this.lamp, glass: this.glass, glassB: this.glassB, lens: this.lens, red: this.red, plate: this.plateM }; if (this.fx) { this.mats.paintW = this.paintW; this.mats.dress = this.dress }
   }
   windows(on) { this.glass.visible = this.glassB.visible = on }
   // what only the driver sees: the surround of the windscreen, the marks on a dial. Seen from outside, the car is exactly as it was
@@ -122,24 +150,24 @@ export class CarView {
   }
   // slim: the same part from the light model. The full one is what you look at. Light bodywork stands in for it in wet roads and polished floors, light wheels cast the shadow of the full ones: neither can be told apart.
   // (Bodywork casts its own shadow, and wheels are reflected as they are: those two do show.)
-  mesh(geos, parent, slim, body = true) {
+  mesh(geos, parent, slim, body = true, own = null) {
     for (const k in geos) {
       if (k === 'glass') { const b = new THREE.Mesh(geos[k], this.glassB); b.renderOrder = 3; parent.add(b); if (slim?.[k] && body) this.full.push(b) }
-      const put = g => { const m = new THREE.Mesh(g, this.mats[k]); m.castShadow = !['glass', 'lens', 'red', 'lamp', 'plate'].includes(k); m.receiveShadow = k !== 'glass' && k !== 'lens'; if (k === 'glass') m.renderOrder = 3; if (k === 'lens' || k === 'red') m.renderOrder = 4; parent.add(m); return m }, m = put(geos[k])
+      const put = g => { const m = new THREE.Mesh(g, own?.[k] || this.mats[k]); m.castShadow = !['glass', 'lens', 'red', 'lamp', 'plate'].includes(k); m.receiveShadow = k !== 'glass' && k !== 'lens'; if (k === 'glass') m.renderOrder = 3; if (k === 'lens' || k === 'red') m.renderOrder = 4; parent.add(m); return m }, m = put(geos[k])
       if (!slim?.[k]) continue; if (!body && !m.castShadow) continue; const l = put(slim[k]); l.visible = false; if (!body) { m.castShadow = false; this.cast.push(l) } else { l.castShadow = false; this.full.push(m); this.slim.push(l); if (k === 'glass') { const b = new THREE.Mesh(slim[k], this.glassB); b.renderOrder = 2.9; b.visible = false; parent.add(b); this.slim.push(b) } }
     }
     return parent
   }
   build() {
-    const { nodes, meta } = this.kit, lo = this.opt.slim?.nodes || {}; this.cast = []; this.full = []; this.slim = []; this.mesh(nodes.body, this.body, lo.body)
-    if (nodes.driver) { this.driver = this.mesh(nodes.driver, new THREE.Group(), lo.driver); this.body.add(this.driver); this.driver.visible = !!this.opt.driver || !!this.meta.sitter } // a Grand Prix car is shown with its overalls in
+    const { meta } = this.kit, nodes = this.nodes, lo = (this.fx && this.opt.slim ? apart(this.opt.slim) : this.opt.slim?.nodes) || {}, own = this.fx ? { solid: this.dress } : null, rim = this.fx ? { paint: this.paintW, paint2: this.paintW } : null; this.cast = []; this.full = []; this.slim = []; this.mesh(nodes.body, this.body, lo.body)
+    if (nodes.driver) { this.driver = this.mesh(nodes.driver, new THREE.Group(), lo.driver, true, own); this.body.add(this.driver); this.driver.visible = !!this.opt.driver || !!this.meta.sitter } // a Grand Prix car is shown with its overalls in
     if (nodes.roof_up) { this.roofs = ['roof_down', 'roof_up'].map(n => { const g = this.mesh(nodes[n], new THREE.Group(), lo[n]); this.body.add(g); return g }); this.top(false) } // a canvas roof, folded and raised: one of the two is on show
     const [px, py, pz, up = .82, stow = 0] = meta.pop || [1.66, .525, .66, .82, .82]; this.popA = [up, stow] // where the lamps hinge, how far they rise, how far they sink out of sight
     for (const s of ['L', 'R']) if (nodes['popup_' + s]) { // lamps hinge at their rear edge
       const h = new THREE.Group(), g = this.mesh(nodes['popup_' + s], new THREE.Group(), lo['popup_' + s]), pv = [s === 'L' ? py : -py, pz, px]; h.position.set(...pv); g.position.set(-pv[0], -pv[1], -pv[2]); h.add(g); this.body.add(h); (this.pop ||= []).push(h)
     }
     for (const a of meta.axles) for (const s of [1, -1]) {
-      const hub = new THREE.Group(), spin = this.mesh(nodes['wheel_' + a.kit], new THREE.Group(), lo['wheel_' + a.kit], false), cal = nodes['caliper_' + a.kit] && this.mesh(nodes['caliper_' + a.kit], new THREE.Group(), lo['caliper_' + a.kit], false)
+      const hub = new THREE.Group(), spin = this.mesh(nodes['wheel_' + a.kit], new THREE.Group(), lo['wheel_' + a.kit], false, rim), cal = nodes['caliper_' + a.kit] && this.mesh(nodes['caliper_' + a.kit], new THREE.Group(), lo['caliper_' + a.kit], false)
       hub.position.set(a.y * s, a.r, a.x); const turn = new THREE.Group(); turn.rotation.y = s > 0 ? 0 : Math.PI; hub.add(turn); turn.add(spin); if (cal) turn.add(cal)
       this.group.add(hub); this.wheels.push({ hub, spin, s, a })
     }
@@ -149,18 +177,20 @@ export class CarView {
     this.popT = 0
   }
   setLook(L) {
-    this.look = L; const set = (m, c, fin, pearl) => { const f = FINISH[fin || 'gloss'], u = m.userData.u; m.color.copy(lin(c)); m.roughness = f[0]; m.metalness = f[1]; m.clearcoat = f[2]; m.clearcoatRoughness = f[3]; u.uFlop.value.copy(lin(pearl || c)); u.uFlopA.value = pearl ? .85 : 0; m.needsUpdate = true }
-    set(this.paint, L.paint || '#cc1111', L.finish, L.pearl); set(this.paint2, L.paint2 || '#111114', L.finish2 || 'gloss', L.pearl2)
-    for (const n of SOLID) { const p = [...PAL[n]], c = L.pal?.[n]; if (c) { const q = Array.isArray(c) ? c : [c]; const k = lin(q[0]); p[0] = k.r; p[1] = k.g; p[2] = k.b; if (q[1] != null) p[3] = q[1]; if (q[2] != null) p[4] = q[2] } const i = SOLID.indexOf(n); this.u.uPal.value[i].set(p[0], p[1], p[2], p[3]); this.u.uMet.value[i] = p[4] }
-    for (const m of [this.paint, this.paint2]) { m.userData.u.uLiv.value = L.livery || null; m.userData.u.uLivOn.value = L.livery ? 1 : 0 }
-    if (L.tan) this.paint2.userData.u.uLivOn.value = 0 // the scheme stops at the tan points
+    this.look = L; const set = (m, c, fin, pearl) => { const f = FINISH[fin || 'gloss'], u = m.userData.u; m.color.copy(lin(c)); m.roughness = f[0]; m.metalness = f[1]; m.clearcoat = f[2]; m.clearcoatRoughness = f[3]; u.uFlop.value.copy(lin(pearl || c)); u.uFlopA.value = pearl ? .85 : 0; if (this.fx) m.clearcoat = Math.max(1e-4, f[2]); else m.needsUpdate = true } // one program for every finish: nothing to rebuild while a slider moves
+    set(this.paint, L.paint || '#cc1111', L.finish, L.pearl); set(this.paint2, L.paint2 || '#111114', L.finish2 || 'gloss', L.pearl2); const rim2 = !!this.kit.nodes.wheel_F?.paint2, coats = this.fx ? [this.paint, this.paint2, this.paintW] : [this.paint, this.paint2]
+    if (this.fx) rim2 ? set(this.paintW, L.paint2 || '#111114', L.finish2 || 'gloss', L.pearl2) : set(this.paintW, L.paint || '#cc1111', L.finish, L.pearl)
+    for (const n of SOLID) { const p = [...PAL[n]], c = L.pal?.[n]; if (c) { const q = Array.isArray(c) ? c : [c]; const k = lin(q[0]); p[0] = k.r; p[1] = k.g; p[2] = k.b; if (q[1] != null) p[3] = q[1]; if (q[2] != null) p[4] = q[2] } const i = SOLID.indexOf(n); this.u.uPal.value[i].set(p[0], p[1], p[2], p[3]); this.u.uMet.value[i] = p[4]; if (this.fx) { this.dressU.uPal.value[i].set(p[0], p[1], p[2], p[3]); this.dressU.uMet.value[i] = p[4] } }
+    if (this.fx) for (const r of rulesOf(this.kit.id)) { const a = SOLID.indexOf(r.from), b = SOLIDX.indexOf(r.to); this.u.uPal.value[b].copy(this.u.uPal.value[a]); this.u.uMet.value[b] = this.u.uMet.value[a] }
+    for (const m of coats) { m.userData.u.uLiv.value = L.livery || null; m.userData.u.uLivOn.value = L.livery ? 1 : 0 }
+    if (L.tan) for (const m of rim2 ? coats.slice(1) : [this.paint2]) m.userData.u.uLivOn.value = 0 // the scheme stops at the tan points
     if (this.fx) this.setFinish(L.fx || {})
-    this.plateM.map = L.plate || null; this.plateM.needsUpdate = true
+    if (!this.fx || this.plateM.map !== (L.plate || null)) { this.plateM.map = L.plate || null; this.plateM.needsUpdate = true }
   }
   // recipes from the paint shop, by the name of the part. A part without one is as the factory made it
   setFinish(fx) {
-    for (const [n, m] of [['Paint', this.paint], ['Paint2', this.paint2]]) { const u = m.userData.u, r = fx[n]; if (!r) { u.uFx2.value.w = 0; continue } const q = cook(r); m.color.copy(q.c); m.roughness = q.ro; m.metalness = q.me; m.clearcoat = Math.max(1e-4, q.co); m.clearcoatRoughness = q.cr; u.uFlopA.value = 0; u.uFxA.value.set(...q.A); u.uFx2.value.set(q.c2.r, q.c2.g, q.c2.b, q.k); u.uFx3.value.set(q.c3.r, q.c3.g, q.c3.b) }
-    for (const [i, n] of SOLID.entries()) { const r = fx[n], A = this.sfx.uSxA.value[i], B = this.sfx.uSx2.value[i], C = this.sfx.uSx3.value[i]; if (!r) { A.set(0, 0, 0, .1); B.set(0, 0, 0, 0); C.set(0, 0, 0, 0); continue } const q = cook(r); this.u.uPal.value[i].set(q.c.r, q.c.g, q.c.b, q.ro); this.u.uMet.value[i] = q.me; A.set(q.A[0], q.A[1], q.A[2], q.A[3] > 0 ? -q.A[3] : q.cr); B.set(q.c2.r, q.c2.g, q.c2.b, q.k); C.set(q.c3.r, q.c3.g, q.c3.b, q.co) }
+    for (const [n, m] of [['Paint', this.paint], ['Paint2', this.paint2], ['PaintW', this.paintW]]) { const u = m.userData.u, r = fx[n] || (n === 'PaintW' ? fx[this.kit.nodes.wheel_F?.paint2 ? 'Paint2' : 'Paint'] : null); if (!r) { u.uFx2.value.w = 0; continue } const q = cook(r); m.color.copy(q.c); m.roughness = q.ro; m.metalness = q.me; m.clearcoat = Math.max(1e-4, q.co); m.clearcoatRoughness = q.cr; u.uFlopA.value = 0; u.uFxA.value.set(...q.A); u.uFx2.value.set(q.c2.r, q.c2.g, q.c2.b, q.k); u.uFx3.value.set(q.c3.r, q.c3.g, q.c3.b) }
+    for (const [i, n] of SOLIDX.entries()) { const r = fx[n], A = this.sfx.uSxA.value[i], B = this.sfx.uSx2.value[i], C = this.sfx.uSx3.value[i]; if (!r) { A.set(0, 0, 0, .1); B.set(0, 0, 0, 0); C.set(0, 0, 0, 0); continue } const q = cook(r); this.u.uPal.value[i].set(q.c.r, q.c.g, q.c.b, q.ro); this.u.uMet.value[i] = q.me; A.set(q.A[0], q.A[1], q.A[2], q.A[3] > 0 ? -q.A[3] : q.cr); B.set(q.c2.r, q.c2.g, q.c2.b, q.k); C.set(q.c3.r, q.c3.g, q.c3.b, q.co) }
     const g = fx.Glass; for (const m of [this.glass, this.glassB]) { m.color.set(g ? g.c : 0x0c1213); if (g) m.color.multiplyScalar(.35); m.opacity = g ? .16 + .76 * (g.d ?? .35) : .42 }
   }
   lights({ head = 0, tail = 0, brake = 0, rev = 0, amber = 0, drl = 0, glow = 0, heat = 0 }) { const l = this.u.uLamp.value; l[0] = .06 + head; l[1] = .05 + tail + brake; l[2] = .04 + amber; l[3] = .08 + drl; l[4] = .05 + rev; l[5] = this.meta.glow ? 1.15 : .05 + glow; this.u.uHeat.value = heat }

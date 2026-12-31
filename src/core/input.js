@@ -40,6 +40,8 @@ export function stroll(o) {
   const on = c => down.has(c) ? 1 : 0, p = input.pad; o.f = Math.max(on('KeyW'), on('ArrowUp')) - Math.max(on('KeyS'), on('ArrowDown')); o.s = on('KeyD') - on('KeyA'); o.t = on('ArrowRight') - on('ArrowLeft'); o.u = 0; o.run = !!(on('ShiftLeft') || on('ShiftRight'))
   if (p) { const ax = i => { const v = p.axes[i] || 0, d = Math.max(.12, input.deadzone); return Math.abs(v) < d ? 0 : (v - Math.sign(v) * d) / (1 - d) }; o.f -= ax(1); o.s += ax(0); const t = ax(2), u = ax(3); o.t += Math.sign(t) * Math.pow(Math.abs(t), 1.5); o.u -= Math.sign(u) * Math.pow(Math.abs(u), 1.5); o.run ||= (p.buttons[7]?.value || 0) > .4 || (p.buttons[6]?.value || 0) > .4 || p.buttons[10]?.value > .5 }
 }
+// round the stand in the paint shop: A and D or the right stick turn the car, W and S or the same stick look over it
+export function turn() { const on = c => down.has(c) ? 1 : 0, p = input.pad, ax = i => { const v = p?.axes[i] || 0; return Math.abs(v) < .16 ? 0 : v }; return { x: on('KeyD') - on('KeyA') + ax(2), y: on('KeyW') - on('KeyS') - ax(3) } }
 export const flush = () => { hits.clear(); down.clear(); if (touch.on) release() }
 let rumT = 0
 export function rumble(strong, weak, ms = 60) { const a = input.pad?.vibrationActuator; if (!a || !input.rumble) return; const n = performance.now(); if (n < rumT) return; rumT = n + ms * .7; a.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: Math.min(1, strong), weakMagnitude: Math.min(1, weak) }).catch(() => {}) }

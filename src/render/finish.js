@@ -25,7 +25,7 @@ void fxShade(int k, vec4 A, vec3 c2, vec3 c3, float ao, inout vec3 col, inout fl
     float t = pow(1. - ndv, 1.15) * A.w; vec3 c = t < .5 ? mix(col, c2, t * 2.) : mix(c2, c3, min(1., t * 2. - 1.)); col = c;
     col = pow(max(col, vec3(1e-4)), vec3(1. + A.z * (.55 + .9 * (1. - ndv)))) * (1. + A.z * .25);
     float l = max(0., log2(px * 1.15 / A.x)), l0 = floor(l), f = l - l0, s = A.x * exp2(l0); vec4 a = flakeAt(s, A.y, px < s * .7), b = flakeAt(s * 2., A.y, px < s * .7);
-    float far = exp2(-l * .85), w = mix(a.w, b.w, f); vec3 d = mix(a.xyz * a.w, b.xyz * b.w, f); nrm = normalize(nrm + normalMatrix * d * .30 * far);
+    float far = exp2(-l * .85) * mix(1., .55, smoothstep(.45, 1.2, px / A.x)), w = mix(a.w, b.w, f); vec3 d = mix(a.xyz * a.w, b.xyz * b.w, f); nrm = normalize(nrm + normalMatrix * d * .30 * far);
     float g = pow(saturate(1. - length(mix(a.xy, b.xy, f)) * .9), 3.) * w; col *= 1. + (w * .16 - .05 * A.y) * far; col += (col + .025) * g * 1.5 * far * A.y; ro = mix(ro, ro * .72, w * far); return; }
   float fr; vec2 q = fxChart(k == 3 || k == 6 ? .90 : .74, fr); vec3 U, W; fxAxes(N, fr, U, W);
   if (k == 2) { // two-by-two twill. A: width of a tow, how much it shines, tint

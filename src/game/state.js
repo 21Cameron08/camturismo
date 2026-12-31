@@ -3,6 +3,7 @@ import { EDITIONS, IDS, LEGENDS, MODELS, edition, rate } from '../data/cars.js'
 import { BRANDS, TIERS, tierOf } from '../data/brands.js'
 import { EVENTS, EV, SHARE, TIERS_E, isCall } from '../data/events.js'
 import { PAST } from '../data/stories.js'
+import { known, repairPaint } from './paint.js'
 
 export const KEY = 'cam-turismo.v1'
 export const rng = seed => { let s = (Math.imul(seed | 0, 2654435761) ^ 0x9e3779b9) >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 } }
@@ -12,7 +13,7 @@ export const SETTINGS = { style: 'museum', home: 'garage', theme: 'gallery', qua
 export const OWN = ['mobile', 'steer', 'tilt', 'full']
 export const DIFF = [{ name: 'Relaxed', pace: .90, pay: .85 }, { name: 'Standard', pace: .955, pay: 1 }, { name: 'Serious', pace: 1, pay: 1.2 }]
 export const fresh = (seed = (Math.random() * 1e9) | 0) => {
-  const S = { v: 1, seed, credits: 32000, day: 1, uid: 1, owned: [], active: 0, loyalty: Object.fromEntries(Object.keys(BRANDS).map(b => [b, 0])), events: {}, used: [], auction: null, sold: {}, diary: [], catalogue: {}, intro: false, epilogue: false, stats: { races: 0, wins: 0, podiums: 0, km: 0, earned: 0, visitors: 0 }, records: {}, news: [], settings: { ...SETTINGS } }
+  const S = { v: 1, seed, credits: 32000, day: 1, uid: 1, owned: [], active: 0, loyalty: Object.fromEntries(Object.keys(BRANDS).map(b => [b, 0])), events: {}, used: [], auction: null, sold: {}, diary: [], catalogue: {}, swatches: {}, mixes: [], intro: false, epilogue: false, stats: { races: 0, wins: 0, podiums: 0, km: 0, earned: 0, visitors: 0 }, records: {}, news: [], settings: { ...SETTINGS } }
   for (let i = 0; i < 5; i++) S.used.push(usedCar(S, i)); S.auction = nextLot(S, 3); return S
 }
 
@@ -26,7 +27,7 @@ export const PURSE = 999999999999 // the account book has twelve columns
 export const gift = (S, text) => { const t = String(text).replace(/cr|[\s,'\u00a0]/gi, ''); if (!S.settings.dev || !/^\d+(\.\d*)?$/.test(t)) return 0; const n = Math.max(0, Math.min(Math.floor(+t), PURSE - S.credits)); S.credits += n; return n }
 export const parse = text => { try { return repair(JSON.parse(text)) } catch { return null } }
 export function load(store = shelf()) { try { const t = store?.getItem(KEY); if (t) return repair(JSON.parse(t)) } catch { /* unreadable save: start again */ } return null }
-export function repair(S) { if (!S || S.v !== 1 || !Array.isArray(S.owned)) return null; const F = fresh(S.seed || 1); for (const k in F) if (S[k] === undefined) S[k] = F[k]; S.settings = { ...SETTINGS, ...S.settings }; S.loyalty = { ...F.loyalty, ...S.loyalty }; const melt = S.events['call.dolcevia']; if (melt?.time < 110) delete melt.time; /* set on the old circuit; the medal stays */ S.owned = S.owned.filter(c => EDITIONS[c.id]); if (S.epilogue && !LEGENDS.every(id => S.owned.some(c => c.id === id))) S.epilogue = false; if (S.owned.length && !S.owned.some(c => c.uid === S.active)) S.active = S.owned[0].uid; return S }
+export function repair(S) { if (!S || S.v !== 1 || !Array.isArray(S.owned)) return null; const F = fresh(S.seed || 1); for (const k in F) if (S[k] === undefined) S[k] = F[k]; S.settings = { ...SETTINGS, ...S.settings }; S.loyalty = { ...F.loyalty, ...S.loyalty }; const melt = S.events['call.dolcevia']; if (melt?.time < 110) delete melt.time; /* set on the old circuit; the medal stays */ S.owned = S.owned.filter(c => EDITIONS[c.id]); repairPaint(S); if (S.epilogue && !LEGENDS.every(id => S.owned.some(c => c.id === id))) S.epilogue = false; if (S.owned.length && !S.owned.some(c => c.uid === S.active)) S.active = S.owned[0].uid; return S }
 export function save(S, store = shelf()) { try { store?.setItem(KEY, JSON.stringify(S)); return true } catch { return false } }
 
 // ---- cars
@@ -46,7 +47,7 @@ export const tier = (S, brand) => tierOf(S.loyalty[brand] || 0)
 export const DISCOUNT = [0, .03, .06, .10, .10]
 export const priceNew = (S, id) => { const e = edition(id); return round(e.price * (1 - DISCOUNT[tier(S, e.brand)]), 100) }
 export const canOrder = (S, id) => { const e = edition(id); return e.kind === 'new' || (e.kind === 'works' && tier(S, e.brand) >= 3) }
-const add = (S, car) => { car.uid = S.uid++; car.up ||= { power: 0, tyres: 0, weight: 0 }; car.races = 0; car.wins = 0; car.got = S.day; S.owned.push(car); S.catalogue[car.id] ||= S.day; if (!S.owned.some(c => c.uid === S.active) || S.owned.length === 1) S.active = car.uid; const e = edition(car.id); if (e.kind === 'legend' && !S.diary.includes(car.id)) S.diary.push(car.id); return car }
+const add = (S, car) => { car.uid = S.uid++; car.up ||= { power: 0, tyres: 0, weight: 0 }; car.races = 0; car.wins = 0; car.got = S.day; S.owned.push(car); S.catalogue[car.id] ||= S.day; known(S, car); if (!S.owned.some(c => c.uid === S.active) || S.owned.length === 1) S.active = car.uid; const e = edition(car.id); if (e.kind === 'legend' && !S.diary.includes(car.id)) S.diary.push(car.id); return car }
 export const loyal = (S, brand, pts) => { const a = tier(S, brand); S.loyalty[brand] = Math.round((S.loyalty[brand] || 0) + pts); const b = tier(S, brand); return b > a ? b : 0 }
 export function buyNew(S, id, paint = 0) { const p = priceNew(S, id); if (!canOrder(S, id) || S.credits < p) return null; S.credits -= p; const car = add(S, { id, paint, km: 12, cond: 1, paid: p, how: 'new' }); return { car, tier: loyal(S, edition(id).brand, Math.min(500, 90 + p / 400)) } }
 export function sell(S, uid) { const i = S.owned.findIndex(c => c.uid === uid); if (i < 0 || S.owned.length < 2) return 0; const v = valueOf(S.owned[i]), id = S.owned[i].id; S.owned.splice(i, 1); S.credits += v; if (S.active === uid) S.active = S.owned[0].uid; if (edition(id).kind === 'legend') S.sold[id] = S.day + 6; return v }

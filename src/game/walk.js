@@ -22,7 +22,7 @@ class Fleet {
   next(L) { for (const s of L) { const v = this.on.get(s); if (!v) return () => this.bring(s, false) } for (const s of L) if (s.fine && !this.on.get(s).full && !s.failed) return () => this.bring(s, true); return null }
   async bring(s, full) {
     const c = this.w.S.owned.find(o => o.uid === s.uid), model = EDITIONS[s.id].model, gen = this.w.gen; if (!c) return; await this.meta(s)
-    const low = await this.kit(model, true), kit = full ? await this.kit(model, false) : low; if (this.w.gone || gen !== this.w.gen) return; const look = lookOf(s.id, c.paint, kit.meta), v = new CarView(kit, look, full ? { slim: low } : {}), D = this.w.house.dark
+    const low = await this.kit(model, true), kit = full ? await this.kit(model, false) : low; if (this.w.gone || gen !== this.w.gen) return; const look = lookOf(s.id, c.paint, kit.meta, c.wear), v = new CarView(kit, look, full ? { slim: low } : {}), D = this.w.house.dark
     v.full_ = full; v.top(this.w.roof); v.lights({ drl: 1.4, head: D ? 1.2 : 0, tail: D ? .6 : .1 }); v.popups(D ? 1 : 0); v.shade(D ? .80 : .92); this.feet(v); const p = s.pose ||= Plan.stand(this.w.P, s, kit.meta); v.group.position.set(p.x, p.y, p.z); v.group.rotation.y = p.yaw; v.group.updateMatrixWorld()
     const e = this.w.house.envFor(s); v.env(e.t, e.k); const old = this.on.get(s); const o = { v, full, kits: full ? [kit, low] : [low], look, s, k: old ? old.k : 0 }; this.dress(o); this.w.scene.add(v.group); this.on.set(s, o); if (old) this.away(old); this.w.shadow = true
   }
