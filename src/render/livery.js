@@ -819,9 +819,9 @@ const LIV = {
     S.both((g, X, Y, k, side) => {
       S.at(g, X(0), Y(0), S.kx, S.kz, 0, g => { const u = x => -side * x * 100, l = Math.min(u(.99), u(-1.02)), r = Math.max(u(.99), u(-1.02)); box(g, l, -81, r - l, 45, 4.5, 1.1)
         road(g, l + 15, -58.5, 27); for (const [i, [a, b]] of [['Eberstal', '88 km'], ['Kantine', '89 km'], ['Feierabend', '24 h']].entries()) { const y = -71.5 + i * 13; t(g, a, 10.2, l + 34, y); t(g, b, 10.2, r - 47, y, 'right') } limit(g, r - 22, -58.5, 27)
-        g.fillStyle = W; for (let x = -2.3; x < 2.3; x += .36) if (Math.abs(x - 1.40) > .44 && Math.abs(x + 1.45) > .44) g.fillRect(u(x) - 9, -31.5, 18, 2.2) })
+        g.fillStyle = W; for (let x = -.86; x < 1; x += .36) g.fillRect(u(x) - 9, -31.5, 18, 2.2) })
     })
-    S.top((g, X, Y) => S.at(g, X(0), Y(0), S.kx, S.ky, 0, g => { g.fillStyle = W; for (const s of [1, -1]) { for (let x = -240; x < 240; x += 36) g.fillRect(x, s * 22 - 1.3, 20, 2.6); g.fillRect(-250, s * 66 - 1.3, 500, 2.6) } // three lanes, and nobody in the left one who does not need to be
+    S.top((g, X, Y) => S.at(g, X(0), Y(0), S.kx, S.ky, 0, g => { g.fillStyle = W; for (const s of [1, -1]) { for (let x = -240; x < 240; x += 36) g.fillRect(x, s * 22 - 1.3, 20, 2.6); g.fillRect(-250, s * 66 - 1.3, 455, 2.6) } // three lanes, and nobody in the left one who does not need to be
       g.save(); g.translate(-36, 0); g.rotate(-Math.PI / 2); limit(g, 0, 0, 27); g.restore() }))
     S.rear((g, X, Y) => S.at(g, X(0), Y(.598), K, S.kz, 0, g => { box(g, -45, -8.2, 90, 16.4, 2.8, .9); t(g, 'Ausfahrt', 11.2, -39, .5); g.strokeStyle = W; g.lineWidth = 1.9; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(23, 4.6); g.lineTo(36, -4.2); g.moveTo(28.2, -4.7); g.lineTo(36.4, -4.5); g.lineTo(35.0, 2.8); g.stroke() })) // the way out, where the traffic behind can see it
   },
