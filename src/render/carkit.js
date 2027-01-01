@@ -227,6 +227,11 @@ export class CarView {
       const dt = Math.min(.05, Math.max(0, t - (s.t ?? t))), on = v ? v.trail || 0 : 0, g = this.glad || 0; s.t = t; s.k = (s.k ?? .9) + ((v ? 1.3 + 1.9 * on + 2.4 * g : .85) - (s.k ?? .9)) * Math.min(1, dt * 3); s.n = (s.n || 0) + dt * s.k * 6.283; s.b ??= 0
       const wide = v ? .15 + .15 * on + .22 * g : .20 * (.25 + .75 * Math.max(0, Math.sin(t * .45)) ** .5), lean = v ? Math.max(-.22, Math.min(.22, v.ay * .020)) : 0; s.b += (lean - s.b) * Math.min(1, dt * 5); s.h.rotation.set(v ? -Math.min(.16, v.speed * .0032) : 0, 0, Math.sin(s.n) * wide + s.b); continue
     }
+    if (s.kind === 'nod') { // a piglet with its head on a spring, looking out of the back window: it agrees with the road, and when the car has gone quiet the head sinks and stays down
+      const dt = Math.min(.05, Math.max(0, t - (s.t ?? t))), z = v ? v.calm || 0 : 0; s.t = t; s.a ??= 0; s.w ??= 0; s.z ??= 0; s.z += ((z > .92 ? 1 : 0) - s.z) * (1 - Math.exp(-dt * (z > .92 ? 1.1 : 9)))
+      const go = v ? v.ax * 1.5 + (v.surface ? Math.sin(t * 27) * 9 : 0) + Math.sin(t * 9.5) * 2.4 * Math.min(1, v.speed / 16) + Math.sin(t * 2.1) * .5 : Math.sin(t * 5.6) * 3.2 * Math.max(0, Math.sin(t * .42)) ** 3
+      s.w += (go * (1 - .93 * s.z) - (s.a - .46 * s.z) * 42 - s.w * (1.7 + 8 * s.z)) * dt; s.a = Math.max(-.42, Math.min(.56, s.a + s.w * dt)); s.h.rotation.x = -s.a; continue
+    }
     if (s.kind === 'hang') { // a coat hanger on its rail, a tag on its cord: left behind when the car goes, first to arrive when it stops, and never quite still in the wind
       const dt = Math.min(.05, Math.max(0, t - (s.t ?? t))), q = 9.81 / s.k, air = v ? Math.min(1, v.speed / 45) ** 2 : 0, n = Math.sin(t * 13 + s.side) * .6 + Math.sin(t * 21.7) * .4; s.t = t; s.a ??= 0; s.w ??= 0; s.b ??= 0; s.o ??= 0
       const ax = v ? v.ax / s.k + air * q * (.30 + .16 * n) : Math.sin(t * .8) * q * .012, ay = v ? (s.side > 0 ? -.35 : -1) * v.ay / s.k : 0

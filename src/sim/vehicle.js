@@ -14,11 +14,11 @@ export class Vehicle {
     this.pitch = 0; this.roll = 0; this.pitchV = 0; this.rollV = 0; this.heave = 0; this.heaveV = 0
     this.speed = 0; this.vf = 0; this.vl = 0; this.slipF = 0; this.slipR = 0; this.spin = 0; this.lockF = 0; this.ax = 0; this.ay = 0
     this.seal = spec.fan ? 1 : 0; this.surface = 0; this.wheelRot = [0, 0]; this.air = false; this.hit = 0; this.hitSide = 0; this.offroad = false; this.beta = 0; this.wet = 1 - (1 - (opt.wet || 1)) * (1 - Math.max(spec.wade, opt.snow ? spec.snow ?? (spec.awd ? .4 : 0) : 0)); this.local = opt.local && track.rainK ? opt.local * (1 - spec.wade) : 0 // driven front wheels win back part of what snow takes; local: a shower over one part of the lap
-    this.mods = { power: 1, grip: 1 }; this.dist = 0; this.scrape = 0; this.delta = 0; this.draft = 0; this.trail = 0
+    this.mods = { power: 1, grip: 1 }; this.dist = 0; this.scrape = 0; this.delta = 0; this.draft = 0; this.trail = 0; this.calm = 0
   }
   place(s, d, v = 0) {
     const p = this.track.at(s, d); this.x = p.x; this.z = p.z; this.yaw = Math.atan2(p.tx, p.tz); this.vx = p.tx * v; this.vz = p.tz * v
-    this.q.i = p.i; this.track.locate(this.x, this.z, this.q); this.y = this.track.height(this.q); this.vy = 0; this.r = 0; this.gear = 1; this.speed = v; this.boost = this.spec.steam || this.spec.spring || this.spec.volt ? 1 : 0
+    this.q.i = p.i; this.track.locate(this.x, this.z, this.q); this.y = this.track.height(this.q); this.vy = 0; this.r = 0; this.gear = 1; this.speed = v; this.calm = 0; this.boost = this.spec.steam || this.spec.spring || this.spec.volt ? 1 : 0
   }
   torqueAt(n) { // normalised rpm -> normalised torque
     const c = this.spec.curve; const u = clamp(n, 0, 1) * (c.length - 1), i = Math.min(c.length - 2, Math.floor(u)); return lerp(c[i], c[i + 1], u - i)
@@ -126,7 +126,8 @@ export class Vehicle {
     let FyR = -Math.sign(alR) * maxR * slipCurve(this.slipR, S.fall * .8) * useR * S.rearGrip
     if (this.air) { FyF = FyR = 0; FxF = FxR = 0; BF = BR = 0 }
     // ---- resistances
-    const dragC = S.drag * (1 - this.draft), roll = m * G * (.012 + (surf === 2 ? (T.paved ? .02 : T.env === 'hall' ? .015 : S.offDrag) : 0))
+    if (S.ruhe) this.calm = clamp(this.calm + (this.brake > .05 || surf === 2 ? -2.6 : sp > 36 && !this.air ? .36 : -.30) * dt, 0, 1) // above 130 with the brakes left alone it lets itself down, and everybody in the back goes to sleep
+    const dragC = S.drag * (1 - this.draft) * (1 - S.ruhe * this.calm), roll = m * G * (.012 + (surf === 2 ? (T.paved ? .02 : T.env === 'hall' ? .015 : S.offDrag) : 0))
     const cosD = Math.cos(delta), sinD = Math.sin(delta), lF = this.air ? 0 : longF, lR = this.air ? 0 : longR
     let Ff = Fx + lF * cosD - FyF * sinD + lR - dragC * vf * Math.abs(vf) - (Math.abs(vf) > .2 ? Math.sign(vf) * roll : vf * roll)
     let Fl = FyF * cosD + lF * sinD + FyR
@@ -196,7 +197,7 @@ export class Vehicle {
     const rough = surf === 2 ? .9 : surf === 1 ? .7 : .05, sp = Math.min(this.speed, 50) / 50, j = () => (Math.random() - .5)
     this.pitchV += ((-this.ax * S.pitchG - this.pitch) * k - this.pitchV * c + j() * rough * sp * 16) * dt; this.pitch += this.pitchV * dt
     this.rollV += ((this.ay * S.rollG - this.roll) * k - this.rollV * c + j() * rough * sp * 18) * dt; this.roll += this.rollV * dt
-    this.heaveV += ((-(load - 1) * .05 - this.heave) * k * 1.3 - this.heaveV * c + j() * rough * sp * 5) * dt; this.heave = clamp(this.heave + this.heaveV * dt, -.09, .09)
+    this.heaveV += ((-(load - 1) * .05 - .015 * this.calm - this.heave) * k * 1.3 - this.heaveV * c + j() * rough * sp * 5) * dt; this.heave = clamp(this.heave + this.heaveV * dt, -.09, .09)
   }
 }
 

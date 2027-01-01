@@ -78,7 +78,7 @@ export class Track {
     const f = Math.min(1, Math.max(0, a / (a - b || 1))), nx = lerp(TZ[i], TZ[j], f), nz = -lerp(TX[i], TX[j], f), d = ((px - lerp(X[i], X[j], f)) * nx + (pz - lerp(Z[i], Z[j], f)) * nz) / (nx * nx + nz * nz)
     const w = lerp(this.w[i], this.w[j], f), over = Math.abs(d) - w; let y = lerp(this.y[i], this.y[j], f) + lerp(this.bank[i], this.bank[j], f) * (over > 0 ? (d > 0 ? w : -w) : d) - .035 * Math.max(over, 0)
     if (over > -.12) { const K = this.kerbT[d > 0 ? 0 : 1], t = lerp(K[i], K[j], f), P = this.kerbP; if (t > .01) { const u = over > 0 ? over / t : over; for (let c = 1; c < 5; c++) if (u < P[c][0]) { y += Math.max(0, lerp(P[c - 1][1], P[c][1], (u - P[c - 1][0]) / (P[c][0] - P[c - 1][0])) * t); break } } }
-    if (over > 1.3 && this.land) { const h = this.land.at(px, pz, y); if (h > y - .25) return h }
+    if (over > 0 && this.land) { const h = this.land.at(px, pz, y); if (over > 1.3 ? h > y - .25 : h > y + .004) return h } // right beside the road the bank may already stand higher than the verge ought to
     return y
   }
   surface(q, d = q.d) { // 0 road 1 kerb 2 grass/verge

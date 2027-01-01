@@ -33,12 +33,12 @@ export class Race {
   sound() { // call after the audio context is allowed
     if (!A.start()) return; this.ears = [{ c: this.me, e: new A.EngineVoice(this.me.model, true) }]; this.road = new A.RoadVoice(); this.near = []; if (this.T.data.shore) this.shore = new A.CoastVoice(this.T, this.world.weather === 'dawn'); if (this.snow) this.shore = new A.AlpineVoice(this.T, this.world); if (this.world.hall) this.shore = new A.PlexVoice(this.T, !!this.world.W.night); if (this.world.ardenne) this.shore = new A.ArdenneVoice(this.T, this.world); if (this.world.town) this.shore = new A.TownVoice(this.T, this.world)
   }
-  lamps(c) { const n = this.world.W.night && !this.world.hall, m = this.world.weather === 'mist' || this.world.W.lights || this.world.hall, b = c.v.brake > .05 && !c.locked ? 1 : 0; c.view.lights({ head: n ? 3 : m ? 2 : 0, tail: n ? .9 : m ? .6 : 0, brake: b * 2.2, rev: c.v.gear < 0 ? 2 : 0, drl: 2, glow: 1.5, heat: c.heat || 0, amber: c.thank > this.t && (c.thank - this.t) % .8 > .4 ? 2.6 : 0 }) }
+  lamps(c) { const n = this.world.W.night && !this.world.hall, m = this.world.weather === 'mist' || this.world.W.lights || this.world.hall, b = c.v.brake > .05 && !c.locked ? 1 : 0; c.view.lights({ head: (n ? 3 : m ? 2 : 0) + (c.flash > this.t && (c.flash - this.t) % .3 > .14 ? 6 : 0), tail: n ? .9 : m ? .6 : 0, brake: b * 2.2, rev: c.v.gear < 0 ? 2 : 0, drl: 2, glow: 1.5, heat: c.heat || 0, amber: c.thank > this.t && (c.thank - this.t) % .8 > .4 ? 2.6 : 0 }) }
   pose(c, force) {
     const v = c.v; stand(this.T, v, c.view.meta.axles, c.stance ||= {}, force ? 0 : this.dt || .016); c.view.pose(v, c.stance); c.view.turn(this.t, v.wheelRot[1], v.boost, v)
   }
   get speedK() { return this.S.units === 'mph' ? 2.23694 : 3.6 }
-  begin() { this.state = 'grid'; this.t = 0; this.lit = 0; if (this.me.v.spec.volt && !this.sung) A.cooked(); flush(); this.c.first = true }
+  begin() { this.state = 'grid'; this.t = this.me.flash = 0; this.lit = 0; if (this.me.v.spec.volt && !this.sung) A.cooked(); flush(); this.c.first = true }
   reset(c = this.me) { const v = c.v, q = v.q, d = this.T.lineAt(q.s), s = v.speed; v.place(q.s, d, Math.min(12, s * .4)); this.o.hud?.note('Returned to the road') }
   update(dt) {
     dt = Math.min(dt, .05); this.dt = dt; this.t += dt; const { me, cars, T } = this, H = this.o.hud, I = this.paused ? null : drive()
@@ -46,11 +46,11 @@ export class Race {
     if (this.state === 'intro') { this.idle(dt); this.introCam(); const end = this.call ? 3.6 : 8.2; if (me.v.spec.volt && !this.sung && this.t > end - 2.3) { this.sung = 1; A.cooked() } /* it is ready */ if (this.t > end) this.begin() }
     else if (this.state === 'grid') {
       this.idle(dt, I.throttle); this.camera(dt); const n = this.call ? 3 : 5, step = this.call ? .7 : .85, k = Math.floor((this.t - .7) / step); if (k > this.lit - 1 && k < n) { this.lit = k + 1; H?.lights(this.lit, n); A.ui.light(false) }
-      if (this.t > .7 + step * n + this.hold) { this.state = 'race'; H?.lights(-1, n); A.ui.light(true); for (const c of cars) { c.locked = false; if (!c.me) c.v.throttle = .8 } this.t = 0; this.revs = me.v.rpm }
+      if (this.t > .7 + step * n + this.hold) { this.state = 'race'; H?.lights(-1, n); A.ui.light(true); for (const c of cars) { c.locked = false; if (!c.me) c.v.throttle = .8 } this.t = me.flash = 0; this.revs = me.v.rpm }
     } else this.race(dt, I)
     if (I.camera && this.state !== 'intro') { this.camMode = (this.camMode + 1) % CAMS.length; this.S.camera = this.camMode; H?.note(CAMS[this.camMode] + ' view'); this.c.first = true }
     if (this.shot > -1) { const s = this.shot; this.shot -= dt; if (s > 0 && this.shot <= 0) this.fire() } // the horn's other half
-    if (I.horn && !(this.shot > -1)) { const home = edition(me.id).kind === 'legend'; A.horn(me.model, me.model === 'bonjour' ? home ? 'bonne nuit' : 'bonjour' : home ? 'merci' : 'pardon'); if (me.model === 'bonjour' && !(this.said > performance.now())) this.greet(home); if (me.view.spins?.some(s => s.kind === 'aim')) this.shot = 1.80 }
+    if (I.horn && !(this.shot > -1)) { const home = edition(me.id).kind === 'legend'; A.horn(me.model, me.model === 'bonjour' ? home ? 'bonne nuit' : 'bonjour' : home ? 'merci' : 'pardon'); if (me.model === 'bonjour' && !(this.said > performance.now())) this.greet(home); if (me.model === 'rotte') this.ask(); if (me.view.spins?.some(s => s.kind === 'aim')) this.shot = 1.80 }
     if (I.pause && this.state !== 'finish') this.o.onPause?.()
     this.audio(dt); this.draw(dt); H?.update(this, dt)
   }
@@ -58,6 +58,9 @@ export class Race {
     const { me } = this; me.view.kick = 1; A.gun(this.snow); this.fx.gun(me, this.snow); this.shake = Math.max(this.shake, .30); if (this.S.rumble) rumble(.9, .5, 220)
     this.o.hud?.note((this.snow ? ['Some of it came down. Merci', 'Asked, and answered', 'It had been meaning to'] : ['Nothing to come down here', 'Nobody moved. It was a blank', 'The echo says it back'])[this.said = ((this.said ?? -1) + 1) % 3], 1900)
   }
+  // the lamps, twice. Whoever is in front moves over to the right, and remembers having done it
+  ask() { const { me, T } = this; if (me.flash > this.t) return; me.flash = this.t + .58; if (this.state !== 'race' || this.t < 3) return; const gap = c => { let d = c.v.q.s - me.v.q.s; d -= Math.round(d / T.L) * T.L; return d }
+    const o = this.cars.filter(c => !c.me && !c.done && c.d && gap(c) > 3 && gap(c) < 48).sort((a, b) => gap(a) - gap(b))[0]; if (!o) return; if (o.gave) return o.d.give > 0 ? 0 : this.o.hud?.note(`${o.name} has moved over once already`, 1900); o.gave = 1; o.d.give = 3.4; this.o.hud?.note(`${o.name} moves over`, 1900) }
   hold = .5 + Math.random() * 1.1
   idle(dt, th = 0) { for (const c of this.cars) { const v = c.v, S = v.spec, w = c.me ? th : .25 + .3 * Math.max(0, Math.sin(this.t * 3 + (c.f.seed || 0) * 7)); v.throttle = w; if (S.jet) { v.spool += ((.16 + .3 * w) - v.spool) * dt * .8; v.rpm = lerp(S.idle, S.redline, v.spool) } else v.rpm += (S.idle + (S.redline * .72 - S.idle) * w - v.rpm) * dt * 7; v.pitch = Math.sin(this.t * 40 + (c.f.seed || 0)) * .0006 * w; this.pose(c) } }
   race(dt, I) {
@@ -74,8 +77,9 @@ export class Race {
       const ev = R.step(h); if (ev === 'lap') { this.o.hud?.lap(me, this); if (isCall(this.ev) || this.o.free) A.ui.ok() } if (ev === 'finish') this.finish(); inp.up = inp.down = false
     }
     if (v.newHit > 1.2 && this.t - (this.hitT || -1) > .16) { this.hitT = this.t; const k = clamp(v.newHit / 11, .08, 1); A.thump(k); this.shake = Math.max(this.shake, k); rumble(k, k, 90 + 120 * k); if (me.load && !me.done && v.newHit > 2.2) { const n = Math.min(me.load, 1 + Math.floor(v.newHit * .45)); me.load -= n; this.o.hud?.spill(n, me.load) } } v.newHit = 0
-    if (v.shifted) { A.shift(v.shifted > 0); if (['keiler', 'hellbender', 'homestead', 'cicada', 'nana', 'uberlaufer'].includes(me.model)) { me.fire = 1; if (Math.random() < .7) A.pop() } v.shifted = 0; if (this.S.rumble) rumble(.12, .3, 50) } if (this.lastTh > .7 && v.throttle < .2 && v.rpm > v.spec.redline * .6 && !v.spec.jet && !v.spec.spring && !v.spec.volt) { me.fire = 1; if (v.spec.steam) A.hiss(.5, 4200, .30); else if (!['hachi', 'poules', 'wren', 'lagom', 'yon', 'notturno', 'coppetta', 'rook', 'follower', 'orbita', 'standard', 'waldmann', 'san'].includes(me.model) && Math.random() < .8) A.pop() } this.lastTh = v.throttle > .7 ? 1 : v.throttle < .2 ? 0 : this.lastTh
+    if (v.shifted) { A.shift(v.shifted > 0); if (['keiler', 'hellbender', 'homestead', 'cicada', 'nana', 'uberlaufer'].includes(me.model)) { me.fire = 1; if (Math.random() < .7) A.pop() } v.shifted = 0; if (this.S.rumble) rumble(.12, .3, 50) } if (this.lastTh > .7 && v.throttle < .2 && v.rpm > v.spec.redline * .6 && !v.spec.jet && !v.spec.spring && !v.spec.volt) { me.fire = 1; if (v.spec.steam) A.hiss(.5, 4200, .30); else if (!['hachi', 'poules', 'wren', 'lagom', 'yon', 'notturno', 'coppetta', 'rook', 'follower', 'orbita', 'standard', 'waldmann', 'san', 'rotte'].includes(me.model) && Math.random() < .8) A.pop() } this.lastTh = v.throttle > .7 ? 1 : v.throttle < .2 ? 0 : this.lastTh
     if (v.spec.volt && !me.done) { if (v.boost < .12 && !this.warm) { this.warm = 1; if (!this.told) { this.told = 1; this.o.hud?.note('Keep Warm. Lift early, brake long, and it will be ready again', 3000) } } else if (this.warm && v.boost > .92) { this.warm = 0; A.cooked(false) } } // ready again: the last three notes
+    if (v.spec.ruhe && !me.done && v.calm > .95 && !this.told) { this.told = 1; this.o.hud?.note('All asleep in the back. Stay off the brakes', 3200) }
     if (v.spec.nose && !me.done) { if (v.trail > .42 && !this.scent) { this.scent = 1; const near = cars.reduce((a, c) => { const d = c.prog - me.prog; return c !== me && d > 0 && d < 75 && (!a || d < a.prog - me.prog) ? c : a }, null); if (!(this.t < (this.sniff || 0))) { this.sniff = this.t + 26; this.o.hud?.note(near?.v.spec.boar ? 'Wild boar. He has the scent' : 'He has the scent', 1900) } } else if (v.trail < .12) this.scent = 0 }
     if (v.spec.fan && !this.lost && v.seal < .5 && v.speed > 12 && !v.air) { this.lost = 1; this.o.hud?.note('Nothing here for the fan to hold on to', 2200) }
     if (v.surface === 1 && v.speed > 8) rumble(.10, .45, 60); else if (v.surface === 2 && v.speed > 6) rumble(.35, .25, 60); else if (Math.abs(v.slipR) > 1.2 && v.speed > 8) rumble(.05, .25, 60)

@@ -1,8 +1,8 @@
 import test from 'node:test'; import assert from 'node:assert/strict'
-import * as St from '../src/game/state.js'; import { Auction } from '../src/game/auction.js'; import { EDITIONS, IDS, LEGENDS, MODELS, edition } from '../src/data/cars.js'; import { BRANDS } from '../src/data/brands.js'; import { EVENTS, CALLS } from '../src/data/events.js'; import { SPECS } from '../src/data/specs.js'; import fs from 'node:fs'; import { Track } from '../src/sim/track.js'; import { Vehicle } from '../src/sim/vehicle.js'
+import * as St from '../src/game/state.js'; import { Auction } from '../src/game/auction.js'; import { EDITIONS, IDS, LEGENDS, MODELS, edition } from '../src/data/cars.js'; import { BRANDS } from '../src/data/brands.js'; import { EVENTS, CALLS } from '../src/data/events.js'; import { SPECS } from '../src/data/specs.js'; import fs from 'node:fs'; import { Track } from '../src/sim/track.js'; import { Vehicle } from '../src/sim/vehicle.js'; import { Driver } from '../src/sim/ai.js'
 const mem = () => { const m = {}; return { getItem: k => m[k] ?? null, setItem: (k, v) => { m[k] = String(v) } } }
 test('catalogue is complete: every car has a marque, a history and handling data', () => {
-  assert.equal(IDS.length, 102); assert.equal(LEGENDS.length, 34)
+  assert.equal(IDS.length, 105); assert.equal(LEGENDS.length, 35)
   for (const m in MODELS) { const M = MODELS[m]; assert.ok(BRANDS[M.brand], m); assert.ok(SPECS[m], m); assert.ok(M.essay.join(' ').split(' ').length > 130, m + ' essay'); assert.ok(M.timeline.length >= 5 && M.look4.length === 3 && M.colours.length >= 5, m) }
   for (const id of IDS) { const e = edition(id); if (e.kind !== 'new') assert.ok(e.story.length === 3 && e.look, id); if (e.kind === 'legend') assert.equal(e.diary.length, 2, id) }
   for (const m in MODELS) assert.deepEqual(['legend', 'new', 'works'], IDS.filter(i => EDITIONS[i].model === m).map(i => EDITIONS[i].kind).sort(), m)
@@ -16,8 +16,8 @@ test('nothing can be bought without the money, and the last car cannot be sold',
 test('used lot rotates, is cheaper than new and never profitable to flip', () => {
   const S = St.fresh(3), seen = new Set(); for (let d = 0; d < 120; d++) { for (const u of S.used) { seen.add(u.id); assert.ok(u.price < edition(u.id).price); assert.ok(St.valueOf({ ...u, paid: u.price, up: {} }) < u.price); assert.ok(u.cond >= .2 && u.cond <= 1) } St.nextDay(S) } assert.ok(seen.size >= 7, [...seen].join())
 })
-test('legends come round again until all thirty-four are home', () => {
-  const S = St.fresh(4); S.credits = 5e7; let d = 0; while (S.owned.length < 34 && d++ < 800) { if (St.auctionOpen(S)) St.auctionDone(S, S.day % 3 !== 0, 1000); St.nextDay(S) } assert.equal(S.owned.length, 34); assert.equal(S.diary.length, 34); St.nextDay(S); assert.equal(S.auction, null)
+test('legends come round again until all thirty-five are home', () => {
+  const S = St.fresh(4); S.credits = 5e7; let d = 0; while (S.owned.length < 35 && d++ < 800) { if (St.auctionOpen(S)) St.auctionDone(S, S.day % 3 !== 0, 1000); St.nextDay(S) } assert.equal(S.owned.length, 35); assert.equal(S.diary.length, 35); St.nextDay(S); assert.equal(S.auction, null)
 })
 test('auctions always end, and patience plus money wins', () => {
   for (let s = 1; s < 40; s++) { const a = new Auction(400000, 420000, s); let t = 0, ev; while (!a.over && t < 400) { ev = a.step(.1); t += .1; if (a.leader !== 'You' && a.t > 1.5) a.bid() } assert.ok(a.over); assert.equal(a.leader, 'You'); assert.ok(a.price > 150000 && a.price < 520000, 'price ' + a.price) }
@@ -100,6 +100,16 @@ test('the San has no gears: it finds a note and stays on it, and below walking p
   const T = new Track(JSON.parse(fs.readFileSync(new URL('../public/assets/kiefernring.track.json', import.meta.url)))), S = SPECS.san, v = new Vehicle(S, T, {}), note = []; assert.deepEqual(Object.keys(SPECS).filter(m => SPECS[m].cvt), ['san'])
   v.place(T.L - 400, 0); for (let i = 0; i < 24; i++) v.step(1 / 120, { steer: 0, throttle: .4, brake: 0 }); assert.ok(v.speed > .3 && v.rpm < 1, 'it sets off on its motors'); for (let i = 0; i < 1100; i++) { v.step(1 / 120, { steer: 0, throttle: 1, brake: 0 }); if (i > 240) note.push(v.rpm) }
   assert.ok(Math.max(...note) - Math.min(...note) < 260, 'one note'); assert.ok(v.speed > 28 && v.gear === 1 && v.rpm < S.redline); for (let i = 0; i < 240; i++) v.step(1 / 120, { steer: 0, throttle: 0, brake: 0 }); assert.ok(v.rpm < 1, 'lift, and it is quiet')
+})
+test('above 130, with the brakes left alone, the Rotte goes quiet: it runs further, lies lower, and one touch of the brakes wakes it', () => {
+  const T = new Track(JSON.parse(fs.readFileSync(new URL('../public/assets/kiefernring.track.json', import.meta.url)))); assert.deepEqual(Object.keys(SPECS).filter(m => SPECS[m].ruhe), ['rotte'])
+  const go = (o, v0, n) => { const v = new Vehicle({ ...SPECS.rotte, ...o }, T, {}); v.place(40, T.lineAt(40), v0); const d = new Driver(v, .9, 2); d.go = true; for (let i = 0; i < n; i++) v.step(1 / 120, { ...d.step(1 / 120), throttle: 1, brake: 0 }); return v }
+  assert.equal(go({}, 30, 100).calm, 0, 'not below 130'); const a = go({}, 46, 420), b = go({ ruhe: 0 }, 46, 420); assert.ok(a.calm > .95, 'asleep ' + a.calm); assert.equal(b.calm, 0); assert.ok(a.speed > b.speed + .4, `${a.speed} over ${b.speed}`); assert.ok(a.heave < b.heave - .008, 'lower')
+  for (let i = 0; i < 50; i++) a.step(1 / 120, { steer: 0, throttle: 0, brake: .5 }); assert.ok(a.calm < .4, 'awake again'); a.place(T.L - 420, 0); assert.equal(a.calm, 0)
+})
+test('whoever is asked moves over to the right, once, and stays on the road', () => {
+  const T = new Track(JSON.parse(fs.readFileSync(new URL('../public/assets/yorugawa.track.json', import.meta.url)))), run = give => { const v = new Vehicle(SPECS.lagom, T, { ai: true }); v.place(2600, T.lineAt(2600), 30); const d = new Driver(v, .88, 2); d.go = true; for (let i = 0; i < 120; i++) v.step(1 / 120, d.step(1 / 120)); d.give = give; let m = 9, w = -9; for (let i = 0; i < 360; i++) { v.step(1 / 120, d.step(1 / 120)); m = Math.min(m, v.q.d); w = Math.max(w, Math.abs(v.q.d) - v.q.w) } return [m, w, d.give] }
+  const a = run(0), b = run(3.4); assert.ok(b[0] < a[0] - .8, `${b[0]} against ${a[0]}`); assert.ok(b[1] < 0, 'on the road'); assert.ok(run(1)[2] <= 0)
 })
 test('near the edge of the road the San makes a suggestion, once: to the player, not to the field, and not to anybody who steers on', () => {
   const T = new Track(JSON.parse(fs.readFileSync(new URL('../public/assets/kiefernring.track.json', import.meta.url)))); assert.deepEqual(Object.keys(SPECS).filter(m => SPECS[m].keep), ['san'])

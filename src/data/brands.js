@@ -45,6 +45,7 @@ export const BRANDS = {
       [1983, 'The Frischling 16S, a small car for apprentices, passes inspection at the first attempt. Dr. Vossberg fails the inspection.'],
       [1985, 'The Keiler S is homologated for Group B. The regulations require 200 examples. Vossberg builds 200 and asks for the regulations to be checked.'],
       [1986, 'Group B is cancelled. Vossberg continues to attend the stages for a further two seasons, in case.'],
+      [2019, 'The Rotte goes on sale: four doors, grey, for people who have to be in Kassel by nine. Nothing is wrong with it. The chief inspector goes through the sheet a second time.'],
     ],
     archive: ['Note, 1984, in Dr. Vossberg\'s hand: "Lag is not a fault. It is time given to the driver to reconsider."', 'Complaint, 1985, from a village: "The car passed twice. The first time was the car. The second time was the sound."', 'Inspection sheet, final car: 211 items passed. 1 item failed ("mood"). Released under protest.'],
   },

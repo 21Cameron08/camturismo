@@ -29,6 +29,7 @@ export class Driver {
         }
       }
     }
+    if (this.give > 0) { const to = s => this.v[Math.floor((q.s + v * s) / T.ds) % T.n]; if (Math.abs(c.ay) < 3 && to(1.5) > v * .96 && to(3.2) > v * .9 && to(4.6) > v * .8) { this.give -= dt; want -= clamp(Math.min(T.lineAt(q.s + 12), T.lineAt(q.s + v * 1.2)) + q.w - S.width / 2 - 1.3, 0, 2.6); slow = Math.min(slow, .95) } } // somebody behind has asked, with their lamps: over to the right as soon as the road is straight, and no hard feelings
     this.off += (clamp(want, -5, 5) - this.off) * Math.min(1, dt * (Math.abs(want) > Math.abs(this.off) ? 2.6 : 1.1))
     const wob = Math.sin(this.t * .37 + this.phase) * (1 - this.skill) * 3.2
     // ---- steer: pure pursuit on the offset racing line

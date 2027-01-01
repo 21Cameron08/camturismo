@@ -12,7 +12,7 @@ test('every base car is in the catalogue, with a body, parts it can be seen from
 })
 test('only cars as the works sells them are painted. Works editions and Legends are not touched', () => {
   const { S } = rich(); for (const id of IDS) { const c = own(S, id), base = EDITIONS[id].kind === 'new', was = JSON.stringify(c); assert.equal(P.paintable(c), base, id); const d = P.draftOf(c); d.parts.body = { f: 'gloss', c: '#ff0000' }; const m = S.credits, b = P.confirm(S, c.uid, d); if (base) assert.ok(b && c.wear.parts.body && S.credits < m, id); else { assert.equal(b, null, id); assert.equal(JSON.stringify(c), was, id); assert.equal(S.credits, m) } }
-  assert.equal(IDS.filter(id => P.paintable({ id })).length, 34)
+  assert.equal(IDS.filter(id => P.paintable({ id })).length, 35)
 })
 test('prices: a respray goes by the car and by the finish, with a floor; a part is 5 to 20 per cent of the car', () => {
   for (const m in MODELS) { const c = { id: m, paint: 0 }, list = MODELS[m].price, near = (a, b) => assert.ok(Math.abs(a - b) <= 50, `${m}: ${a} is not ${b}`)
@@ -36,7 +36,7 @@ test('a name costs nothing to change, and is kept short and harmless', () => {
   for (let i = 0; i < 60; i++) { const q = P.draftOf(c); q.parts.wheels = { f: 'gloss', c: '#' + (i * 4001 + 65536).toString(16).padStart(6, '0'), n: 'Mix ' + i }; P.confirm(S, c.uid, q) } assert.equal(S.mixes.length, P.MIXES); assert.equal(S.mixes[0].n, 'Mix 59')
 })
 test('a dealership colour becomes a swatch once you have owned a car wearing it, and a special edition gives none', () => {
-  assert.equal(P.ALL, 202); const { S, c } = rich('hachi', 2); const has = () => P.swatches(S).map(s => s.id + s.i); assert.deepEqual(has(), ['hachi2']); const b = St.buyNew(S, 'keiler', 0).car; assert.deepEqual(has().sort(), ['hachi2', 'keiler0']); const n = has().length; own(S, 'hachi.works8'); P.repairPaint(S); assert.equal(has().length, n)
+  assert.equal(P.ALL, 208); const { S, c } = rich('hachi', 2); const has = () => P.swatches(S).map(s => s.id + s.i); assert.deepEqual(has(), ['hachi2']); const b = St.buyNew(S, 'keiler', 0).car; assert.deepEqual(has().sort(), ['hachi2', 'keiler0']); const n = has().length; own(S, 'hachi.works8'); P.repairPaint(S); assert.equal(has().length, n)
   St.sell(S, b.uid); assert.equal(has().length, n, 'what you have owned stays yours'); for (const s of P.swatches(S)) assert.ok(P.recipe('body', s.r), s.name); assert.ok(c)
 })
 test('paint adds nothing when a car is sold, and changes nothing about how it drives', () => {
