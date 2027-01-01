@@ -10,7 +10,7 @@ export class Vehicle {
     this.q = { i: -1 }; this.qf = { i: -1 }
     this.x = this.y = this.z = 0; this.yaw = 0; this.vx = this.vz = this.vy = 0; this.r = 0
     this.steer = 0; this.throttle = 0; this.brake = 0; this.hand = 0
-    this.gear = 1; this.rpm = spec.idle; this.shiftT = 0; this.boost = 0; this.spool = .15; this.manual = false
+    this.gear = 1; this.ratio = spec.gears[0]; this.rpm = spec.idle; this.shiftT = 0; this.boost = 0; this.spool = .15; this.manual = false
     this.pitch = 0; this.roll = 0; this.pitchV = 0; this.rollV = 0; this.heave = 0; this.heaveV = 0
     this.speed = 0; this.vf = 0; this.vl = 0; this.slipF = 0; this.slipR = 0; this.spin = 0; this.lockF = 0; this.ax = 0; this.ay = 0
     this.seal = spec.fan ? 1 : 0; this.surface = 0; this.wheelRot = [0, 0]; this.air = false; this.hit = 0; this.hitSide = 0; this.offroad = false; this.beta = 0; this.wet = 1 - (1 - (opt.wet || 1)) * (1 - Math.max(spec.wade, opt.snow ? spec.snow ?? (spec.awd ? .4 : 0) : 0)); this.local = opt.local && track.rainK ? opt.local * (1 - spec.wade) : 0 // driven front wheels win back part of what snow takes; local: a shower over one part of the lap
@@ -64,6 +64,8 @@ export class Vehicle {
     const vA = Math.atan2(vl + L * (1 - S.front) * this.r, Math.max(Math.abs(vf), 3)), win = S.peakF * (this.opt.ai ? 1.02 : 1.16) + clamp(1 - sp / 9, 0, 1) * .5
     if (vf > 0) delta = clamp(delta, vA - win, vA + win)
     if (S.wander && !this.air) { const u = this.dist; delta += S.wander * clamp((sp - 18) / 30, 0, 1) * (1 - clamp(Math.abs(this.ay) / 4.5, 0, 1)) * (Math.sin(u * .071) + .6 * Math.sin(u * .163 + 1.3) + .35 * Math.sin(u * .39 + .5)) } // very light cars follow the creases in the road, until a corner leans on them
+    if (S.keep && !this.opt.ai && !this.air && vf > 9) { // near the edge of the road the steering makes a suggestion. Whoever steers on regardless is let go, and nothing more is said about it
+      const on = q.d + across * .75, sg = Math.sign(on), k = Math.abs(q.d) > q.w + 1.4 ? 0 : clamp((Math.abs(on) - q.w + .75) / 1.5, 0, 1) * (1 - .85 * clamp(-this.steer * sg * 1.4, 0, 1)); this.nudge = k; delta -= sg * k * S.keep * dmax }
     delta = clamp(delta, -S.lock, S.lock); this.delta = delta
     // ---- drivetrain
     let Fx = 0, FxF = 0, FxR = 0; const wheelV = Math.max(Math.abs(vf), .5)
@@ -77,11 +79,16 @@ export class Vehicle {
       if (rev) { FxR = -m * 3 * thr * clamp(1 - Math.abs(vf) / 7, 0, 1); Fx = 0 }
       this.autoShift(dt, 0, inp)
     } else {
-      const ratio = (rev ? -S.gears[0] * 1.05 : S.gears[this.gear - 1]) * S.final, wR = S.r
+      const wR = S.r, even = S.cvt && !rev; let turn = this.rpm
+      if (even) { // no steps: the engine goes to the note it likes, and the gearbox fits that to the road. Up to walking pace, and when little is asked, the motors see to it alone
+        const wh = Math.abs(vf) / wR * 9.549 * S.final, off = thr < .05 || thr < .30 && sp < 13 || sp < 2.2 && thr < .55, want = off ? 0 : S.cvt * S.redline * (.30 + .70 * thr) * (.93 + .07 * clamp(sp / 42, 0, 1))
+        this.rpm += clamp(Math.max(want, off ? 0 : wh * S.tall) - this.rpm, -7000 * dt, 7600 * dt); turn = Math.max(this.rpm, 1700); this.ratio = clamp(turn / Math.max(wh, 1), S.tall, S.gears[0])
+      }
+      const ratio = (rev ? -S.gears[0] * 1.05 : even ? this.ratio : S.gears[this.gear - 1]) * S.final
       let rpmW = Math.abs(vf) / wR * Math.abs(ratio) * 9.549 * (1 + this.spin * .55)
       const launch = S.idle + (S.launch - S.idle) * thr; const rpmT = Math.max(rpmW, this.gear === 1 || rev ? launch : S.idle * .9)
-      this.rpm += (clamp(rpmT, S.idle, S.redline * 1.02) - this.rpm) * Math.min(1, dt * (this.shiftT > 0 ? 9 : 22))
-      let tq = this.torqueAt(this.rpm / S.redline) * S.torque * this.mods.power
+      if (!even) { this.rpm += (clamp(rpmT, S.idle, S.redline * 1.02) - this.rpm) * Math.min(1, dt * (this.shiftT > 0 ? 9 : 22)); turn = this.rpm }
+      let tq = this.torqueAt(turn / S.redline) * S.torque * this.mods.power
       if (S.turbo) { const tb = thr * clamp((this.rpm / S.redline - .28) / .3, 0, 1); this.boost += (tb - this.boost) * dt * (tb > this.boost ? S.turboUp : 5); tq *= 1 - S.turbo + S.turbo * this.boost }
       if (S.steam) { // full regulator empties the boiler, any pause refills it
         this.boost = clamp(this.boost + (thr > .08 ? S.fill * .3 - S.use / this.mods.power * thr * (.4 + .6 * clamp(this.rpm / S.redline, 0, 1)) : S.fill * (1 + .5 * this.brake)) * dt, 0, 1); tq *= 1 - S.steam * (1 - this.boost) }
@@ -93,7 +100,7 @@ export class Vehicle {
       if (S.hybrid) tq += S.hybrid * clamp(1.25 - this.rpm / S.redline, .1, 1) * thr
       const cut = this.rpm > S.redline ? .0 : 1, eng = this.shiftT > 0 ? 0 : 1
       let Fd = tq * thr * ratio / wR * .9 * cut * eng
-      if (thr < .05 && !rev && Math.abs(vf) > 2) Fd -= S.engBrake * m * (this.rpm / S.redline) * eng // lift-off drag
+      if (thr < .05 && !rev && Math.abs(vf) > 2) Fd -= S.engBrake * m * (even ? .5 : this.rpm / S.redline) * eng // lift-off drag. A hybrid puts it back in the battery, and it is the same at any speed
       FxF = Fd * S.awd; FxR = Fd * (1 - S.awd)
       this.autoShift(dt, rpmW, inp)
     }

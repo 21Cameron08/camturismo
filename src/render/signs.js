@@ -3,15 +3,17 @@ import * as THREE from 'three'
 import neonUrl from '../fonts/neon-signs.woff2?url'
 import kufiUrl from '../fonts/kufi-signs.woff2?url'
 import hangulUrl from '../fonts/hangul-signs.woff2?url'
+import kanaUrl from '../fonts/kana-signs.woff2?url'
 
 let ready
 export const fonts = () => ready ||= (async () => {
-  for (const [n, u] of [['CT Neon', neonUrl], ['CT Kufi', kufiUrl], ['CT Hangul', hangulUrl]]) try { const f = new FontFace(n, `url(${u})`); document.fonts.add(await f.load()) } catch { /* falls back to a system face */ }
+  for (const [n, u] of [['CT Neon', neonUrl], ['CT Kufi', kufiUrl], ['CT Hangul', hangulUrl], ['CT Kana', kanaUrl]]) try { const f = new FontFace(n, `url(${u})`); document.fonts.add(await f.load()) } catch { /* falls back to a system face */ }
   await Promise.all(['500 40px "Bodoni Moda Variable"', '700 40px "Archivo Variable"', '500 40px "Archivo Variable"'].map(f => document.fonts.load(f).catch(() => 0)))
 })()
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')] }
 export const texture = (c, o = {}) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = o.aniso || 8; if (o.repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; if (o.gltf) t.flipY = false; return t }
 const NEON = '"CT Neon", "Hiragino Kaku Gothic StdN", "Yu Gothic", "Noto Sans CJK JP", sans-serif', DISP = '"Bodoni Moda Variable", Didot, serif', DATA = '"Archivo Variable", Helvetica, sans-serif'
+export const KANA = '"CT Kana", "Hiragino Maru Gothic ProN", "Yu Gothic", "Noto Sans CJK JP", sans-serif'
 export const HANGUL = '"CT Hangul", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans CJK KR", sans-serif'
 const KUFI = '"CT Kufi", "Geeza Pro", "Segoe UI", "Noto Kufi Arabic", sans-serif'
 const fit = (g, s, font, size, max) => { g.font = font(size); const w = g.measureText(s).width; if (w > max) { size *= max / w; g.font = font(size) } return size }

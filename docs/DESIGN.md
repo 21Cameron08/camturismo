@@ -10,7 +10,7 @@
 
 **Owner answers (Dec 2026):** laptop with keyboard and controller, offline. No deadline. Invented brands with clear nods. Few cars, top quality first. Straight-faced absurd tone. Rotating used lot, legends auction, brand loyalty. Forest circuit and neon city first.
 
-## The thirty-three cars
+## The thirty-four cars
 | id | Marque | Model | Archetype | Drive |
 |---|---|---|---|---|
 | hachi | Kazehaya (Japan) | Hachi GT '86 | light twin-cam hatch, pop-up lamps | FR |
@@ -46,6 +46,7 @@
 | bonjour | Tremblay-Ross (Canada) | Bonjour '73 | upright two-door 4x4 with a horn that says good morning, nine mugs and a pot of coffee on the dash | 4WD |
 | nastan | Hemvik (Sweden) | Nästan '96 | open two-seater in birch plywood that comes flat in nine parcels, with one screw left over | FR |
 | ciguena | Valdeoro (Spain) | Cigüeña '21 | mid-engined V12 two-seater standing on wheels over a metre high | 4WD |
+| san | Kazehaya (Japan) | San '22 | the ordinary modern one: a compact hybrid crossover, the most common car in the country, which nobody can remember seeing | 4WD |
 
 `frischling`, `coppetta`, `rook`, `follower` and `orbita` are the ordinary ones, on purpose: each is the everyday car of a marque that until then sold only one strange thing. Their shared fittings (chrome bands, round lamps, wipers, lettering) are in `blender/kit/trim.py`.
 
@@ -71,8 +72,10 @@ Three of them bend the rules of the simulation. `approach` has a turbine that sp
 
 `nastan` weighs 495 kg, less than anything else here, and is quick through corners for its price. `wander` in the specs is a small steering drift that starts at about 65 km/h, is full at about 170 and goes away as soon as the car is leaning on its tyres, so it is nervous on a straight and steady in a bend. The drift follows the distance driven and not chance, so a race still replays the same way. The coat hanger on the roll bar and the tag on the hex key are spin kind `hang` in `carkit.js`, a damped pendulum moved by the car's own acceleration. The plywood (`veneer()` and `birch()` in `src/render/livery.js`) is painted and not modelled, so the grain runs the right way on each panel, and the plank lines are part of the picture.
 
+`san` is the car one would see parked in any street, and is meant to look like nothing else than that. It has no gears: `cvt` in the specs is the share of the redline that the engine goes to at full throttle and stays at, and the ratio between `gears[0]` and `tall` is worked out from that and the speed. At walking pace, and when little is asked, the engine is off and the display shows EV instead of D. `keep` is the hand on the elbow: when the car is about to cross the edge of the road the steering turns back a little by itself, for the player only, and it lets go as soon as the driver steers on regardless or the car is well off the road. The front suspension is soft, with damping to match, so the nose goes down when it brakes: that is the bow. After it has gained a place the hazard lamps blink three times, which is how one says thank you on a Japanese road (`thank` in `src/game/race.js`, for every San in the field). It rings its bell once when it sets off. The Japanese on the two special editions is set in a small subset of Rounded M+ (`src/fonts/kana-signs.woff2`, SIL Open Font License).
+
 ## How it fits together
-- **Three editions of every model:** one sold new, one works edition for loyal customers (Keeper tier), one legend that belonged to Cam and only appears at auction. Ninety-nine exhibits. A marque may sell more than one model: loyalty is shared by the house, and the dealership shows one tab per car.
+- **Three editions of every model:** one sold new, one works edition for loyal customers (Keeper tier), one legend that belonged to Cam and only appears at auction. A hundred and two exhibits. A marque may sell more than one model: loyalty is shared by the house, and the dealership shows one tab per car.
 - **CP rating** decides which races admit a car. It is fitted to simulated lap times, so tuning moves the number and the stopwatch together.
 - **Money loop:** prizes, museum admissions (more and rarer cars draw more visitors), used-lot bargains. Used cars cannot be flipped at a profit.
 - **Seven circuits so far:** Kiefernring (forest, 3.42 km: late sun, morning mist, clear noon), Yorugawa Loop (city at night, 3.99 km: dry or rain), Porto Sannita (Ligurian coast, 4.11 km: noon, sunset, first light) Stillwald (Swiss winter forest, 3.94 km: clear frost, snowfall, alpenglow), Bir Tharwan (one enormous room in the Saudi desert, 5.03 km on four levels: midday, afternoon with the doors open, evening), Vaufagne (the Belgian Ardennes, 5.08 km with 105 metres of climb: between showers, rain on the moor only, fog in the valley) and Presque (a Great Lakes city, 1.99 km round the block: high summer, equinox sunset, night after rain).
@@ -154,7 +157,7 @@ One lap, in order: down Ninth Street past the Paragon; right at Division; round 
 A tab beside the dealerships and the garage, in both styles, and a place on the map. It is expensive on purpose, so that the colour ordered at the dealership goes on mattering.
 - **Who gets in:** base cars only. A works edition or a Legend never shows the button, is refused by the rules (`paintable`), and its colours never become swatches.
 - **Prices** (`src/game/paint.js`): the body costs a share of the car's list price with a floor: solid colours 40 per cent, at least Cr 25,000; metallic and pearl 55, at least 35,000; candy and colour-shift 80, at least 50,000; a real material 120, at least 75,000. Every other part is 5 to 20 per cent of the car. Nothing is paid until it is confirmed. Another dealership colour costs a full respray; back to how the car was delivered is always free. Paint adds nothing when the car is sold and changes nothing about how it drives.
-- **Swatches:** each of the 196 dealership colours goes into the book when you first own a car wearing it. The last forty mixes with a name are kept as well.
+- **Swatches:** each of the 202 dealership colours goes into the book when you first own a car wearing it. The last forty mixes with a name are kept as well.
 - **Parts** (`src/data/paint.js`): what every car is made of, by the names of its Blender materials. Where one material is used for two unrelated things, `SPLIT` and `SILVER` tell them apart when the car is dressed; the models are not touched. A part nobody can see is not for sale.
 - **The camera** (`src/data/views.js`) is measured, not guessed: `node tools/views.mjs` looks at every part of a car from sixty-four directions, picks the best one, and prints how much of the picture the part fills. Run it after adding a car or changing `PARTS`; anything under about 0.4 per cent does not belong in the list.
 - **Paint** (`src/render/finish.js`) is worked out in the shader: flakes, pearl, candy depth, brush marks, weave, wood grain and age, with no pictures to load. A car without custom paint keeps its old shader and draws exactly as before.

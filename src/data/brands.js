@@ -12,6 +12,7 @@ export const BRANDS = {
       [1986, 'The Hachi GT arrives. A magazine measures its lap time, finds it unremarkable, and extends the loan by nine months.'],
       [1993, 'The Nana goes on sale, with an engine in which nothing goes up and down. The man who tunes the camshafts is given the afternoon off, and does not know what to do with it.'],
       [2004, 'The factory piano is retuned for the first time. Production is halted for a week while the camshafts are done again.'],
+      [2022, 'The San goes on sale, and within a year it is the most common car in the country. Nobody can remember having seen one. The complaints department is closed, and its chair is given to the piano tuner.'],
     ],
     archive: ['Letter, 1983. Mori to the board: "You ask why the rear axle is so simple. It is because I want the driver to know who made the mistake."', 'Invoice, 1967. One mountain, used.', 'Test log, 1985, car 08: "Driver smiling again. Increased tyre pressure. Still smiling. Will stop looking for the fault."'],
   },

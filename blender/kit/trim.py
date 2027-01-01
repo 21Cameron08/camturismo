@@ -70,9 +70,11 @@ def plate(x, z, front=False, w=.52, h=.112, frame="Trim"):
     return join(bevel(box(x, 0, z, .014, w + .024, h + .024, frame), .003, 1), box(x + s * .0085, 0, z, .005, w, h, "Plate"))
 
 
-def rear_seat(x, z, half, mat="Seat", back=.50, rake=16, heads=(), hero=True):
-    """Bench: x = front of the squab back, z = top of the cushion."""
+def rear_seat(x, z, half, mat="Seat", back=.50, rake=16, heads=(), hero=True, off=()):
+    """Bench: x = front of the squab back, z = top of the cushion. off: solids to trim the cushion and the back with, such as wheel housings."""
     b = [bevel(box(x + .02, 0, z - .08, .48, half * 2, .16, mat), .04, 3), bevel(box(x - .235, 0, z + back / 2 - .06, .13, half * 2, back, mat).rot("y", -rake, (x - .22, 0, z - .04)), .04, 3)]
+    if off:
+        b = [cut(q, *off) for q in b]
     b += [bevel(box(x - .30 - back * .10, y, z + back + .03, .08, .22, .14, mat), .03, 3) for y in heads]
     return join(*b)
 

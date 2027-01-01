@@ -1,5 +1,5 @@
 // Paint schemes drawn on the body atlas in car metres: both(), top(), front(), rear() hand you X() and Y() in pixels.
-import { texture, HANGUL } from './signs.js'
+import { texture, HANGUL, KANA } from './signs.js'
 import { SPAN, sheetX, wrap } from './hull.js'
 const DISP = '"Bodoni Moda Variable", Didot, serif', DATA = '"Archivo Variable", Helvetica, sans-serif', N = 2048
 class Sheet {
@@ -782,6 +782,34 @@ const LIV = {
       at(-1.06, .14, 0, g => { t(g, 's. 31', 7.6); t(g, '?', 16, 24, .4); t(g, 'ringde. de vet inte heller', 3.8, 0, 8.6, F) }) // rang them. They do not know either
       at(.02, .080, 0, g => { note(g, 6, '14/9 –96', 3.0) }); for (const s of [1, -1]) at(-1.08, s > 0 ? .765 : -.555, 0, g => { note(g, s > 0 ? 26 : 27, s > 0 ? '8/7 –00' : '5/8 –00', 3.3) }) })
     const k = N / (4 * S.W); S.rear((g, X, Y) => { S.at(g, X(.50), Y(.300), k, S.kz, 0, g => note(g, 32, '', 4)); S.at(g, X(-.27), Y(.300), k, S.kz, 0, g => t(g, 'lådan: bra', 4)) }); S.front((g, X, Y) => S.at(g, X(-.29), Y(.243), k, S.kz, 0, g => note(g, 24, '11/3 –00', 2.8)))
+  },
+  osaki(S) { // "please excuse me for going ahead of you", where those who are being gone ahead of can read it
+    const R = '#b3161c', W = '#f4f3ee', I = '#1b1c1f', K = N / (4 * S.W), t = (g, s, h, c, x = 0, y = 0, { f = KANA, w = 700, sp = 0 } = {}) => { g.fillStyle = c; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `${w} ${h}px ${f}`; g.letterSpacing = sp + 'px'; g.fillText(s, x + sp / 2, y); g.letterSpacing = '0px' }, en = { f: DATA, w: 700 }
+    S.both((g, X, Y, k, side) => {
+      for (const [a, b] of [[-1.27, -1.35], [-1.42, -1.50], [-1.57, -1.65]]) S.poly(g, [[a, 1.085], [b, 1.085], [b - .36, .20], [a - .36, .20]], X, Y, R) // three lines, as on everything else it owns
+      S.at(g, X(-.17), Y(.735), S.kx, S.kz, 0, g => { t(g, 'お先に', 38, R); t(g, 'KIEFERNRING COURSE CAR', 5.2, I, 0, 24.6, { ...en, sp: .9 }) })
+    })
+    S.top((g, X, Y) => { for (const y of [-.20, 0, .20]) S.poly(g, [[2.30, y * .80 + .036], [2.30, y * .80 - .036], [.95, y - .045], [.95, y + .045]], X, Y, R); S.at(g, X(-.62), Y(0), S.kx, S.ky, Math.PI / 2, g => t(g, 'お先に', 33, W)) }) // the roof, read from behind and above, where the stewards are
+    S.rear((g, X, Y) => { S.at(g, X(0), Y(1.112), K, S.kz, 0, g => t(g, 'お先に失礼します', 9.2, R)); S.at(g, X(0), Y(.694), K, S.kz, 0, g => t(g, 'PLEASE EXCUSE ME FOR GOING AHEAD', 3.5, I, 0, 0, { ...en, sp: .5 })) })
+  },
+  endo(S) { // black enamel, lined in gold by a man who lined bicycles; the end of the tail in white, as the law required in 1951
+    const G = '#c9a04a', W = '#f1ede2', B = '#0c0d0f', K = N / (4 * S.W), t = (g, s, h, c, x = 0, y = 0, f = KANA, w = 700) => { g.fillStyle = c; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `${w} ${h}px ${f}`; g.fillText(s, x, y) }
+    const line = (g, w, fn) => { g.strokeStyle = G; g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); fn(g); g.stroke() }
+    const panel = (g, a, b, c, d, r, w) => line(g, w, g => { g.moveTo(a + r, c); g.lineTo(b - r, c); g.arc(b, c, r, Math.PI, Math.PI / 2, true); g.lineTo(b, d - r); g.arc(b, d, r, -Math.PI / 2, Math.PI, true); g.lineTo(a + r, d); g.arc(a, d, r, 0, -Math.PI / 2, true); g.lineTo(a, c + r); g.arc(a, c, r, Math.PI / 2, 0, true); g.closePath() }) // corners cut inwards, as on a good tin
+    S.both((g, X, Y, k, side) => {
+      S.poly(g, [[-1.925, 0], [-1.93, .40], [-1.942, .55], [-1.962, .70], [-1.990, .82], [-2.015, .905], [-2.60, .905], [-2.60, 0]], X, Y, W)
+      S.at(g, X(0), Y(0), S.kx, S.kz, 0, g => { const u = x => -side * x * 100, lo = (a, b) => [Math.min(u(a), u(b)), Math.max(u(a), u(b))]
+        for (const [a, b] of [[.80, -.27], [-.43, -1.02]]) { const [l, r] = lo(a, b); panel(g, l, r, -101, -46, 4.2, .62); panel(g, l + 2.1, r - 2.1, -98.9, -48.1, 4.2, .24) }
+        for (const x of [1.40, -1.28]) for (const [r, w] of [[46.5, .62], [48.6, .24]]) line(g, w, g => g.arc(u(x), -37, r, Math.PI * 1.005, Math.PI * 1.995))
+        line(g, .5, g => { g.moveTo(u(-1.93), -36); g.quadraticCurveTo(u(-1.940), -68, u(-2.015), -90.9); g.lineTo(u(-2.3), -90.9) })
+        t(g, '遠', 8.6, W, u(-1.846), -76); t(g, '藤', 8.6, W, u(-1.846), -66.4) }) // the owner's name, on the mudguard, where a policeman can find it
+    })
+    S.top((g, X, Y) => {
+      S.at(g, X(0), Y(0), S.kx, S.ky, 0, g => { for (const s of [1, -1]) for (const [o, w] of [[0, .62], [2.1, .24]]) line(g, w, g => { g.moveTo(104 + o, s * (57 - o)); g.quadraticCurveTo(160, s * (54 - o), 196 - o, s * (38 - o)); g.bezierCurveTo(207 - o, s * (32 - o), 203 - o, s * (22 + o * .4), 194 - o, s * (23 + o * .4)); g.bezierCurveTo(186, s * 24, 186, s * 33, 193 - o * .6, s * 32) })
+        panel(g, -162, 2, -47, 47, 5, .62); panel(g, -159.7, -.3, -44.7, 44.7, 5, .24) })
+      S.at(g, X(1.60), Y(0), S.kx, S.ky, -Math.PI / 2, g => { for (const [r, w] of [[0, .7], [1.5, .25]]) line(g, w, g => g.ellipse(0, 0, 10.5 - r, 14.5 - r, 0, 0, 7)); t(g, '風', 9.4, G, 0, -4.6); t(g, '早', 9.4, G, 0, 5.2) }) // the head badge, read from in front
+    })
+    S.rear((g, X, Y) => { S.poly(g, [[-1.2, 0], [1.2, 0], [1.2, .905], [-1.2, .905]], X, Y, W); g.fillStyle = G; g.fillRect(X(1.2), Y(.912), 2.4 * K, .007 * S.kz); for (const [c, x] of [['遠', -5.2], ['藤', 5.2]]) S.at(g, X(.60), Y(.745), K, S.kz, 0, g => t(g, c, 9.4, B, x)) })
   },
   lever(S) { // from ten to five until six, over the pass
     const C = ['#5c2350', '#a52f22', '#dc651c', '#efad2c', '#f3e2ba'], r0 = .44, w = .082, xc = -.50, zc = 1.545

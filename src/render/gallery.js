@@ -97,7 +97,7 @@ export class Gallery {
     // the outline of a car where one is not
     const Q = R.slots.filter(s => s.uid == null); for (const s of Q) { const m = new THREE.Mesh(this.trace ||= new THREE.PlaneGeometry(2.1, 4.7).rotateX(-PI / 2), this.traceM ||= new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: sign(2.1, 4.7, 100, (c, w, h) => { c.strokeStyle = H.ink; c.globalAlpha = .38; c.lineWidth = 3; c.setLineDash([26, 17]); c.beginPath(); c.roundRect(6, 6, w - 12, h - 12, [66, 66, 44, 44]); c.stroke() }) })); m.position.set(s.u, s.kind === 'legend' ? .156 : .006, s.v); m.rotation.y = s.yaw - (R.k < 0 ? PI : 0); m.renderOrder = 1; g.add(m) }
   }
-  // thirty-three names on the end wall of the hall, in the order in which she let them go; and room for one more
+  // thirty-four names on the end wall of the hall, in the order in which she let them go; and room for one more
   names(S, g) {
     const { I, H } = this, home = LEGENDS.filter(id => S.catalogue[id]), w = 9.6, h = 5.2, n = LEGENDS.length, t = sign(w, h, 150, (c, W, hh) => {
       c.fillStyle = H.ink; c.textAlign = 'left'; c.font = `500 104px ${SERIF}`; c.fillText('The ones she sold', 0, 104); c.fillStyle = H.soft; c.font = `500 30px ${SANS}`; c.fillText(home.length === n ? 'All home' : home.length ? `${Word(home.length)} of ${word(n)} home` : `${Word(n)}, all still out`, 4, 158); const cols = 3, rows = Math.ceil((n + 1) / cols), cw = W / cols, rh = (hh - 215) / rows
